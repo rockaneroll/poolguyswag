@@ -350,6 +350,38 @@ it warns that `--yes` would refuse to run on the API credit pool. With the key
 set, that line is instead
 `note: ANTHROPIC_API_KEY from your environment bills this run to Claude API credits`.
 
+### watch
+
+```sh
+pgs watch --demo               # live panel on sample data
+pgs watch                      # your pools, refreshed every 60s
+pgs watch --interval 30s       # 5s to 3600s; 2m works too
+```
+
+A live panel with bars, reset countdowns and the pool `plan` would pick for
+`--type` / `--complexity` (never the reserve). `q` or Ctrl-C quits and restores
+the terminal; when stdout is not a terminal it prints one frame and exits.
+
+### statusline
+
+```sh
+pgs statusline --demo          # sample line, no cache
+pgs statusline                 # what Claude Code runs
+```
+
+One line for Claude Code's status bar: the route, the tightest pool (used /
+left) and its reset. It serves a 30-second cache and refreshes it in the
+background, so the status bar never waits on a probe. The cache holds the last
+line (plain and colored) per workspace and config; files are `0600` in a `0700`
+folder on macOS and Linux. pgs does not edit
+your settings — add it to `~/.claude/settings.json` yourself:
+
+```json
+{
+  "statusLine": { "type": "command", "command": "pgs statusline", "padding": 0 }
+}
+```
+
 ### skill
 
 ```sh
@@ -602,6 +634,11 @@ Be aware of what this is and is not:
   not put secrets in task text. The DeepSeek key is sent only in the
   `Authorization` header of the balance request, and redirects are refused.
 - **Read-only probes.** Reset credits are never redeemed.
+- **Statusline cache.** `pgs statusline` keeps only its last printed line
+  (labels, percentages, amounts, times; plain and colored) per workspace and
+  config in `$XDG_CACHE_HOME/poolguyswag` (default `~/.cache/poolguyswag`).
+  Files are `0600` in a `0700` folder on macOS and Linux; delete the folder
+  to reset.
 - **Safe exec.** A dry run by default; with `--yes` the command is spawned
   without a shell.
 
