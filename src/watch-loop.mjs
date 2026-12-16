@@ -30,7 +30,7 @@ function listen(emitter, event, handler) {
  *   `onExit` is called with the exit code once the terminal is restored after q / Ctrl-C / a signal.
  * @returns {Promise<number>} exit code
  */
-export async function runWatch({ load, decide, stdout, stdin, color = false, mask = (v) => v, intervalS = DEFAULT_INTERVAL_S, demo = false, now = () => new Date(), thresholds, timers = globalThis, signals = process, tickMs = 1000, onExit }) {
+export async function runWatch({ load, decide, stdout, stdin, color = false, mask = (v) => v, intervalS = DEFAULT_INTERVAL_S, demo = false, now = () => new Date(), thresholds, timers = globalThis, signals = process, tickMs = 1000, onExit, onStop }) {
   let snapshot;
   let error;
   const refresh = async () => {
@@ -122,6 +122,13 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
       cycle();
     });
   } finally {
+    if (typeof onStop === 'function') {
+      try {
+        onStop();
+      } catch {
+        // a failing stop hook must not skip the terminal restore
+      }
+    }
     done = true;
     for (const restore of undo.reverse()) {
       try {

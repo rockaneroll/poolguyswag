@@ -6,7 +6,7 @@
  */
 import { UsageError } from './args.mjs';
 import { describeExpiry, fmtAmount, isCurrency, roundPercent } from './format.mjs';
-import { DEFAULT_THRESHOLDS, balanceOf, deriveStatus, formatCountdown, isNum, toMs, windowShort } from './model.mjs';
+import { DEFAULT_THRESHOLDS, balanceOf, deriveStatus, formatCountdown, isNum, meterTone, toMs, windowShort } from './model.mjs';
 import { wrap } from './render.mjs';
 import { safeDeep, safeText } from './safe-text.mjs';
 
@@ -187,7 +187,7 @@ export function renderWatchFrame({ pools = [], decision, now = Date.now(), width
       let gauge = (used ?? '').padEnd(barW + 10);
       if (isNum(p)) {
         const cells = p >= 100 ? barW : Math.min(barW - 1, Math.round((Math.max(0, p) / 100) * barW));
-        const tone = p >= 100 || p >= t.tight ? 'red' : p >= t.warm ? 'yellow' : 'green';
+        const tone = meterTone(meter, t);
         gauge = `${paint('█'.repeat(cells), tone)}${paint('░'.repeat(barW - cells), 'dim')} ${used.padStart(9)}`;
       }
       const badge = showBadge && row === 0 ? paint(statuses[i], ...BADGE[statuses[i]]) : '';

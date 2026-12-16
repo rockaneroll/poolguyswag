@@ -104,7 +104,7 @@ export function onLines(stream, onLine) {
  * @param {{ spawn?: Function, env?: Record<string, string|undefined>, timeoutMs?: number }} [options]
  * @returns {Promise<{ code: number|null, signal: string|null, stdout: string, stderr: string }>}
  */
-export function runCommand(command, args, { spawn = nodeSpawn, env, timeoutMs = 15_000 } = {}) {
+export function runCommand(command, args, { spawn = nodeSpawn, env, timeoutMs = 15_000, signal } = {}) {
   return new Promise((resolve, reject) => {
     let child;
     try {
@@ -121,12 +121,19 @@ export function runCommand(command, args, { spawn = nodeSpawn, env, timeoutMs = 
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
       fn(value);
+    };
+    const onAbort = () => {
+      stopChild(child, true);
+      settle(reject, Object.assign(new Error(`${command} aborted`), { name: 'AbortError' }));
     };
     const timer = setTimeout(() => {
       stopChild(child, true);
       settle(reject, new TimeoutError(`${command} timed out after ${seconds(timeoutMs)}`));
     }, timeoutMs);
+    if (signal?.aborted) onAbort();
+    else signal?.addEventListener('abort', onAbort, { once: true });
 
     child.stdout?.setEncoding?.('utf8');
     child.stderr?.setEncoding?.('utf8');

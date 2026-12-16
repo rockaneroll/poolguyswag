@@ -13,7 +13,7 @@ import { chmodSync, closeSync, lstatSync, mkdirSync, openSync, readFileSync, ren
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { fmtAmount, roundPercent } from './format.mjs';
-import { DEFAULT_THRESHOLDS, balanceOf, deriveStatus, formatCountdown, isNum, windowShort } from './model.mjs';
+import { DEFAULT_THRESHOLDS, balanceOf, deriveStatus, formatCountdown, isNum, meterTone, windowShort } from './model.mjs';
 import { safeDeep, safeText } from './safe-text.mjs';
 
 export const TTL_MS = 30_000;
@@ -86,7 +86,7 @@ export function renderStatusline({ pools = [], decision, now = Date.now(), thres
   if (tightest) {
     const { meter, ownerLabel, shown } = tightest;
     const used = roundPercent(Math.min(Math.max(meter.usedPercent, 0), 100), 0);
-    const tone = meter.usedPercent >= limits.tight ? 31 : meter.usedPercent >= limits.warm ? 33 : 32;
+    const tone = { red: 31, yellow: 33, green: 32 }[meterTone(meter, limits)];
     const name = safeText(String(ownerLabel ?? 'pool'));
     const tag = safeText(String(windowShort(shown?.window) ?? shown?.unit ?? 'balance'));
     parts.push(`${name} ${tag} ${paint(color, tone, `${used}% used`)} / ${100 - used}% left`);

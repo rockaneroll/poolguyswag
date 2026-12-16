@@ -79,13 +79,13 @@ Exit codes: 0 ok · 1 error · 2 usage error · 3 no eligible pool (plan, exec)
 Try it:     ${NAME} budget --demo
 `;
 
-async function loadPools(flags, ctx) {
+async function loadPools(flags, ctx, extraDeps = {}) {
   const demo = flags.demo === true;
   const { config, path = null, origin = 'defaults' } = demo && !flags.config
     ? { config: resolveConfig(undefined) }
     : loadConfig({ explicitPath: flags.config, cwd: ctx.cwd, env: ctx.env, home: ctx.home });
   const now = ctx.now();
-  const pools = await collectPools({ config, demo, deps: { ...ctx.deps, env: ctx.env, now } });
+  const pools = await collectPools({ config, demo, deps: { ...ctx.deps, env: ctx.env, now, ...extraDeps } });
   return { config, pools, now, demo, path, origin };
 }
 
@@ -172,12 +172,13 @@ async function watch(flags, _positionals, ctx) {
   const { type = 'code', complexity = 'normal' } = flags;
   if (!TASK_TYPES.includes(type)) throw new UsageError(`--type must be one of: ${TASK_TYPES.join(', ')}`, 'watch');
   if (!COMPLEXITIES.includes(complexity)) throw new UsageError(`--complexity must be one of: ${COMPLEXITIES.join(', ')}`, 'watch');
+  const controller = new AbortController();
   const load = async () => {
-    const { config, pools, now } = await loadPools(flags, ctx);
+    const { config, pools, now } = await loadPools(flags, ctx, { signal: controller.signal });
     return { pools, config, now };
   };
   const decide = (pools, config, now) => plan({ task: 'pgs watch', type, complexity, pools, config, now, allowReserve: false });
-  return runWatch({ load, decide, stdout: ctx.stdout, stdin: ctx.stdin, color: ctx.color, mask: ctx.mask, intervalS, demo: flags.demo === true, now: ctx.now, timers: ctx.timers, signals: ctx.signals, onExit: ctx.exit });
+  return runWatch({ load, decide, stdout: ctx.stdout, stdin: ctx.stdin, color: ctx.color, mask: ctx.mask, intervalS, demo: flags.demo === true, now: ctx.now, timers: ctx.timers, signals: ctx.signals, onExit: ctx.exit, onStop: () => controller.abort() });
 }
 
 /** The CLI entry file: statusline starts it again in the background to refresh its cache. */
