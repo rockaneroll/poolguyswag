@@ -1,0 +1,68 @@
+
+# Builds the landing page and deploys it to GitHub Pages.
+# Deployed layout: site/ at the root, src/ as core/, docs/assets/ as assets/.
+# Nothing generated is committed; site/tools/serve.mjs serves the same layout locally.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'src/**'
+      - 'docs/assets/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+# Least privilege: every job reads the repository and nothing else.
+# Only the deploy job adds what publishing to Pages needs.
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Check that the CSP carries the importmap hash
+        run: node site/tools/csp-hash.mjs
+      - name: Test
+        run: npm test
+      - name: Assemble the site
+        run: |
+          mkdir _site
+          cp -R site/. _site/
+          rm -rf _site/tools
+          cp -R src _site/core
+          mkdir -p _site/assets
+          cp -R docs/assets/. _site/assets/
+          touch _site/.nojekyll
+      # No actions/configure-pages step: it calls the Pages API, which this job
+      # cannot reach with contents: read, and none of its outputs are used here.
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

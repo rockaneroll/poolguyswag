@@ -1,0 +1,1834 @@
+
+/*
+ * poolguyswag landing page stylesheet.
+ * Plain CSS, mobile-first, breakpoints at 720px and 1024px.
+ * No imports, no external URLs, no font downloads.
+ *
+ * Contents
+ *   1. Tokens
+ *   2. Base and utilities
+ *   3. Layout (wrap, sections, grids)
+ *   4. Top bar
+ *   5. Typography helpers
+ *   6. Buttons, copy buttons, chips
+ *   7. Panels (notched corners)
+ *   8. Terminal windows and tokens
+ *   9. Hero
+ *  10. Forms
+ *  11. Playground
+ *  12. Waste calculator
+ *  13. Demo
+ *  14. Install (steps, tabs)
+ *  15. Trust cards
+ *  16. CTA band
+ *  17. Footer
+ *  18. Breakpoints
+ *  19. Pointer, motion and forced-colors preferences
+ */
+
+/* ---------------------------------------------------------------------------
+ * 1. Tokens
+ * ------------------------------------------------------------------------ */
+
+:root {
+  color-scheme: dark;
+
+  --bg: #15181A;
+  --bg-deep: #0F1113;
+  --panel: #1B1F22;
+  --line: #2A3035;
+
+  --cyan: #00D4FF;
+  --cyan-hi: #0BDEF8;
+  --cyan-dim: #1A9FBF;
+  --green: #0FF941;
+  --green-soft: #66FF99;
+  --yellow: #FFFC5D;
+  --red: #FF3B5C;
+  --orange: #FF8A3D;
+
+  --white: #F2F4F7;
+  --text: #C9D3DD;
+  --muted: #9AA4B2;
+  --dim: #7C8A96;
+  --ink: #0B0D0E;
+
+  --mono: ui-monospace, "SF Mono", Menlo, "JetBrains Mono", Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --glow: 0 0 6px rgba(0, 212, 255, 0.35);
+  --radius: 6px;
+  --gutter: 16px;
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. Base and utilities
+ * ------------------------------------------------------------------------ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 104px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  min-width: 0;
+  background-color: var(--bg);
+  /* Faint 1px grid texture, gradients only. */
+  background-image:
+    linear-gradient(rgba(0, 212, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 212, 255, 0.028) 1px, transparent 1px);
+  background-size: 44px 44px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  background: rgba(0, 212, 255, 0.3);
+  color: var(--white);
+}
+
+img,
+video,
+svg {
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  color: var(--white);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+p {
+  margin: 0 0 1em;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+figure,
+pre {
+  margin: 0;
+}
+
+a {
+  color: var(--cyan);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--cyan-hi);
+}
+
+code,
+pre,
+output {
+  font-family: var(--mono);
+}
+
+/* Inline code inside prose. Long commands wrap instead of overflowing. */
+p code {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg-deep);
+  color: var(--white);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.sr-only,
+.sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 16px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--cyan);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-300%);
+}
+
+.skip-link:focus {
+  color: var(--ink);
+  transform: translateY(0);
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. Layout
+ * ------------------------------------------------------------------------ */
+
+.wrap {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+}
+
+.section {
+  padding-block: 64px;
+  border-top: 1px solid rgba(42, 48, 53, 0.6);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.grid-2 > * {
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. Top bar
+ * ------------------------------------------------------------------------ */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid var(--line);
+  background: rgba(21, 24, 26, 0.72);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .topbar {
+    background: rgba(21, 24, 26, 0.96);
+  }
+}
+
+.topbar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  padding-top: 6px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--white);
+  font-family: var(--mono);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: var(--white);
+}
+
+.mark {
+  display: block;
+  flex: none;
+}
+
+.topbar-inner > .btn {
+  margin-left: auto;
+}
+
+/* Mobile: the section links sit on their own horizontally scrollable row. */
+.nav {
+  order: 3;
+  flex: 1 0 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nav::-webkit-scrollbar {
+  display: none;
+}
+
+.nav-list {
+  display: flex;
+  gap: 2px;
+  width: max-content;
+}
+
+.nav-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.nav-list li:first-child a {
+  padding-left: 2px;
+}
+
+.nav-list a:hover {
+  color: var(--white);
+}
+
+/* The nav row clips overflow, so keep the ring inside the link box. */
+.nav-list a:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ---------------------------------------------------------------------------
+ * 5. Typography helpers
+ * ------------------------------------------------------------------------ */
+
+.eyebrow {
+  margin: 0 0 14px;
+  color: var(--cyan-dim);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin-bottom: 20px;
+  font-size: clamp(2.2rem, 6vw, 4.2rem);
+  line-height: 1.04;
+}
+
+.title {
+  margin-bottom: 14px;
+  font-size: clamp(1.6rem, 3.6vw, 2.5rem);
+}
+
+.lede {
+  max-width: 62ch;
+  margin: 0 0 28px;
+  color: var(--text);
+  font-size: clamp(1.02rem, 1.4vw, 1.15rem);
+}
+
+.fine {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * 6. Buttons, copy buttons, chips
+ * ------------------------------------------------------------------------ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    box-shadow 0.15s ease, color 0.15s ease;
+}
+
+.btn-primary {
+  background: var(--cyan);
+  color: var(--ink);
+}
+
+.btn-primary:hover {
+  background: #5CE6FF;
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--orange), 0 0 24px rgba(0, 212, 255, 0.35);
+}
+
+.btn-ghost {
+  border-color: rgba(0, 212, 255, 0.55);
+  background: transparent;
+  color: var(--cyan);
+}
+
+.btn-ghost:hover {
+  border-color: var(--cyan);
+  background: rgba(0, 212, 255, 0.1);
+  color: var(--cyan-hi);
+}
+
+.btn-sm {
+  padding: 0 14px;
+  font-size: 0.85rem;
+}
+
+.copy,
+.term-btn {
+  flex: none;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.copy {
+  color: var(--cyan);
+}
+
+.term-btn {
+  color: var(--muted);
+}
+
+.copy:hover,
+.term-btn:hover {
+  border-color: var(--cyan-dim);
+  background: rgba(0, 212, 255, 0.08);
+  color: var(--cyan-hi);
+}
+
+.term-btn[aria-pressed="true"] {
+  border-color: var(--cyan-dim);
+  color: var(--cyan);
+}
+
+.copy.is-copied {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+/* ---------------------------------------------------------------------------
+ * 7. Panels (notched corners)
+ *
+ * The notch is clipped on two pseudo-elements (border layer + fill layer),
+ * never on the panel itself, so focus rings of the panel and its children
+ * are not clipped.
+ * ------------------------------------------------------------------------ */
+
+.panel {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+
+.panel::before,
+.panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.panel::before {
+  inset: 0;
+  background: var(--line);
+  clip-path: polygon(
+    6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px),
+    calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px
+  );
+  transition: background-color 0.2s ease;
+}
+
+.panel::after {
+  inset: 1px;
+  background: var(--panel);
+  clip-path: polygon(
+    5.4px 0, calc(100% - 5.4px) 0, 100% 5.4px, 100% calc(100% - 5.4px),
+    calc(100% - 5.4px) 100%, 5.4px 100%, 0 calc(100% - 5.4px), 0 5.4px
+  );
+}
+
+.panel:hover::before,
+.panel:focus-within::before {
+  background: var(--cyan-dim);
+}
+
+/* ---------------------------------------------------------------------------
+ * 8. Terminal windows and tokens
+ * ------------------------------------------------------------------------ */
+
+.term {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(0, 212, 255, 0.06);
+}
+
+.term-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 9px 9px 0 0;
+  background: var(--panel);
+}
+
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.dot-r {
+  background: #FF5F57;
+}
+
+.dot-y {
+  background: #FEBC2E;
+}
+
+.dot-g {
+  background: #28C840;
+}
+
+.term-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Small folder glyph drawn with two gradient rectangles (tab + body). */
+.term-title::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  border-radius: 1px;
+  background:
+    linear-gradient(var(--cyan-dim), var(--cyan-dim)) 0 0 / 5px 2px no-repeat,
+    linear-gradient(var(--cyan-dim), var(--cyan-dim)) 0 2px / 100% 8px no-repeat;
+}
+
+.term-body {
+  padding: 16px 0 16px 18px;
+  overflow-x: auto;
+  border-radius: 0 0 9px 9px;
+  background: var(--bg);
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.55;
+  text-shadow: var(--glow);
+  white-space: pre;
+  tab-size: 2;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Keeps the right padding reachable when the content scrolls sideways. */
+.term-body > code {
+  display: inline-block;
+  min-width: 100%;
+  padding-right: 18px;
+  font: inherit;
+}
+
+.term-body:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Each coloured token glows in its own colour where color-mix is supported;
+   otherwise it inherits the cyan glow above. */
+.term-body span {
+  text-shadow: 0 0 6px color-mix(in srgb, currentColor 35%, transparent);
+}
+
+/* Static shell prompt (neon terminal palette) */
+.p-user,
+.p-path,
+.p-sym {
+  color: var(--green);
+}
+
+.p-git {
+  color: var(--green-soft);
+}
+
+.p-cmd {
+  color: var(--cyan-hi);
+}
+
+/* Tokens emitted by the page scripts */
+.t-prompt,
+.t-path,
+.t-ok {
+  color: var(--green);
+}
+
+.t-git,
+.t-calm {
+  color: var(--green-soft);
+}
+
+.t-cmd {
+  color: var(--cyan-hi);
+}
+
+.t-str,
+.t-warn,
+.t-warm,
+.t-expiring {
+  color: var(--yellow);
+}
+
+.t-err,
+.t-tight,
+.t-exhausted {
+  color: var(--red);
+}
+
+.t-bold {
+  color: var(--white);
+  font-weight: 700;
+}
+
+.t-dim,
+.t-unknown {
+  color: var(--dim);
+}
+
+.term-body .t-dim,
+.term-body .t-unknown {
+  text-shadow: none;
+}
+
+.t-bar {
+  color: var(--cyan-dim);
+}
+
+.t-burn {
+  color: var(--orange);
+  font-weight: 700;
+}
+
+.t-caret {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.15em;
+  vertical-align: text-bottom;
+  overflow: hidden;
+  background: var(--cyan);
+  box-shadow: 0 0 8px rgba(0, 212, 255, 0.5);
+  color: transparent;
+  animation: caret-blink 1.1s steps(1, end) infinite;
+}
+
+@keyframes caret-blink {
+  0%,
+  55% {
+    opacity: 1;
+  }
+
+  56%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 9. Hero
+ * ------------------------------------------------------------------------ */
+
+.hero {
+  padding-block: 40px 64px;
+  border-top: 0;
+  background: radial-gradient(
+    ellipse 80% 60% at 60% 25%,
+    rgba(0, 212, 255, 0.1),
+    transparent 70%
+  );
+}
+
+.hero-grid {
+  align-items: center;
+  gap: 36px;
+}
+
+.hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 22px;
+  color: var(--white);
+  font-family: var(--mono);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.hero .lede {
+  margin-bottom: 24px;
+  max-width: 54ch;
+}
+
+.install-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 520px;
+  margin-bottom: 10px;
+  padding: 5px 5px 5px 16px;
+  font-family: var(--mono);
+}
+
+.install-box .p-sym {
+  flex: none;
+  font-weight: 700;
+}
+
+/* The command may wrap instead of scrolling: a hidden scrollbar would clip
+   it silently on narrow screens. */
+.install-box code {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 0;
+  color: var(--cyan);
+  font-size: 0.86rem;
+  line-height: 1.5;
+  text-shadow: var(--glow);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Fixed height keeps the page from jumping while the demo types and loops. */
+.hero-term .term-body {
+  height: calc(1.55em * 28 + 32px);
+  overflow-y: auto;
+}
+
+/* ---------------------------------------------------------------------------
+ * 10. Forms
+ * ------------------------------------------------------------------------ */
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0 0 8px;
+  color: var(--cyan-dim);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+  padding: 6px 0;
+}
+
+.field > label {
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.field > input,
+.field > select {
+  grid-column: 1 / -1;
+}
+
+output {
+
+  justify-self: end;
+  min-width: 6ch;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg-deep);
+  color: var(--cyan);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+}
+
+input[type="range"] {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  background: transparent;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+
+input[type="text"],
+input[type="number"],
+select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--bg-deep);
+  color: var(--white);
+  font-family: var(--mono);
+  font-size: 1rem;
+  transition: border-color 0.15s ease;
+}
+
+input[type="text"]:hover,
+input[type="number"]:hover,
+select:hover {
+  border-color: var(--cyan-dim);
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+select:focus {
+  border-color: var(--cyan);
+}
+
+/* Custom chevron for the select, drawn with two gradient triangles. */
+select {
+  padding-right: 36px;
+  -webkit-appearance: none;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--cyan) 50%),
+    linear-gradient(135deg, var(--cyan) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+select option {
+  background: var(--bg-deep);
+  color: var(--white);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text);
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.radio-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  padding-top: 6px;
+}
+
+.radio-row legend {
+  padding-bottom: 0;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 0.92rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Disabled controls (a pool that is switched off). */
+input:disabled,
+select:disabled,
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.field.is-disabled > label,
+.field.is-disabled > output {
+  opacity: 0.5;
+}
+
+.field:has(> input:disabled) > label,
+.field:has(> input:disabled) > output {
+  opacity: 0.5;
+}
+
+.check:has(> input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------------------------
+ * 11. Playground
+ * ------------------------------------------------------------------------ */
+
+.pg-grid {
+  align-items: start;
+}
+
+.pg-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 16px;
+}
+
+.pg-controls > fieldset + fieldset {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.pg-controls > .btn {
+  align-self: flex-start;
+}
+
+.pg-out {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+
+.pg-out > * {
+  min-width: 0;
+}
+
+#pg-route,
+.route {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 2px solid var(--cyan);
+  background: rgba(0, 212, 255, 0.05);
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  font-weight: 700;
+  line-height: 1.45;
+  text-shadow: var(--glow);
+  overflow-wrap: anywhere;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#pg-badges li {
+  --badge: var(--dim);
+  --badge-line: var(--line);
+  --badge-text: var(--text);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 3px 12px;
+  border: 1px solid var(--badge-line);
+  border-radius: 999px;
+  background: var(--bg-deep);
+  color: var(--badge);
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  line-height: 1.3;
+}
+
+#pg-badges .badge-label {
+  color: var(--badge-text);
+}
+
+#pg-badges .badge-status {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+#pg-badges li[data-status="CALM"] {
+  --badge: var(--green);
+  --badge-line: rgba(15, 249, 65, 0.45);
+}
+
+#pg-badges li[data-status="WARM"] {
+  --badge: var(--yellow);
+  --badge-line: rgba(255, 252, 93, 0.45);
+}
+
+#pg-badges li[data-status="TIGHT"] {
+  --badge: var(--red);
+  --badge-line: rgba(255, 59, 92, 0.65);
+}
+
+#pg-badges li[data-status="EXPIRING"] {
+  --badge: var(--yellow);
+  --badge-line: var(--orange);
+}
+
+#pg-badges li[data-status="EXHAUSTED"] {
+  --badge: var(--ink);
+  --badge-line: var(--red);
+  --badge-text: var(--ink);
+
+  background: var(--red);
+}
+
+#pg-badges li[data-status="UNKNOWN"] {
+  --badge: var(--dim);
+  --badge-line: var(--line);
+}
+
+/* Live terminals stay compact; long output scrolls inside its own box. */
+.pg-out .term-body {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+/* ---------------------------------------------------------------------------
+ * 12. Waste calculator
+ * ------------------------------------------------------------------------ */
+
+.waste-grid {
+  align-items: start;
+}
+
+.waste-controls {
+  padding: 20px 16px;
+}
+
+.waste-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 24px;
+}
+
+.waste-row + .waste-row {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.waste-result {
+  padding: 24px 20px;
+}
+
+.waste-big {
+  margin: 0 0 10px;
+  line-height: 1;
+}
+
+.waste-big strong {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: clamp(2.8rem, 9vw, 4.5rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-shadow: 0 0 18px rgba(0, 212, 255, 0.45);
+  overflow-wrap: anywhere;
+}
+
+.unit {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.waste-line {
+  margin: 0 0 16px;
+  color: var(--text);
+}
+
+#waste-year {
+  color: var(--white);
+  font-family: var(--mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#waste-share {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------------------
+ * 13. Demo
+ * ------------------------------------------------------------------------ */
+
+.demo-grid {
+  align-items: start;
+}
+
+/* Plain frame (panel border and fill only): the recording brings its own
+   window chrome, so no bar or traffic lights are drawn here. One-column
+   grid: a control row for the Stop pill, then the recording. */
+.media {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px;
+}
+
+/* With the image parked (no src) the frame would collapse to its padding,
+   so it keeps enough height to hold the centered Play button. */
+.media:has(img:not([src])) {
+  min-height: clamp(180px, 45vw, 360px);
+}
+
+.media img,
+.media video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg-deep);
+}
+
+/* Under reduced motion the script parks the GIF (src removed) until the
+   visitor presses Play, so the empty image box must not take up space. */
+.media img:not([src]) {
+  display: none;
+}
+
+/* Play/Stop toggle. It is always in flow, so it can never cover the
+   recording. The global [hidden] rule still hides it. */
+#demo-play {
+  position: relative;
+  max-width: 100%;
+  margin: 0;
+}
+
+/* Playing (also the state before the script runs): a small mono pill in its
+   own row above the recording, aligned to the top-right corner of the frame. */
+#demo-play:not([aria-pressed="false"]) {
+  order: -1;
+  justify-self: end;
+  min-height: 30px;
+  padding: 0 12px;
+  border-color: var(--cyan-dim);
+  border-radius: 999px;
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+#demo-play:not([aria-pressed="false"]):hover {
+  border-color: var(--cyan);
+  color: var(--cyan-hi);
+}
+
+/* Extends the pill's touch target to 44px without growing the row; it stays
+   inside the frame padding (10px) and the row gap (8px). */
+#demo-play:not([aria-pressed="false"])::before {
+  content: "";
+  position: absolute;
+  inset: -7px -4px;
+}
+
+/* Stopped: the image is parked, so the full-size button is the call to
+   action, centered in the empty frame. */
+#demo-play[aria-pressed="false"] {
+  place-self: center;
+  min-height: 44px;
+}
+
+#demo-chapters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  align-content: start;
+}
+
+/* Chapters are list rows, highlighted in step with the demo loop. */
+#demo-chapters li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-left: 2px solid var(--line);
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+#demo-chapters li.is-active {
+  border-left-color: var(--cyan);
+  background: rgba(0, 212, 255, 0.07);
+  color: var(--white);
+}
+
+/* Rows the script makes seekable. */
+#demo-chapters li[role="button"] {
+  cursor: pointer;
+}
+
+#demo-chapters li[role="button"]:not(.is-active):hover {
+  border-left-color: var(--cyan-dim);
+  color: var(--white);
+}
+
+#demo-chapters li[role="button"]:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.chapter-time {
+  flex: none;
+  color: var(--cyan-dim);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#demo-chapters li.is-active .chapter-time {
+  color: var(--cyan);
+}
+
+/* ---------------------------------------------------------------------------
+ * 14. Install (steps, tabs)
+ * ------------------------------------------------------------------------ */
+
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin-bottom: 40px;
+  counter-reset: step;
+}
+
+.step {
+  min-width: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  counter-increment: step;
+}
+
+.step::before {
+  content: counter(step, decimal-leading-zero);
+  display: block;
+  margin-bottom: 10px;
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.step h3 {
+  margin-bottom: 8px;
+  font-size: 1.05rem;
+}
+
+.step p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.tabs {
+  min-width: 0;
+}
+
+.tablist {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  box-shadow: inset 0 -1px 0 var(--line);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tablist::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.tab:hover {
+  background: rgba(0, 212, 255, 0.06);
+  color: var(--white);
+}
+
+.tab[aria-selected="true"] {
+  border-bottom-color: var(--cyan);
+  background: rgba(0, 212, 255, 0.08);
+  color: var(--white);
+}
+
+/* The tab row clips overflow, so keep the ring inside the tab box. */
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.tabpanel {
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * 15. Trust cards
+ * ------------------------------------------------------------------------ */
+
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  counter-reset: card;
+}
+
+.card {
+  padding: 22px 20px;
+  counter-increment: card;
+}
+
+.card h3 {
+  margin-bottom: 8px;
+  font-size: 1.05rem;
+}
+
+/* The panel uses both pseudo-elements, so the index hangs off the heading.
+   The second declaration hides the number from assistive tech where the
+   alt-text syntax is supported; other browsers keep the first one. */
+.card h3::before {
+  content: counter(card, decimal-leading-zero);
+  content: counter(card, decimal-leading-zero) / "";
+  display: block;
+  margin-bottom: 12px;
+  color: var(--cyan);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * 16. CTA band
+ * ------------------------------------------------------------------------ */
+
+.cta-panel {
+  padding: 32px 20px;
+  border-radius: var(--radius);
+  box-shadow: 0 0 60px rgba(0, 212, 255, 0.12);
+}
+
+.cta-panel::before {
+  background: var(--cyan-dim);
+}
+
+.cta-panel:hover::before,
+.cta-panel:focus-within::before {
+  background: var(--cyan);
+}
+
+.cta-panel::after {
+  background:
+    radial-gradient(ellipse 70% 90% at 50% 0%, rgba(0, 212, 255, 0.12), transparent 70%),
+    var(--panel);
+}
+
+.cta-panel .title {
+  max-width: 26ch;
+}
+
+.cta-panel .cta-row {
+  margin-bottom: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * 17. Footer
+ * ------------------------------------------------------------------------ */
+
+.footer {
+  padding-top: 28px;
+  padding-bottom: max(28px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bg-deep);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+.footer .brand {
+  font-size: 0.95rem;
+}
+
+.footer-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+}
+
+.footer-list li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.footer-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+}
+
+.footer-list a:hover {
+  color: var(--white);
+}
+
+.footer .fine {
+  flex: 1 0 100%;
+}
+
+/* ---------------------------------------------------------------------------
+ * 18. Breakpoints
+ * ------------------------------------------------------------------------ */
+
+/* Narrow phones: the full install command wraps and Copy gets its own row,
+   aligned right, so nothing is clipped beside the button. */
+@media (max-width: 479.98px) {
+  .install-box {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 6px 10px;
+    padding: 12px 8px 8px 14px;
+  }
+
+  .install-box .p-sym {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .install-box code {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .install-box .copy,
+  .install-box > button {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: end;
+  }
+}
+
+/* Small terminal text reads sharper with a tighter, fainter glow. */
+@media (max-width: 719.98px) {
+  .term-body,
+  .install-box code {
+    text-shadow: 0 0 4px rgba(0, 212, 255, 0.22);
+  }
+
+  /* Coloured tokens keep their own hue at the same reduced strength; without
+     color-mix they inherit the shadow above. */
+  .term-body span {
+    text-shadow: 0 0 4px color-mix(in srgb, currentColor 22%, transparent);
+  }
+}
+
+@media (min-width: 430px) {
+  .term-body {
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 720px) {
+  :root {
+    --gutter: 24px;
+  }
+
+  html {
+    scroll-padding-top: 76px;
+  }
+
+  .section {
+    padding-block: 88px;
+  }
+
+  .hero {
+    padding-block: 64px 88px;
+  }
+
+  /* Top bar: brand, links and GitHub button on one row. */
+  .topbar-inner {
+    flex-wrap: nowrap;
+    gap: 20px;
+    min-height: 56px;
+    padding-top: 0;
+  }
+
+  .nav {
+    order: 0;
+    flex: 1 1 auto;
+  }
+
+  .nav-list {
+    margin-left: auto;
+  }
+
+  .nav-list li:first-child a {
+    padding-left: 12px;
+  }
+
+  .topbar-inner > .btn {
+    margin-left: 0;
+  }
+
+  .pg-controls,
+  .waste-controls {
+    padding: 24px;
+  }
+
+  /* "Your plans" checkboxes in two columns. */
+  .pg-controls > fieldset:first-of-type {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+
+  .waste-row {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  }
+
+  .waste-result {
+    padding: 32px 28px;
+  }
+
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 32px;
+  }
+
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cta-panel {
+    padding: 56px 40px;
+    text-align: center;
+  }
+
+  .cta-panel .title,
+  .cta-panel .lede {
+    margin-inline: auto;
+  }
+
+  .cta-panel .cta-row {
+    justify-content: center;
+  }
+
+  .footer .fine {
+    flex: 0 1 auto;
+    margin-left: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    padding-block: 112px;
+  }
+
+  .hero {
+    padding-block: 72px 104px;
+  }
+
+  .hero-grid {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 48px;
+  }
+
+  /* The headline shares the row with the terminal, so it scales a bit slower. */
+  .hero h1 {
+    font-size: clamp(2.6rem, 4.4vw, 4.2rem);
+  }
+
+  .pg-grid {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 32px;
+  }
+
+  .waste-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: 32px;
+  }
+
+  .demo-grid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Keep the live output in view next to the long controls column, but only
+   when the viewport is tall enough to show all of it. */
+@media (min-width: 1024px) and (min-height: 820px) {
+  .pg-out {
+    position: sticky;
+    top: 80px;
+  }
+
+  .pg-out .term-body {
+    max-height: 300px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 19. Pointer, motion and forced-colors preferences
+ * ------------------------------------------------------------------------ */
+
+/* Mouse users get denser controls; touch keeps the 44px targets above. */
+@media (hover: hover) and (pointer: fine) {
+  .copy,
+  .term-btn {
+    min-height: 26px;
+  }
+
+  .install-box .copy {
+    min-height: 36px;
+  }
+
+  input[type="range"] {
+    min-height: 28px;
+  }
+
+  .check {
+    min-height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .t-caret {
+    opacity: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  /* The notched layers are backgrounds, which forced colors remove. */
+  .panel {
+    border: 1px solid CanvasText;
+  }
+
+  .panel::before,
+  .panel::after {
+    display: none;
+  }
+
+  .dot {
+    border: 1px solid CanvasText;
+  }
+
+  .t-caret {
+    background: CanvasText;
+  }
+
+  .tab[aria-selected="true"] {
+    border-bottom-color: Highlight;
+  }
+
+  #demo-chapters li.is-active {
+    border-left-color: Highlight;
+  }
+
+  #demo-play {
+    border: 1px solid ButtonText;
+  }
+
+  #pg-badges li {
+    border-color: CanvasText;
+  }
+}

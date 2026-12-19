@@ -1,0 +1,521 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self'; script-src 'self' 'sha256-HO8e3uT8ziit0CfebfXb2rUaB2hslg2vugGQJ50lQB4='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>poolguyswag (pgs): route every AI coding task to the pool that would go to waste</title>
+  <meta name="description" content="pgs shows every AI coding plan and credit pool on your machine in one view and routes each task to the pool that would otherwise go to waste. Zero dependencies. No telemetry, no account required.">
+  <meta name="theme-color" content="#15181A">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://aiyufan3.github.io/poolguyswag/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="poolguyswag">
+  <meta property="og:url" content="https://aiyufan3.github.io/poolguyswag/">
+  <meta property="og:title" content="poolguyswag (pgs): route every AI coding task to the pool that would go to waste">
+  <meta property="og:description" content="Every AI coding plan and credit pool in one view. Each task routed to the pool that would otherwise go to waste. No telemetry, no account required.">
+  <meta property="og:image" content="https://aiyufan3.github.io/poolguyswag/assets/social-preview.png">
+  <meta property="og:image:alt" content="poolguyswag: a terminal table of AI coding plans and credit pools with a routing decision">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="poolguyswag (pgs): route every AI coding task to the pool that would go to waste">
+  <meta name="twitter:description" content="Every AI coding plan and credit pool in one view. Each task routed to the pool that would otherwise go to waste. No telemetry, no account required.">
+  <meta name="twitter:image" content="https://aiyufan3.github.io/poolguyswag/assets/social-preview.png">
+  <meta name="twitter:image:alt" content="poolguyswag: a terminal table of AI coding plans and credit pools with a routing decision">
+
+  <link rel="icon" href="./assets/logo-mark-dark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+
+  <script type="importmap">
+{
+  "imports": {
+    "node:fs": "./shims/node-fs.mjs",
+    "node:fs/promises": "./shims/node-fs-promises.mjs",
+    "node:os": "./shims/node-os.mjs",
+    "node:path": "./shims/node-path.mjs",
+    "node:child_process": "./shims/node-child-process.mjs"
+  }
+}
+  </script>
+  <script type="module" src="./js/app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top">
+        <svg class="mark" viewBox="-4 -4 72 72" width="28" height="28" aria-hidden="true" focusable="false"><path fill="none" stroke="#FF8A3D" stroke-width="5" d="M23 11L58 40M23 27L40 40M23 17L6 40"/><path fill="#F2F4F7" d="M19 4H27V60H19ZM0 40H64V48H0ZM46 48H52V60H46Z"/></svg>
+        <span class="brand-name">poolguyswag</span>
+      </a>
+      <nav class="nav" aria-label="Sections">
+        <ul class="nav-list">
+          <li><a href="#playground">Playground</a></li>
+          <li><a href="#waste">Waste</a></li>
+          <li><a href="#demo">Demo</a></li>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#trust">Trust</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/aiyufan3/poolguyswag" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- 01 · HERO -->
+    <section id="top" class="section hero" aria-labelledby="hero-title">
+      <div class="wrap grid-2 hero-grid">
+        <div class="hero-copy">
+          <p class="hero-brand">
+            <svg class="mark mark-lg" viewBox="-4 -4 72 72" width="40" height="40" aria-hidden="true" focusable="false"><path fill="none" stroke="#FF8A3D" stroke-width="5" d="M23 11L58 40M23 27L40 40M23 17L6 40"/><path fill="#F2F4F7" d="M19 4H27V60H19ZM0 40H64V48H0ZM46 48H52V60H46Z"/></svg>
+            <span class="brand-name">poolguyswag</span>
+          </p>
+          <p class="eyebrow">01 · BUDGET → PLAN → ROUTE</p>
+          <h1 id="hero-title">Your AI plans reset whether you used them or not.</h1>
+          <p class="lede">pgs reads your Claude and Codex plans, your DeepSeek balance and any credit pools you declare, and routes each task to the pool that would otherwise go to waste.</p>
+
+          <div class="install-box panel">
+            <span class="p-sym" aria-hidden="true">&gt;</span>
+            <code id="install-cmd">npx github:aiyufan3/poolguyswag budget --demo</code>
+            <button class="copy" type="button" data-copy-target="install-cmd">Copy</button>
+            <span class="sr-status" aria-live="polite"></span>
+          </div>
+          <p class="fine">Nothing to install. To put pgs on your PATH, clone the repo and run <code>npm link</code>.</p>
+
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#playground">Try the playground</a>
+            <a class="btn btn-ghost" href="https://github.com/aiyufan3/poolguyswag" rel="noopener">Star on GitHub</a>
+          </div>
+
+          <ul class="chips" aria-label="At a glance">
+            <li class="chip">0 dependencies</li>
+            <li class="chip">No telemetry</li>
+            <li class="chip">ACP-shaped output</li>
+          </ul>
+        </div>
+
+        <figure class="term hero-term">
+          <div class="term-bar">
+            <span class="dot dot-r" aria-hidden="true"></span>
+            <span class="dot dot-y" aria-hidden="true"></span>
+            <span class="dot dot-g" aria-hidden="true"></span>
+            <span class="term-title">~/code/my-app</span>
+            <button class="term-btn" type="button" id="hero-toggle" aria-pressed="false">Pause</button>
+          </div>
+          <pre class="term-body" tabindex="0" aria-label="Terminal demo: pgs budget, then pgs plan, on sample data"><code id="hero-term"><span class="p-user">you@laptop</span> <span class="p-path">~/my-app</span><span class="p-git"> (main)</span><span class="p-sym">&gt;</span> <span class="p-cmd">pgs budget --demo</span>
+poolguyswag · 4 pools · checked 19:07 · demo data
+
+POOL                 METER   USED           LEFT       RESETS/EXPIRES  STATUS
+Claude Max plan      5h      ██████░░  74%  26%        in 1h 12m       TIGHT
+                     7d      ███░░░░░  41%  59%        in 3d 6h
+Codex Plus           5h      █░░░░░░░  12%  88%        in 3h 40m       CALM
+                     7d      ██░░░░░░  20%  80%        in 5d 2h
+DeepSeek             balance —              CN¥150.00  —               CALM
+Claude API credits   balance ██░░░░░░  20%  $80.00     expires in 13d  EXPIRING
+
+<span class="t-burn">Burn first: Claude API credits — $80.00 left, expires in 13d</span></code></pre>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 02 · PLAYGROUND -->
+    <section id="playground" class="section" aria-labelledby="playground-title">
+      <div class="wrap">
+        <p class="eyebrow">02 · PLAYGROUND</p>
+        <h2 class="title" id="playground-title">Move the sliders. Watch the route change.</h2>
+        <p class="lede">For code, review and research, expiring credits go first. Bulk goes cheapest-first. Image goes to Codex. Heavy tasks leave a 5h window at 70% used. The pool switches, the model never drops.</p>
+
+        <div class="grid-2 pg-grid">
+          <form id="pg-form" class="panel pg-controls" novalidate autocomplete="off">
+            <fieldset>
+              <legend>Your plans</legend>
+              <label class="check"><input type="checkbox" name="pool" value="claudePlan" checked> <span>Claude Max plan</span></label>
+              <label class="check"><input type="checkbox" name="pool" value="codex" checked> <span>Codex Plus</span></label>
+              <label class="check"><input type="checkbox" name="pool" value="deepseek" checked> <span>DeepSeek pay-as-you-go</span></label>
+              <label class="check"><input type="checkbox" name="pool" value="apiCredits" checked> <span>Claude API credits</span></label>
+            </fieldset>
+
+            <fieldset>
+              <legend>Usage</legend>
+              <div class="field" data-pool="claudePlan">
+                <label for="claude5h">Claude 5h window used</label>
+                <output id="claude5h-out" for="claude5h">74%</output>
+                <input type="range" id="claude5h" name="claude5h" min="0" max="100" step="1" value="74">
+              </div>
+              <div class="field" data-pool="claudePlan">
+                <label for="claude7d">Claude 7d window used</label>
+                <output id="claude7d-out" for="claude7d">41%</output>
+                <input type="range" id="claude7d" name="claude7d" min="0" max="100" step="1" value="41">
+              </div>
+              <div class="field" data-pool="codex">
+                <label for="codex5h">Codex 5h window used</label>
+                <output id="codex5h-out" for="codex5h">12%</output>
+                <input type="range" id="codex5h" name="codex5h" min="0" max="100" step="1" value="12">
+              </div>
+              <div class="field" data-pool="codex">
+                <label for="codex7d">Codex 7d window used</label>
+                <output id="codex7d-out" for="codex7d">20%</output>
+                <input type="range" id="codex7d" name="codex7d" min="0" max="100" step="1" value="20">
+              </div>
+              <div class="field" data-pool="deepseek">
+                <label for="deepseekBalance">DeepSeek balance</label>
+                <output id="deepseekBalance-out" for="deepseekBalance">CN¥150</output>
+                <input type="range" id="deepseekBalance" name="deepseekBalance" min="0" max="300" step="5" value="150">
+              </div>
+              <div class="field" data-pool="apiCredits">
+                <label for="apiLeft">API credits left</label>
+                <output id="apiLeft-out" for="apiLeft">$80</output>
+                <input type="range" id="apiLeft" name="apiLeft" min="0" max="100" step="1" value="80">
+              </div>
+              <div class="field" data-pool="apiCredits">
+                <label for="apiExpiresDays">API credits expire in</label>
+                <output id="apiExpiresDays-out" for="apiExpiresDays">13 days</output>
+                <input type="range" id="apiExpiresDays" name="apiExpiresDays" min="0" max="30" step="1" value="13">
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Task</legend>
+              <div class="field">
+                <label for="task">What are you about to run</label>
+                <input type="text" id="task" name="task" value="refactor the auth module" maxlength="120" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="type">Task type</label>
+                <select id="type" name="type">
+                  <option value="code" selected>code</option>
+                  <option value="review">review</option>
+                  <option value="research">research</option>
+                  <option value="bulk">bulk</option>
+                  <option value="image">image</option>
+                </select>
+              </div>
+              <fieldset class="radio-row">
+                <legend>Complexity</legend>
+                <label class="check"><input type="radio" name="complexity" value="normal" checked> <span>normal</span></label>
+                <label class="check"><input type="radio" name="complexity" value="complex"> <span>complex</span></label>
+              </fieldset>
+            </fieldset>
+
+            <button class="btn btn-ghost btn-sm" type="button" id="pg-reset">Reset to sample</button>
+          </form>
+
+          <div class="pg-out">
+            <noscript><p class="fine">Turn on JavaScript to drive the router. The output below is the sample route.</p></noscript>
+
+            <p id="pg-route" class="route" aria-live="polite">Route → Claude API credits · then Codex Plus → DeepSeek</p>
+
+            <ul id="pg-badges" class="badges" aria-label="Pool status">
+              <li class="badge" data-status="TIGHT"><span class="badge-label">Claude Max plan</span> <span class="badge-status">TIGHT</span></li>
+              <li class="badge" data-status="CALM"><span class="badge-label">Codex Plus</span> <span class="badge-status">CALM</span></li>
+              <li class="badge" data-status="CALM"><span class="badge-label">DeepSeek</span> <span class="badge-status">CALM</span></li>
+              <li class="badge" data-status="EXPIRING"><span class="badge-label">Claude API credits</span> <span class="badge-status">EXPIRING</span></li>
+            </ul>
+
+            <figure class="term">
+              <div class="term-bar">
+                <span class="dot dot-r" aria-hidden="true"></span>
+                <span class="dot dot-y" aria-hidden="true"></span>
+                <span class="dot dot-g" aria-hidden="true"></span>
+                <span class="term-title">~/code/my-app · pgs plan</span>
+              </div>
+              <pre class="term-body" tabindex="0" aria-label="Live pgs plan output for the settings on this page"><code id="pg-plan">poolguyswag plan · code · complex (heavy) · demo data
+
+Task  refactor the auth module
+Use   Claude API credits (claude-api) · EXPIRING
+Run   claude -p 'refactor the auth module'
+
+Why
+  • expiring first: Claude API credits has $80.00 left and expires in 13d (hard
+    expiry, no rollover) — spend it before pools that renew
+  • pool switched, model kept: Claude Max plan has no room for this task, so it
+    runs on another pool — never on a weaker model
+
+Fallbacks, in order
+  1. Codex Plus (codex) · CALM: next on the code route — 5h window 12% used,
+     resets in 3h40m · 7d window 20% used, resets in 5d2h
+  2. DeepSeek (deepseek) · CALM: next on the code route — CN¥150.00 left
+
+Skipped
+  - Claude Max plan (claude-plan): blocked: 5h window 74% used (&gt;=70%) — heavy
+    task moved (resets in 1h12m)</code></pre>
+            </figure>
+
+            <figure class="term">
+              <div class="term-bar">
+                <span class="dot dot-r" aria-hidden="true"></span>
+                <span class="dot dot-y" aria-hidden="true"></span>
+                <span class="dot dot-g" aria-hidden="true"></span>
+                <span class="term-title">~/code/my-app · pgs budget</span>
+              </div>
+              <pre class="term-body" tabindex="0" aria-label="Live pgs budget output for the settings on this page"><code id="pg-budget">poolguyswag · 4 pools · checked 19:07 · demo data
+
+POOL                 METER   USED           LEFT       RESETS/EXPIRES  STATUS
+Claude Max plan      5h      ██████░░  74%  26%        in 1h 12m       TIGHT
+                     7d      ███░░░░░  41%  59%        in 3d 6h
+Codex Plus           5h      █░░░░░░░  12%  88%        in 3h 40m       CALM
+                     7d      ██░░░░░░  20%  80%        in 5d 2h
+DeepSeek             balance —              CN¥150.00  —               CALM
+Claude API credits   balance ██░░░░░░  20%  $80.00     expires in 13d  EXPIRING
+
+Burn first: Claude API credits — $80.00 left, expires in 13d</code></pre>
+            </figure>
+
+            <p class="fine">Runs the real pgs router in your browser on sample numbers, with <code>--show-task</code> on so you see the task. Nothing leaves this page.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · WASTE -->
+    <section id="waste" class="section" aria-labelledby="waste-title">
+      <div class="wrap">
+        <p class="eyebrow">03 · WASTE</p>
+        <h2 class="title" id="waste-title">How much quota you waste</h2>
+        <p class="lede">Windows reset on a clock. Credits expire on a date. Whatever you left unused is gone. Put in your numbers.</p>
+
+        <div class="grid-2 waste-grid">
+          <form id="waste-form" class="panel waste-controls" novalidate autocomplete="off">
+            <fieldset class="waste-row">
+              <legend>Claude plan</legend>
+              <div class="field">
+                <label for="monthly-0">Cost, $ per month</label>
+                <input type="number" id="monthly-0" name="monthly-0" min="0" max="2000" step="1" value="100" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="used-0">Share of each window you use</label>
+                <output id="used-0-out" for="used-0">55%</output>
+                <input type="range" id="used-0" name="used-0" min="0" max="100" step="1" value="55">
+              </div>
+            </fieldset>
+
+            <fieldset class="waste-row">
+              <legend>Codex plan</legend>
+              <div class="field">
+                <label for="monthly-1">Cost, $ per month</label>
+                <input type="number" id="monthly-1" name="monthly-1" min="0" max="2000" step="1" value="20" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="used-1">Share of each window you use</label>
+                <output id="used-1-out" for="used-1">40%</output>
+                <input type="range" id="used-1" name="used-1" min="0" max="100" step="1" value="40">
+              </div>
+            </fieldset>
+
+            <fieldset class="waste-row">
+              <legend>API credits</legend>
+              <div class="field">
+                <label for="monthly-2">Credits, $ per month</label>
+                <input type="number" id="monthly-2" name="monthly-2" min="0" max="2000" step="1" value="100" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="used-2">Share you use before they expire</label>
+                <output id="used-2-out" for="used-2">60%</output>
+                <input type="range" id="used-2" name="used-2" min="0" max="100" step="1" value="60">
+              </div>
+            </fieldset>
+          </form>
+
+          <div class="panel waste-result">
+            <p class="eyebrow">Left on the table</p>
+            <p class="waste-big" aria-live="polite" aria-atomic="true"><strong id="waste-month">$97</strong> <span class="unit">per month</span></p>
+            <p class="waste-line"><span id="waste-year">$1,164</span> per year. <span id="waste-share">44%</span> of your monthly spend goes unused.</p>
+            <p class="fine">Estimate: each monthly amount times the share you leave unused, summed. pgs routes work into these pools before they reset.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · DEMO -->
+    <section id="demo" class="section" aria-labelledby="demo-title">
+      <div class="wrap">
+        <p class="eyebrow">04 · DEMO</p>
+        <h2 class="title" id="demo-title">Two commands, start to finish</h2>
+        <p class="lede">See every pool in one view, then pick the right pool for a heavy task and read why it was chosen.</p>
+
+        <div class="grid-2 demo-grid">
+          <figure id="demo-media" class="panel media" data-demo-src="./assets/demo.gif" data-demo-kind="gif" data-demo-loop="10.84">
+            <!-- SWAP POINT: to use a video, set data-demo-kind="video" and data-demo-src, and replace the img with a video element with id demo-video, controls, muted, playsinline. -->
+            <img id="demo-img" src="./assets/demo.gif" width="1010" height="600" decoding="async" alt="Terminal recording: pgs budget --demo lists four pools with usage, balances and the burn-first line, then pgs plan picks the pool for a heavy task and explains why">
+            <button type="button" id="demo-play" class="btn btn-ghost demo-play">Stop the demo</button>
+          </figure>
+
+          <ol id="demo-chapters" class="chapters" aria-label="Demo chapters">
+            <li data-t="0"><span class="mono">0:00</span> Budget: every pool in one view</li>
+            <li data-t="5"><span class="mono">0:05</span> Plan: the right pool, and why</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 · INSTALL -->
+    <section id="install" class="section" aria-labelledby="install-title">
+      <div class="wrap">
+        <p class="eyebrow">05 · INSTALL</p>
+        <h2 class="title" id="install-title">Running in one command</h2>
+        <p class="lede">Zero dependencies. Node 20 or newer. Start on sample data, then point it at your own pools.</p>
+
+        <ol class="steps">
+          <li class="step">
+            <h3>Try it on sample data</h3>
+            <p>Run <code>npx github:aiyufan3/poolguyswag budget --demo</code>. Nothing to install.</p>
+          </li>
+          <li class="step">
+            <h3>See your real pools</h3>
+            <p>Clone the repo and run <code>npm link</code> to put <code>pgs</code> on your PATH, then run <code>pgs budget</code>. It reads your Claude and Codex plans, your DeepSeek balance and any credit pools you declare.</p>
+          </li>
+          <li class="step">
+
+            <h3>Route a task</h3>
+            <p><code>pgs plan "refactor the auth module" --complexity complex</code> shows the pool and why. <code>pgs exec "refactor the auth module" --complexity complex</code> is a dry run. Add <code>--yes</code> to run it.</p>
+          </li>
+          <li class="step">
+            <h3>Wire it into your agent</h3>
+            <p>Run <code>pgs skill --install claude</code> for Claude Code, or <code>pgs budget --acp --jsonrpc</code> for ACP clients.</p>
+          </li>
+        </ol>
+
+        <div class="tabs" id="install-tabs">
+          <div class="tablist" role="tablist" aria-label="Install method">
+            <button class="tab" type="button" role="tab" id="tab-npx" aria-controls="panel-npx" aria-selected="true" tabindex="0">npx</button>
+            <button class="tab" type="button" role="tab" id="tab-clone" aria-controls="panel-clone" aria-selected="false" tabindex="-1">clone</button>
+            <button class="tab" type="button" role="tab" id="tab-skill" aria-controls="panel-skill" aria-selected="false" tabindex="-1">Claude Code skill</button>
+            <button class="tab" type="button" role="tab" id="tab-acp" aria-controls="panel-acp" aria-selected="false" tabindex="-1">ACP</button>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="panel-npx" aria-labelledby="tab-npx">
+            <figure class="term">
+              <div class="term-bar">
+                <span class="dot dot-r" aria-hidden="true"></span>
+                <span class="dot dot-y" aria-hidden="true"></span>
+                <span class="dot dot-g" aria-hidden="true"></span>
+                <span class="term-title">~/code</span>
+                <button class="copy" type="button" data-copy-text="npx github:aiyufan3/poolguyswag budget --demo">Copy</button>
+                <span class="sr-status" aria-live="polite"></span>
+              </div>
+              <pre class="term-body" tabindex="0" aria-label="Run pgs with npx on sample data"><code><span class="p-user">you@laptop</span> <span class="p-path">~/code</span><span class="p-git"> (main)</span><span class="p-sym">&gt;</span> <span class="p-cmd">npx github:aiyufan3/poolguyswag budget --demo</span>
+<span class="t-dim"># nothing to install first; prints every sample pool in one table</span></code></pre>
+            </figure>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="panel-clone" aria-labelledby="tab-clone" hidden>
+            <figure class="term">
+              <div class="term-bar">
+                <span class="dot dot-r" aria-hidden="true"></span>
+                <span class="dot dot-y" aria-hidden="true"></span>
+                <span class="dot dot-g" aria-hidden="true"></span>
+                <span class="term-title">~/code</span>
+                <button class="copy" type="button" data-copy-text="git clone https://github.com/aiyufan3/poolguyswag &amp;&amp; cd poolguyswag &amp;&amp; npm link &amp;&amp; pgs budget --demo">Copy</button>
+                <span class="sr-status" aria-live="polite"></span>
+              </div>
+              <pre class="term-body" tabindex="0" aria-label="Clone the repository, link pgs onto your PATH and run it on sample data"><code><span class="p-user">you@laptop</span> <span class="p-path">~/code</span><span class="p-git"> (main)</span><span class="p-sym">&gt;</span> <span class="p-cmd">git clone https://github.com/aiyufan3/poolguyswag &amp;&amp; cd poolguyswag &amp;&amp; npm link &amp;&amp; pgs budget --demo</span>
+<span class="t-dim"># npm link puts pgs on your PATH; plain Node, zero dependencies</span></code></pre>
+            </figure>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="panel-skill" aria-labelledby="tab-skill" hidden>
+            <figure class="term">
+              <div class="term-bar">
+                <span class="dot dot-r" aria-hidden="true"></span>
+                <span class="dot dot-y" aria-hidden="true"></span>
+                <span class="dot dot-g" aria-hidden="true"></span>
+                <span class="term-title">~/code/my-app</span>
+                <button class="copy" type="button" data-copy-text="pgs skill --install claude">Copy</button>
+                <span class="sr-status" aria-live="polite"></span>
+              </div>
+              <pre class="term-body" tabindex="0" aria-label="Install the pgs skill for Claude Code"><code><span class="p-user">you@laptop</span> <span class="p-path">~/code</span><span class="p-git"> (main)</span><span class="p-sym">&gt;</span> <span class="p-cmd">pgs skill --install claude</span>
+<span class="t-dim"># needs pgs on PATH via npm link</span></code></pre>
+            </figure>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="panel-acp" aria-labelledby="tab-acp" hidden>
+            <figure class="term">
+              <div class="term-bar">
+                <span class="dot dot-r" aria-hidden="true"></span>
+                <span class="dot dot-y" aria-hidden="true"></span>
+                <span class="dot dot-g" aria-hidden="true"></span>
+                <span class="term-title">~/code/my-app</span>
+                <button class="copy" type="button" data-copy-text="pgs budget --demo --acp --jsonrpc">Copy</button>
+                <span class="sr-status" aria-live="polite"></span>
+              </div>
+              <pre class="term-body" tabindex="0" aria-label="Print pool data as an ACP notification"><code><span class="p-user">you@laptop</span> <span class="p-path">~/code</span><span class="p-git"> (main)</span><span class="p-sym">&gt;</span> <span class="p-cmd">pgs budget --demo --acp --jsonrpc</span>
+<span class="t-dim"># the ACP Quotas and Limits snapshot (draft RFD) as a quota/status_update notification</span>
+{ "jsonrpc": "2.0", "method": "quota/status_update", "params": { … } }</code></pre>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 · TRUST -->
+    <section id="trust" class="section" aria-labelledby="trust-title">
+      <div class="wrap">
+        <p class="eyebrow">06 · TRUST</p>
+        <h2 class="title" id="trust-title">How your credentials are protected</h2>
+        <p class="lede">pgs sees your quota, not your secrets.</p>
+
+        <ul class="cards">
+          <li class="card panel">
+            <h3>Your CLIs, your logins</h3>
+            <p>pgs uses the credentials your CLIs and environment already have. Quota comes from the <code>claude</code> and <code>codex</code> CLIs you already use, talking to their own services as usual.</p>
+          </li>
+          <li class="card panel">
+            <h3>One request of its own</h3>
+            <p>The only network call pgs itself makes is the DeepSeek balance check, only when <code>DEEPSEEK_API_KEY</code> is set, with the key only in the <code>Authorization</code> header.</p>
+          </li>
+          <li class="card panel">
+            <h3>Keys never logged</h3>
+            <p>Environment values never appear in output. Masking of common secret formats is best effort, so keep secrets out of task text.</p>
+          </li>
+          <li class="card panel">
+            <h3>Task text stays hidden</h3>
+            <p>Output shows the route and the reasons, not your prompt, unless you pass <code>--show-task</code>.</p>
+          </li>
+          <li class="card panel">
+            <h3>No telemetry, no account</h3>
+            <p>Nothing is uploaded and there is nothing to sign up for. This page runs entirely in your browser and makes no network calls.</p>
+          </li>
+          <li class="card panel">
+            <h3>Open source, Apache-2.0</h3>
+            <p>Read every line that touches a credential before you run it.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 07 · NOTIFY -->
+    <section id="notify" class="section cta-band" aria-labelledby="notify-title">
+      <div class="wrap">
+        <div class="panel cta-panel">
+          <p class="eyebrow">07 · STAY IN THE LOOP</p>
+          <h2 class="title" id="notify-title">Get notified when the next release lands</h2>
+          <p class="lede">On the GitHub repo, choose Watch, then Custom, then Releases. GitHub tells you when a release ships and nothing else.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/aiyufan3/poolguyswag" rel="noopener">Watch releases on GitHub</a>
+            <a class="btn btn-ghost" href="https://github.com/aiyufan3/poolguyswag" rel="noopener">Star on GitHub</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="#top">
+        <svg class="mark" viewBox="-4 -4 72 72" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="#FF8A3D" stroke-width="5" d="M23 11L58 40M23 27L40 40M23 17L6 40"/><path fill="#F2F4F7" d="M19 4H27V60H19ZM0 40H64V48H0ZM46 48H52V60H46Z"/></svg>
+        <span class="brand-name">poolguyswag</span>
+      </a>
+      <ul class="footer-list">
+        <li>Apache-2.0</li>
+        <li><a href="https://github.com/aiyufan3/poolguyswag" rel="noopener">GitHub</a></li>
+        <li><a href="#top">Back to top</a></li>
+      </ul>
+      <p class="fine">Not affiliated with Anthropic, OpenAI or DeepSeek.</p>
+    </div>
+  </footer>
+</body>
+</html>
