@@ -151,11 +151,15 @@ export function readCodexRateLimits({ spawn = nodeSpawn, env, timeoutMs = 15_000
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      signal?.removeEventListener('abort', onAbort);
-      stopChild(child, hard);
+      stopChild(child, hard); // the abort listener stays attached until "close": see onAbort
       fn(value);
     };
     const onAbort = () => {
+      if (settled) {
+        // Settled, but the child may be ignoring SIGTERM: do not rely on the unref'd SIGKILL fallback.
+        if (child.exitCode === null && child.signalCode === null) stopChild(child, true);
+        return;
+      }
       settle(reject, Object.assign(new Error('codex app-server aborted'), { name: 'AbortError' }), true);
     };
     const timer = setTimeout(() => {
@@ -199,8 +203,12 @@ export function readCodexRateLimits({ spawn = nodeSpawn, env, timeoutMs = 15_000
       if (stderr.length < 4096) stderr += String(chunk);
     });
     child.stdin?.on?.('error', () => {}); // EPIPE when the server dies early; "close" reports it
-    child.on('error', (error) => settle(reject, error));
+    child.on('error', (error) => {
+      if (child.pid === undefined) signal?.removeEventListener('abort', onAbort); // never spawned: no "close" will follow
+      settle(reject, error);
+    });
     child.on('close', (code) => {
+      signal?.removeEventListener('abort', onAbort);
       const detail = stderr.trim().split(/\r?\n/).pop();
       settle(reject, new Error(`codex app-server exited early (code ${code})${detail ? `: ${detail}` : ''}`));
     });

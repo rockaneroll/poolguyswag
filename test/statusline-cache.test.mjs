@@ -101,3 +101,59 @@ test('serve: freshness is rechecked with a fresh clock reading after the lock is
   assert.equal(spawnRefresh.children.length, 0, 'no refresh is spawned for a cache that turned out fresh');
   assert.equal(existsSync(lock), false, 'the lock is released');
 });
+test('readCache: a valid entry behind a symlinked cache dir, or a symlinked cache file, is rejected and serve prints the placeholder', { skip: process.platform === 'win32' }, async (t) => {
+  const { readFileSync, writeFileSync } = await import('node:fs');
+  const { basename, dirname } = await import('node:path');
+  const { readCache } = await import('../src/statusline.mjs');
+
+  const nowMs = Date.now();
+  const json = JSON.stringify({ v: 1, at: nowMs, line: LINE, colored: COLORED });
+
+  // Control: the very same JSON in a normal (real, private, user-owned) cache dir IS accepted.
+  const normalFile = cacheFile({ env: { XDG_CACHE_HOME: tempDir(t) }, key: 'k' });
+  mkdirSync(dirname(normalFile), { recursive: true, mode: 0o700 });
+  writeFileSync(normalFile, json, { mode: 0o600 });
+  const accepted = await readCache(normalFile);
+  assert.ok(accepted, 'the entry is valid: it is accepted from a normal cache dir');
+  assert.equal(accepted.line, LINE);
+  assert.equal(accepted.colored, COLORED);
+
+  // The cache dir is a symlink to a dir that holds the same valid entry.
+  const tmp = tempDir(t);
+  const target = join(tmp, 'target');
+  mkdirSync(target, { mode: 0o700 });
+  const xdg = join(tmp, 'xdg');
+  mkdirSync(xdg);
+  symlinkSync(target, join(xdg, 'poolguyswag'));
+  const file = cacheFile({ env: { XDG_CACHE_HOME: xdg }, key: 'k' });
+  const planted = join(target, basename(file));
+  writeFileSync(planted, json, { mode: 0o600 });
+  assert.equal(readFileSync(file, 'utf8'), json, 'the entry is reachable through the link');
+  const direct = await readCache(planted);
+  assert.ok(direct, 'the planted entry is accepted when read via its real dir');
+  assert.equal(direct.line, LINE);
+
+  assert.equal(await readCache(file), null, 'a symlinked cache dir is rejected');
+
+  const before = readdirSync(target).sort();
+  const out = [];
+  const code = await runStatusline({
+    mode: 'serve', file, now: () => new Date(nowMs), compute: forbidden('compute a line'),
+    write: (text) => out.push(text), spawnRefresh: spawner(),
+  });
+  const printed = out.join('');
+
+  assert.equal(code, 0);
+  assert.equal(printed.replace(/\n$/, ''), PLACEHOLDER);
+  assert.ok(!printed.includes(LINE), 'the cached line behind the link is never printed');
+  assert.ok(!printed.includes(COLORED), 'the colored cached line behind the link is never printed');
+  assert.deepEqual(readdirSync(target).sort(), before, 'nothing new is written through the link');
+  assert.equal(readFileSync(planted, 'utf8'), json, 'the entry behind the link is left as is');
+
+  // A real cache dir, but the cache file itself is a symlink to a valid cache file.
+  const linkedFile = cacheFile({ env: { XDG_CACHE_HOME: tempDir(t) }, key: 'k' });
+  mkdirSync(dirname(linkedFile), { recursive: true, mode: 0o700 });
+  symlinkSync(normalFile, linkedFile);
+  assert.equal(readFileSync(linkedFile, 'utf8'), json, 'the file link resolves to the valid entry');
+  assert.equal(await readCache(linkedFile), null, 'a symlinked cache file is rejected');
+});

@@ -148,6 +148,7 @@ export async function readStdinJson(stdin, { timeoutMs = 100, maxBytes = 65_536 
 
 /** The cached line, or null when the file is missing, malformed or not what we wrote. */
 export function readCache(file) {
+  if (!cacheReadable(file)) return null;
   try {
     const data = JSON.parse(readFileSync(file, 'utf8'));
     const ok = (text, strip) => typeof text === 'string' && text.length <= 1000
@@ -156,6 +157,21 @@ export function readCache(file) {
     return { at: data.at, line: data.line, colored: data.colored };
   } catch {
     return null;
+  }
+}
+function cacheReadable(file) {
+  let stat;
+  try {
+    stat = lstatSync(dirname(file));
+  } catch {
+    return false;
+  }
+  const foreign = typeof process.getuid === 'function' && stat.uid !== process.getuid();
+  if (stat.isSymbolicLink() || !stat.isDirectory() || foreign) return false;
+  try {
+    return lstatSync(file).isFile();
+  } catch {
+    return false;
   }
 }
 
