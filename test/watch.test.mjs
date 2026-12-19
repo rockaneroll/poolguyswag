@@ -297,3 +297,47 @@ test('watch without a terminal writes exactly one frame and returns', async () =
   assert.equal(term.stdout.text.includes(`${ESC}[?`), false, 'no alternate screen or cursor sequences');
   assert.deepEqual(term.timers.created, [], 'no timers for a single frame');
 });
+
+test('watch: the route is recomputed on every redraw, without reloading', async () => {
+  const term = fakeTerminal(true);
+  const view = await demo();
+  const home = `${ESC}[H`;
+  const route = 'Route  code → Claude API credits';
+  let clock = NOW_MS;
+  let loads = 0;
+  const load = async () => { loads += 1; return view; };
+  const exit = runWatch({
+    load, decide, stdout: term.stdout, stdin: term.stdin, color: false, intervalS: 60, demo: true,
+    now: () => new Date(clock), timers: term.timers, signals: term.signals, onExit: () => {},
+  });
+  await settle();
+  assert.ok(term.stdout.text.includes(ENTER), 'the watch entered the alternate screen');
+  assert.ok(term.stdout.text.includes(route), 'the unexpired credits pool is the first route');
+
+  clock = NOW_MS + 14 * DAY; // one day past the "Claude API credits" expiry
+  const drawn = count(term.stdout.text, home);
+  const tick = term.timers.created.find((handle) => /interval/i.test(String(handle.kind)) && !term.timers.cleared.includes(handle));
+  assert.ok(tick, 'the redraw tick is a recorded interval');
+  // timers.fire is given the recorded handle, then its kind; stop as soon as the tick has redrawn.
+  for (const target of [tick, tick.kind]) {
+    if (count(term.stdout.text, home) > drawn) break;
+    await Promise.resolve().then(() => term.timers.fire(target)).catch(() => {});
+    await settle();
+  }
+  const text = term.stdout.text;
+  assert.ok(count(text, home) > drawn, 'the tick drew a new frame');
+  assert.ok(!text.slice(text.lastIndexOf(home)).includes(route), 'an expired pool is no longer the route');
+  assert.equal(loads, 1, 'demo data is loaded once; redraws never refetch');
+  term.stdin.emit('data', 'q');
+  await exit;
+  assert.ok(term.stdout.text.endsWith(LEAVE), 'quitting restores the screen and cursor');
+});
+
+test('watch: a failed first load says "no data yet", not "showing last data"', async () => {
+  const watch = await startWatch({ failFirst: true });
+  assert.ok(watch.stdout.text.includes('refresh failed: boom (no data yet)'));
+  assert.ok(!watch.stdout.text.includes('showing last data'));
+  watch.stdin.emit('data', 'q');
+  await watch.exit;
+  assertRestored(watch);
+});

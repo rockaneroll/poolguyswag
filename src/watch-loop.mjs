@@ -36,15 +36,22 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
   const refresh = async () => {
     const loaded = await load();
     const at = loaded.now ?? now();
+    snapshot = { pools: loaded.pools ?? [], config: loaded.config, fetchedAt: at, thresholds: thresholds ?? loaded.config?.thresholds };
+  };
+  const frame = (width) => {
+    const at = now();
+    const { pools = [], config, ...rest } = snapshot ?? {};
     let decision = null;
     try {
-      decision = decide(loaded.pools, loaded.config, at) ?? null;
+      decision = decide(pools, config, at) ?? null;
     } catch {
       decision = null;
     }
-    snapshot = { pools: loaded.pools ?? [], decision, fetchedAt: at, thresholds: thresholds ?? loaded.config?.thresholds };
+    const lines = renderWatchFrame({ thresholds, ...rest, pools, decision, now: at, width, color, demo, mask, intervalS, error: snapshot ? error : undefined });
+    // A failed first load has no earlier data to show, so do not claim "(showing last data)".
+    if (!snapshot && error) return [...lines, clip(`! refresh failed: ${error} (no data yet)`, width)];
+    return lines;
   };
-  const frame = (width) => renderWatchFrame({ thresholds, ...snapshot, now: now(), width, color, demo, mask, intervalS, error });
 
   if (stdout.isTTY !== true) {
     await refresh();
