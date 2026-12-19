@@ -11,12 +11,20 @@ export const DEFAULT_CAN_RUN = Object.freeze({
   claude: TEXT_TASKS,
   codex: Object.freeze([...TEXT_TASKS, 'image']),
   deepseek: TEXT_TASKS,
+  openrouter: TEXT_TASKS,
+  copilot: TEXT_TASKS,
+  gemini: TEXT_TASKS,
+  cursor: TEXT_TASKS,
   manual: TEXT_TASKS,
 });
 
 export const CLAUDE_USAGE_URL = 'https://claude.ai/settings/usage';
 export const CODEX_USAGE_URL = 'https://chatgpt.com/settings/usage';
 export const DEEPSEEK_USAGE_URL = 'https://platform.deepseek.com/usage';
+export const OPENROUTER_USAGE_URL = 'https://openrouter.ai/settings/keys';
+export const COPILOT_USAGE_URL = 'https://github.com/settings/copilot';
+export const GEMINI_USAGE_URL = 'https://aistudio.google.com/';
+export const CURSOR_USAGE_URL = 'https://cursor.com/dashboard';
 
 /** Descriptors of the pools the built-in probes emit. */
 export const POOL_DEFS = Object.freeze({
@@ -60,6 +68,38 @@ export const POOL_DEFS = Object.freeze({
     kind: 'payg',
     canRun: DEFAULT_CAN_RUN.deepseek,
     url: DEEPSEEK_USAGE_URL,
+  }),
+  openrouter: Object.freeze({
+    id: BUILTIN_POOL_IDS.OPENROUTER,
+    label: 'OpenRouter',
+    provider: 'openrouter',
+    kind: 'payg',
+    canRun: DEFAULT_CAN_RUN.openrouter,
+    url: OPENROUTER_USAGE_URL,
+  }),
+  copilot: Object.freeze({
+    id: BUILTIN_POOL_IDS.COPILOT,
+    label: 'GitHub Copilot',
+    provider: 'copilot',
+    kind: 'subscription',
+    canRun: DEFAULT_CAN_RUN.copilot,
+    url: COPILOT_USAGE_URL,
+  }),
+  gemini: Object.freeze({
+    id: BUILTIN_POOL_IDS.GEMINI,
+    label: 'Gemini CLI',
+    provider: 'gemini',
+    kind: 'subscription',
+    canRun: DEFAULT_CAN_RUN.gemini,
+    url: GEMINI_USAGE_URL,
+  }),
+  cursor: Object.freeze({
+    id: BUILTIN_POOL_IDS.CURSOR,
+    label: 'Cursor',
+    provider: 'cursor',
+    kind: 'subscription',
+    canRun: DEFAULT_CAN_RUN.cursor,
+    url: CURSOR_USAGE_URL,
   }),
 });
 
@@ -115,6 +155,10 @@ export function commandFor(pool, commands = {}) {
     claude: pool.kind === 'subscription' ? BUILTIN_POOL_IDS.CLAUDE_PLAN : 'claude-api',
     codex: BUILTIN_POOL_IDS.CODEX,
     deepseek: BUILTIN_POOL_IDS.DEEPSEEK,
+    openrouter: BUILTIN_POOL_IDS.OPENROUTER,
+    copilot: BUILTIN_POOL_IDS.COPILOT,
+    gemini: BUILTIN_POOL_IDS.GEMINI,
+    cursor: BUILTIN_POOL_IDS.CURSOR,
   }[pool.provider];
   return key && Object.hasOwn(commands, key) ? commands[key] : undefined;
 }

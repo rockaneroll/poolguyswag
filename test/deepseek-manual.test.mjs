@@ -149,7 +149,7 @@ test('collectPools: probes run side by side; one failing never hides the others'
     fetch: fakeFetch(balances.available),
     env: { DEEPSEEK_API_KEY: key },
   });
-  const config = resolveConfig({ pools: [apiCredits] });
+  const config = resolveConfig({ probes: { openrouter: false, copilot: false, gemini: false, cursor: false }, pools: [apiCredits] });
   const pools = await collectPools({ config, deps });
   assert.deepEqual(pools.map((p) => [p.id, p.probe.ok]), [['claude-plan', false], ['codex', true], ['deepseek', true], ['claude-api', true]]);
   assert.deepEqual(pools.map((p) => p.command), ['claude -p {task}', 'codex exec {task}', 'aider --model deepseek --message {task}', 'claude -p {task}']);
@@ -157,7 +157,7 @@ test('collectPools: probes run side by side; one failing never hides the others'
 });
 
 test('collectPools: probes can be switched off; --demo probes nothing at all', async () => {
-  const off = resolveConfig({ probes: { claude: false, codex: false, deepseek: false }, pools: [apiCredits] });
+  const off = resolveConfig({ probes: { claude: false, codex: false, deepseek: false, openrouter: false, copilot: false, gemini: false, cursor: false }, pools: [apiCredits] });
   const everythingThrows = sealedDeps({ which: forbidden('look up a CLI') });
   assert.deepEqual((await collectPools({ config: off, deps: everythingThrows })).map((p) => p.id), ['claude-api']);
 

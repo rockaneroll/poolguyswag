@@ -15,6 +15,7 @@ import { ConfigError, displayPath, loadConfig, resolveConfig } from './config.mj
 import { disclose, disclosePools, shownValue } from './disclose.mjs';
 import { execute } from './exec.mjs';
 import { helpFor } from './help.mjs';
+import { runMcpServer } from './mcp.mjs';
 import { COMPLEXITIES, STATUSES, TASK_TYPES, toIso, withStatus } from './model.mjs';
 import { collectPools } from './probes/index.mjs';
 import { redact, redactDeep, sanitizeError, secretsFromEnv } from './redact.mjs';
@@ -45,6 +46,7 @@ Commands
   statusline [--demo]                   one line for Claude Code's status bar
   skill [--print | --install claude|codex [--dest <dir>] [--force]]
                                         print or install the agent skill
+  mcp [--demo] [--config <path>]        stdio MCP server: read-only pgs_* tools
   help [command]                        this page, or the help of one command
                                         (same as: <command> --help)
 
@@ -236,7 +238,14 @@ async function statusline(flags, _positionals, ctx) {
   return runStatusline({ mode: flags.demo ? 'demo' : flags.refresh ? 'refresh' : 'serve', file, now: ctx.now, color, compute, write, spawnRefresh, token: flags.refresh ? ctx.env.POOLGUYSWAG_REFRESH_TOKEN : undefined });
 }
 
-const COMMANDS = { budget, plan: route(false), exec: route(true), watch, statusline, skill };
+/** `mcp`: serve the read-only pgs_* tools as an MCP server on stdio. */
+async function mcp(flags, _positionals, ctx) {
+  const config = await loadConfig({ configPath: flags.config, cwd: ctx.cwd, env: ctx.env, home: ctx.home });
+  await runMcpServer({ stdin: ctx.stdin, stdout: ctx.stdout, config, deps: ctx.deps, env: ctx.env, home: ctx.home, now: ctx.now, defaultDemo: flags.demo === true });
+  return EXIT.OK;
+}
+
+const COMMANDS = { budget, plan: route(false), exec: route(true), watch, statusline, skill, mcp };
 
 /**
  * Run the CLI.

@@ -12,14 +12,20 @@ import { sanitizeError, secretsFromEnv } from '../redact.mjs';
 import { probeClaude } from './claude.mjs';
 import { probeCodex } from './codex.mjs';
 import { POOL_DEFS, commandFor, failedPool } from './common.mjs';
+import { probeCopilot } from './copilot.mjs';
+import { probeCursor } from './cursor.mjs';
 import { probeDeepseek } from './deepseek.mjs';
+import { probeGemini } from './gemini.mjs';
 import { manualPools } from './manual.mjs';
+import { probeOpenRouter } from './openrouter.mjs';
 import { which, withTimeout } from './proc.mjs';
 
 export { parseClaudeUsage } from './claude.mjs';
 export { mapCodexRateLimits } from './codex.mjs';
+export { mapCopilotUser } from './copilot.mjs';
 export { mapDeepseekBalance } from './deepseek.mjs';
 export { manualPools } from './manual.mjs';
+export { mapOpenRouterKey } from './openrouter.mjs';
 export { which } from './proc.mjs';
 
 /** Live probes in display order. `fallback` describes the pool shown if one crashes. */
@@ -27,6 +33,10 @@ const PROBES = Object.freeze([
   { key: 'claude', run: probeClaude, fallback: POOL_DEFS.claudePlan },
   { key: 'codex', run: probeCodex, fallback: POOL_DEFS.codex },
   { key: 'deepseek', run: probeDeepseek, fallback: POOL_DEFS.deepseek },
+  { key: 'openrouter', run: probeOpenRouter, fallback: POOL_DEFS.openrouter },
+  { key: 'copilot', run: probeCopilot, fallback: POOL_DEFS.copilot },
+  { key: 'gemini', run: probeGemini, fallback: POOL_DEFS.gemini },
+  { key: 'cursor', run: probeCursor, fallback: POOL_DEFS.cursor },
 ]);
 
 /** Extra time the outer safety net waits beyond a probe's own timeout. */

@@ -23,7 +23,7 @@ export { ConfigError, validateConfig };
 export const LOCAL_CONFIG_FILENAME = 'poolguyswag.config.json';
 export const DEFAULT_PROBE_TIMEOUT_MS = 15_000;
 
-const { CLAUDE_PLAN, CODEX, DEEPSEEK } = BUILTIN_POOL_IDS;
+const { CLAUDE_PLAN, CODEX, DEEPSEEK, OPENROUTER, COPILOT, GEMINI, CURSOR } = BUILTIN_POOL_IDS;
 
 function deepFreeze(value) {
   if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -48,7 +48,7 @@ export const DEFAULT_CONFIG = deepFreeze({
   pools: [],
 
   /** Switch individual live probes off. */
-  probes: { claude: true, codex: true, deepseek: true },
+  probes: { claude: true, codex: true, deepseek: true, openrouter: true, copilot: true, gemini: true, cursor: true },
 
   /** Per-probe timeout. A probe that takes longer is reported as failed. */
   probeTimeoutMs: DEFAULT_PROBE_TIMEOUT_MS,
@@ -66,10 +66,10 @@ export const DEFAULT_CONFIG = deepFreeze({
    *   image:           Codex only
    */
   routes: {
-    code: [ROUTE_EXPIRING, CLAUDE_PLAN, CODEX, DEEPSEEK],
-    review: [ROUTE_EXPIRING, CODEX, CLAUDE_PLAN, DEEPSEEK],
-    research: [ROUTE_EXPIRING, CLAUDE_PLAN, CODEX, DEEPSEEK],
-    bulk: [DEEPSEEK, ROUTE_EXPIRING, CODEX, CLAUDE_PLAN],
+    code: [ROUTE_EXPIRING, CLAUDE_PLAN, CODEX, DEEPSEEK, CURSOR, COPILOT, GEMINI, OPENROUTER],
+    review: [ROUTE_EXPIRING, CODEX, CLAUDE_PLAN, DEEPSEEK, CURSOR, COPILOT, GEMINI, OPENROUTER],
+    research: [ROUTE_EXPIRING, CLAUDE_PLAN, CODEX, DEEPSEEK, CURSOR, COPILOT, GEMINI, OPENROUTER],
+    bulk: [DEEPSEEK, ROUTE_EXPIRING, CODEX, CLAUDE_PLAN, OPENROUTER, GEMINI, COPILOT, CURSOR],
     image: [CODEX],
   },
 
@@ -88,6 +88,10 @@ export const DEFAULT_CONFIG = deepFreeze({
     'claude-api': 'claude -p {task}',
     [CODEX]: 'codex exec {task}',
     [DEEPSEEK]: 'aider --model deepseek --message {task}',
+    [OPENROUTER]: 'aider --model openrouter/auto --message {task}',
+    [COPILOT]: 'gh copilot suggest {task}',
+    [GEMINI]: 'gemini -p {task}',
+    [CURSOR]: 'agent -p {task}',
   },
 });
 

@@ -10,7 +10,7 @@
  * stays `undefined`; it is rendered as "—" and omitted from JSON.
  */
 
-export const PROVIDERS = Object.freeze(['claude', 'codex', 'deepseek', 'manual']);
+export const PROVIDERS = Object.freeze(['claude', 'codex', 'deepseek', 'openrouter', 'copilot', 'gemini', 'cursor', 'manual']);
 export const KINDS = Object.freeze(['subscription', 'credits', 'payg', 'reserve']);
 export const SOURCES = Object.freeze(['live', 'config', 'demo']);
 export const TASK_TYPES = Object.freeze(['code', 'review', 'research', 'bulk', 'image']);
@@ -31,6 +31,10 @@ export const BUILTIN_POOL_IDS = Object.freeze({
   CODEX_CREDITS: 'codex-credits',
   CODEX_RESET_CREDITS: 'codex-reset-credits',
   DEEPSEEK: 'deepseek',
+  OPENROUTER: 'openrouter',
+  COPILOT: 'copilot',
+  GEMINI: 'gemini',
+  CURSOR: 'cursor',
 });
 
 /** Route placeholder: "every eligible pool with a hard expiry, soonest first". */

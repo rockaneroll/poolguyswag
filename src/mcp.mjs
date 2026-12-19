@@ -1,0 +1,173 @@
+export { INVALID_PARAMS };
+import { VERSION } from './version.mjs';
+import { redactDeep, sanitizeError, secretsFromEnv } from './redact.mjs';
+import { INVALID_PARAMS, MCP_TOOLS, McpParamError, callMcpTool } from './mcp-tools.mjs';
+
+export const MCP_PROTOCOL_VERSION = '2024-11-05';
+export const MAX_MESSAGE_BYTES = 64 * 1024;
+
+export const PARSE_ERROR = -32700;
+export const INVALID_REQUEST = -32600;
+export const METHOD_NOT_FOUND = -32601;
+export const INTERNAL_ERROR = -32603;
+
+const isPlainObject = (v) => {
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+};
+const isValidId = (id) => id === null || typeof id === 'string' || typeof id === 'number';
+const rpcResult = (id, result) => ({ jsonrpc: '2.0', id, result: result === undefined ? {} : result });
+const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
+const makeRedactOpts = (env, home) => ({ secrets: secretsFromEnv(env), home });
+
+function safeMessage(err, redactOpts) {
+  try {
+    const s = sanitizeError(err, redactOpts);
+    const text = typeof s === 'string' ? s : s?.message;
+    return typeof text === 'string' && text ? text : 'internal error';
+  } catch {
+    return 'internal error';
+  }
+}
+
+export function createMcpHandler({ config, deps, env = process.env, home, now = () => new Date(), defaultDemo = false } = {}) {
+  const redactOpts = makeRedactOpts(env, home);
+  const ctx = { config, deps, env, home, now, defaultDemo };
+
+  return async function handleMessage(msg) {
+    if (!isPlainObject(msg)) {
+      return rpcError(null, INVALID_REQUEST, 'invalid request: expected a JSON-RPC 2.0 object');
+    }
+    const hasId = Object.hasOwn(msg, 'id') && msg.id !== undefined;
+    if (hasId && !isValidId(msg.id)) {
+      return rpcError(null, INVALID_REQUEST, 'invalid request: id must be a string, number, or null');
+    }
+    const id = hasId ? msg.id : null;
+    if (msg.jsonrpc !== '2.0') return rpcError(id, INVALID_REQUEST, 'invalid request: jsonrpc must be "2.0"');
+    if (typeof msg.method !== 'string') return rpcError(id, INVALID_REQUEST, 'invalid request: method must be a string');
+    // JSON-RPC notifications never get a response (and are not executed: nothing here is fire-and-forget).
+    if (!hasId) return null;
+
+    try {
+      switch (msg.method) {
+        case 'initialize':
+          return rpcResult(id, {
+            protocolVersion: MCP_PROTOCOL_VERSION,
+            capabilities: { tools: {} },
+            serverInfo: { name: 'poolguyswag', version: VERSION },
+          });
+        case 'notifications/initialized':
+        case 'ping':
+          return rpcResult(id, {});
+        case 'tools/list':
+          return rpcResult(id, { tools: MCP_TOOLS });
+        case 'tools/call': {
+          const params = msg.params;
+          if (!isPlainObject(params)) return rpcError(id, INVALID_PARAMS, 'invalid params: params must be an object');
+          if (typeof params.name !== 'string' || params.name.length === 0) {
+            return rpcError(id, INVALID_PARAMS, 'invalid params: name must be a non-empty string');
+          }
+          if (params.arguments !== undefined && !isPlainObject(params.arguments)) {
+            return rpcError(id, INVALID_PARAMS, 'invalid params: arguments must be an object');
+          }
+          return rpcResult(id, await callMcpTool(params.name, params.arguments ?? {}, ctx));
+        }
+        default:
+          return rpcError(id, METHOD_NOT_FOUND, 'method not found');
+      }
+    } catch (err) {
+      const code = err instanceof McpParamError ? INVALID_PARAMS : INTERNAL_ERROR;
+      return rpcError(id, code, safeMessage(err, redactOpts));
+    }
+  };
+}
+
+async function readChunks(stream, onChunk) {
+  if (typeof stream[Symbol.asyncIterator] === 'function') {
+    for await (const chunk of stream) onChunk(chunk);
+    return;
+  }
+  await new Promise((resolve, reject) => {
+    stream.on('data', onChunk);
+    stream.once('end', resolve);
+    stream.once('close', resolve);
+    stream.once('error', reject);
+  });
+}
+
+export async function runMcpServer({
+  stdin = process.stdin, stdout = process.stdout, config, deps, env = process.env, home,
+  now = () => new Date(), defaultDemo = false, maxMessageBytes = MAX_MESSAGE_BYTES,
+} = {}) {
+  const handleMessage = createMcpHandler({ config, deps, env, home, now, defaultDemo });
+  const redactOpts = makeRedactOpts(env, home);
+  const send = (res) => {
+    if (res !== null && res !== undefined) stdout.write(JSON.stringify(redactDeep(res, redactOpts)) + '\n');
+  };
+
+  // Sequential promise chain: responses are written in the order requests arrived.
+  let queue = Promise.resolve();
+  const enqueue = (task) => {
+    queue = queue.then(task).catch((err) => {
+      try { send(rpcError(null, INTERNAL_ERROR, safeMessage(err, redactOpts))); } catch { /* keep the chain alive */ }
+    });
+  };
+
+  let chunks = [];
+  let byteLen = 0;
+  let oversized = false;
+
+  const endLine = () => {
+    const tooBig = oversized;
+    const text = tooBig ? '' : Buffer.concat(chunks, byteLen).toString('utf8').trim();
+    chunks = [];
+    byteLen = 0;
+    oversized = false;
+    if (tooBig) {
+      enqueue(() => send(rpcError(null, INVALID_REQUEST, `message exceeds max size of ${maxMessageBytes} bytes`)));
+      return;
+    }
+    if (!text) return;
+    enqueue(async () => {
+      let msg;
+      try {
+        msg = JSON.parse(text);
+      } catch {
+        send(rpcError(null, PARSE_ERROR, 'parse error: invalid JSON'));
+        return;
+      }
+      send(await handleMessage(msg));
+    });
+  };
+
+  const feed = (chunk) => {
+    const buf = typeof chunk === 'string' ? Buffer.from(chunk) : Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    let start = 0;
+    while (start < buf.length) {
+      const nl = buf.indexOf(0x0a, start);
+      const end = nl === -1 ? buf.length : nl;
+      if (!oversized) {
+        const slice = buf.subarray(start, end);
+        if (byteLen + slice.length > maxMessageBytes) {
+          oversized = true; // drop what we have and skip bytes until the next newline
+          chunks = [];
+          byteLen = 0;
+        } else if (slice.length > 0) {
+          chunks.push(slice);
+          byteLen += slice.length;
+        }
+      }
+      if (nl === -1) break;
+      endLine();
+      start = nl + 1;
+    }
+  };
+
+  try {
+    await readChunks(stdin, feed);
+    if (byteLen > 0 || oversized) endLine(); // final line without a trailing newline
+  } finally {
+    await queue;
+  }
+}

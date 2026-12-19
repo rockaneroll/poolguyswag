@@ -38,6 +38,7 @@ export const COMMAND_FLAGS = Object.freeze({
   watch: { ...COMMON, ...DATA, interval: TEXT, type: TEXT, complexity: TEXT },
   statusline: { ...COMMON, ...DATA, refresh: BOOL },
   skill: { ...COMMON, print: BOOL, install: TEXT, dest: TEXT, force: BOOL },
+  mcp: { ...COMMON, ...DATA },
   help: { ...COMMON },
 });
 
