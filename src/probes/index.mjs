@@ -47,6 +47,7 @@ export function resolveDeps(deps = {}) {
     now: typeof fixedNow === 'function' ? fixedNow : () => (fixedNow === undefined ? new Date() : new Date(fixedNow)),
     which: deps.which ?? ((name) => which(name, { env })),
     timeoutMs: deps.timeoutMs,
+    signal: deps.signal,
   };
 }
 

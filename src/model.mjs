@@ -208,6 +208,15 @@ export function isShortWindow(meter) {
   return ms !== undefined && ms <= SHORT_WINDOW_MS;
 }
 
+/** Color level of one meter's bar: 'red' (100%, >= tight, or a short window >= shortWindowBlockHeavy), 'yellow' (>= warm), else 'green'. Uses the same thresholds as deriveStatus. */
+export function meterTone(meter, thresholds = DEFAULT_THRESHOLDS) {
+  const t = { ...DEFAULT_THRESHOLDS, ...thresholds };
+  const p = meter?.usedPercent;
+  if (typeof p !== 'number' || Number.isNaN(p)) return 'green';
+  if (p >= 100 || p >= t.tight || (isShortWindow(meter) && p >= t.shortWindowBlockHeavy)) return 'red';
+  return p >= t.warm ? 'yellow' : 'green';
+}
+
 // ---------------------------------------------------------------------------
 // Countdowns
 // ---------------------------------------------------------------------------

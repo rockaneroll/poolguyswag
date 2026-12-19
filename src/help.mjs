@@ -61,6 +61,38 @@ ${DATA}
 
 Example: ${NAME} exec "fix the flaky test" --type code --yes
 `,
+  watch: `Usage: ${NAME} watch [--interval <s>] [options]
+
+A live panel: bars, resets and the route; countdowns tick every second. q or
+Ctrl-C quits and restores the terminal. Not a terminal: one frame, then exit.
+
+Options
+  --interval <s>       5s to 3600s (also 30s, 2m); default 60s
+  --type <code|review|research|bulk|image>   route shown (default: code)
+  --complexity <complex|normal>              route shown (default: normal)
+${DATA}
+
+Example: ${NAME} watch --demo
+`,
+  statusline: `Usage: ${NAME} statusline [--demo] [options]
+
+Print one line for Claude Code's status bar: route, tightest pool used / left,
+reset. It serves a 30s cache in your cache dir and refreshes it in the
+background, so it never waits on a probe.
+
+Options
+  --demo               built-in sample data: probes nothing, uses no cache
+  --config <path>      config file (default: ./poolguyswag.config.json, then
+                       ~/.config/poolguyswag/config.json)
+  --no-color           plain output (also NO_COLOR, or TERM=dumb)
+
+Setup: add this to ~/.claude/settings.json
+  {
+    "statusLine": { "type": "command", "command": "pgs statusline", "padding": 0 }
+  }
+
+Example: ${NAME} statusline --demo
+`,
   skill: `Usage: ${NAME} skill --print
        ${NAME} skill --install <claude|codex> [--dest <dir>] [--force]
 

@@ -10,7 +10,7 @@ const pkg = JSON.parse(read('package.json'));
 
 test('package.json: bins, ESM, Node >= 20, Apache-2.0, zero dependencies, no funding', () => {
   assert.deepEqual(pkg.bin, { poolguyswag: 'bin/poolguyswag.mjs', pgs: 'bin/poolguyswag.mjs' });
-  assert.deepEqual([pkg.name, pkg.type, pkg.license, pkg.engines.node], ['poolguyswag', 'module', 'Apache-2.0', '>=20']);
+  assert.deepEqual([pkg.name, pkg.type, pkg.license, pkg.engines.node], ['poolguyswag', 'module', 'Apache-2.0', '>=20.3']);
   assert.deepEqual(pkg.files, ['bin', 'src', 'skills', 'README.md', 'LICENSE', 'ROADMAP.md']);
   assert.match(pkg.scripts.test, /^node --test/);
   for (const key of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies', 'funding']) assert.equal(key in pkg, false, key);

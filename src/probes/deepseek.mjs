@@ -56,12 +56,12 @@ export function mapDeepseekBalance(json, now = new Date()) {
   return [makePool(POOL_DEFS.deepseek, { now, meters, state })];
 }
 
-async function fetchBalance(fetchImpl, key, timeoutMs) {
+async function fetchBalance(fetchImpl, key, timeoutMs, signal) {
   const response = await fetchImpl(DEEPSEEK_BALANCE_URL, {
     method: 'GET',
     headers: { Accept: 'application/json', Authorization: `Bearer ${key}` },
     redirect: 'error', // the key must never follow a redirect to another host
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: signal ? AbortSignal.any([AbortSignal.timeout(timeoutMs), signal]) : AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error(`DeepSeek balance request failed: HTTP ${response.status}`);
   return response.json();
@@ -81,7 +81,11 @@ export async function probeDeepseek({ deps, timeoutMs = 15_000 }) {
     return [skippedPool(POOL_DEFS.deepseek, SKIPPED.NOT_CONFIGURED, now, `set ${DEEPSEEK_KEY_ENV} to enable`)];
   }
   try {
-    const json = await withTimeout(fetchBalance(deps.fetch, key, timeoutMs), timeoutMs, 'DeepSeek balance request');
+    const json = await withTimeout(
+      fetchBalance(deps.fetch, key, timeoutMs, deps.signal),
+      timeoutMs,
+      'DeepSeek balance request',
+    );
     return mapDeepseekBalance(json, deps.now());
   } catch (error) {
     const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';

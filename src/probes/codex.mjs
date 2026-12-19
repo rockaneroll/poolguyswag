@@ -135,7 +135,7 @@ export function mapCodexRateLimits(result, now = new Date()) {
  * @param {{ spawn?: Function, env?: object, timeoutMs?: number }} [options]
  * @returns {Promise<object>}
  */
-export function readCodexRateLimits({ spawn = nodeSpawn, env, timeoutMs = 15_000 } = {}) {
+export function readCodexRateLimits({ spawn = nodeSpawn, env, timeoutMs = 15_000, signal } = {}) {
   return new Promise((resolve, reject) => {
     let child;
     try {
@@ -151,12 +151,27 @@ export function readCodexRateLimits({ spawn = nodeSpawn, env, timeoutMs = 15_000
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      stopChild(child, hard);
+      stopChild(child, hard); // the abort listener stays attached until "close": see onAbort
       fn(value);
+    };
+    const onAbort = () => {
+      if (settled) {
+        // Settled, but the child may be ignoring SIGTERM: do not rely on the unref'd SIGKILL fallback.
+        if (child.exitCode === null && child.signalCode === null) stopChild(child, true);
+        return;
+      }
+      settle(reject, Object.assign(new Error('codex app-server aborted'), { name: 'AbortError' }), true);
     };
     const timer = setTimeout(() => {
       settle(reject, new TimeoutError(`codex app-server timed out after ${Math.round(timeoutMs / 100) / 10}s`), true);
     }, timeoutMs);
+    if (signal?.aborted) {
+      // Already cancelled: kill the child without starting the handshake.
+      child.on('error', () => {});
+      onAbort();
+      return;
+    }
+    signal?.addEventListener('abort', onAbort, { once: true });
 
     const send = (message) => {
       if (!ALLOWED_METHODS.includes(message.method)) throw new Error(`refusing to send method ${message.method}`);
@@ -188,8 +203,12 @@ export function readCodexRateLimits({ spawn = nodeSpawn, env, timeoutMs = 15_000
       if (stderr.length < 4096) stderr += String(chunk);
     });
     child.stdin?.on?.('error', () => {}); // EPIPE when the server dies early; "close" reports it
-    child.on('error', (error) => settle(reject, error));
+    child.on('error', (error) => {
+      if (child.pid === undefined) signal?.removeEventListener('abort', onAbort); // never spawned: no "close" will follow
+      settle(reject, error);
+    });
     child.on('close', (code) => {
+      signal?.removeEventListener('abort', onAbort);
       const detail = stderr.trim().split(/\r?\n/).pop();
       settle(reject, new Error(`codex app-server exited early (code ${code})${detail ? `: ${detail}` : ''}`));
     });
@@ -213,7 +232,7 @@ export async function probeCodex({ deps, timeoutMs }) {
     if (!(await deps.which(CODEX_BIN))) {
       return [skippedPool(POOL_DEFS.codex, SKIPPED.NOT_INSTALLED, now, 'codex CLI not found on PATH')];
     }
-    const result = await readCodexRateLimits({ spawn: deps.spawn, env: deps.env, timeoutMs });
+    const result = await readCodexRateLimits({ spawn: deps.spawn, env: deps.env, timeoutMs, signal: deps.signal });
     return mapCodexRateLimits(result, deps.now());
   } catch (error) {
     const message = sanitizeError(error, { secrets: secretsFromEnv(deps.env) });

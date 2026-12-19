@@ -1,7 +1,14 @@
 /**
- * Command-line entry: budget, plan, exec, skill. `main` returns the exit code
- * and takes all its I/O through `io`, so it can be tested without a terminal.
+ * Command-line entry: budget, plan, exec, watch, statusline, skill. `main`
+ * returns the exit code and takes all its I/O through `io`, so it can be tested
+ * without a terminal.
  */
+import { spawn } from 'node:child_process';
+import { realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { isAbsolute, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { toAcp, toAcpJsonRpc } from './acp.mjs';
 import { EXIT, UsageError, parseArgs } from './args.mjs';
 import { ConfigError, displayPath, loadConfig, resolveConfig } from './config.mjs';
@@ -15,8 +22,11 @@ import { colorEnabled, renderBudget, renderPlan } from './render.mjs';
 import { RouterError, plan } from './router.mjs';
 import { safeText } from './safe-text.mjs';
 import { installSkill, readSkill } from './skill.mjs';
+import { cacheFile, readStdinJson, renderStatusline, runStatusline } from './statusline.mjs';
 import { TRUST_FLAG, commandTrust } from './trust.mjs';
 import { NAME, VERSION } from './version.mjs';
+import { parseInterval } from './watch.mjs';
+import { runWatch } from './watch-loop.mjs';
 
 export { EXIT };
 
@@ -31,6 +41,8 @@ Commands
                 [--trust-project-config]
                                         plan, then run the command; a dry run
                                         unless --yes is given
+  watch [--interval <s>] [--demo]       live panel: bars, resets, route (q quits)
+  statusline [--demo]                   one line for Claude Code's status bar
   skill [--print | --install claude|codex [--dest <dir>] [--force]]
                                         print or install the agent skill
   help [command]                        this page, or the help of one command
@@ -55,7 +67,8 @@ Common options
                        ignores config files unless --config is given
   --config <path>      config file (default: ./poolguyswag.config.json, then
                        ~/.config/poolguyswag/config.json)
-  --no-color           plain output (also NO_COLOR, or when not a terminal)
+  --no-color           plain output (also NO_COLOR, or when not a terminal;
+                       statusline colors unless NO_COLOR)
   -h, --help   -V, --version
 
 Budget formats: --json = normalized pools with status; --acp = ACP "Quotas and
@@ -66,13 +79,13 @@ Exit codes: 0 ok · 1 error · 2 usage error · 3 no eligible pool (plan, exec)
 Try it:     ${NAME} budget --demo
 `;
 
-async function loadPools(flags, ctx) {
+async function loadPools(flags, ctx, extraDeps = {}) {
   const demo = flags.demo === true;
   const { config, path = null, origin = 'defaults' } = demo && !flags.config
     ? { config: resolveConfig(undefined) }
     : loadConfig({ explicitPath: flags.config, cwd: ctx.cwd, env: ctx.env, home: ctx.home });
   const now = ctx.now();
-  const pools = await collectPools({ config, demo, deps: { ...ctx.deps, env: ctx.env, now } });
+  const pools = await collectPools({ config, demo, deps: { ...ctx.deps, env: ctx.env, now, ...extraDeps } });
   return { config, pools, now, demo, path, origin };
 }
 
@@ -153,14 +166,88 @@ async function skill(flags, _positionals, ctx) {
   }
 }
 
-const COMMANDS = { budget, plan: route(false), exec: route(true), skill };
+/** watch: a live panel. The route shown is what plan would pick, never the reserve. */
+async function watch(flags, _positionals, ctx) {
+  const intervalS = parseInterval(flags.interval);
+  const { type = 'code', complexity = 'normal' } = flags;
+  if (!TASK_TYPES.includes(type)) throw new UsageError(`--type must be one of: ${TASK_TYPES.join(', ')}`, 'watch');
+  if (!COMPLEXITIES.includes(complexity)) throw new UsageError(`--complexity must be one of: ${COMPLEXITIES.join(', ')}`, 'watch');
+  const controller = new AbortController();
+  const load = async () => {
+    const { config, pools, now } = await loadPools(flags, ctx, { signal: controller.signal });
+    return { pools, config, now };
+  };
+  const decide = (pools, config, now) => plan({ task: 'pgs watch', type, complexity, pools, config, now, allowReserve: false });
+  return runWatch({ load, decide, stdout: ctx.stdout, stdin: ctx.stdin, color: ctx.color, mask: ctx.mask, intervalS, demo: flags.demo === true, now: ctx.now, timers: ctx.timers, signals: ctx.signals, onExit: ctx.exit, onStop: () => controller.abort() });
+}
+
+/** The CLI entry file: statusline starts it again in the background to refresh its cache. */
+const BIN_PATH = fileURLToPath(new URL('../bin/poolguyswag.mjs', import.meta.url));
+
+/**
+ * statusline: one line for Claude Code's status bar. It serves the cached line
+ * and refreshes it in a detached run (--refresh), so it never waits on a probe.
+ */
+async function statusline(flags, _positionals, ctx) {
+  if (flags.demo && flags.refresh) throw new UsageError('choose one of --demo or --refresh', 'statusline');
+  const stdinJson = flags.refresh ? null : await readStdinJson(ctx.stdin);
+  const candidate = [stdinJson?.workspace?.current_dir, stdinJson?.cwd].find((dir) => typeof dir === 'string' && isAbsolute(dir)) ?? ctx.cwd;
+  // The detached refresh sees the real path as its process.cwd(), so the cache key uses it too.
+  const real = (dir) => {
+    try {
+      return realpathSync(dir);
+    } catch {
+      return undefined;
+    }
+  };
+  const cwd = real(candidate) ?? real(ctx.cwd) ?? ctx.cwd;
+  // Claude Code pipes stdout but renders ANSI, so "not a terminal" does not turn color off here.
+  const color = flags['no-color'] !== true && !ctx.env.NO_COLOR && ctx.env.TERM !== 'dumb';
+  const configPath = flags.config ? resolve(cwd, flags.config) : undefined;
+  const key = JSON.stringify({ config: configPath ?? null, cwd });
+  const file = cacheFile({ env: ctx.env, home: ctx.home ?? homedir(), key });
+  const compute = async () => {
+    const { config, pools, now } = await loadPools({ ...flags, ...(configPath ? { config: configPath } : {}) }, { ...ctx, cwd });
+    let decision = null;
+    try {
+      decision = plan({ task: 'pgs statusline', pools, config, now });
+    } catch {
+      decision = null;
+    }
+    const view = { pools, decision, now, thresholds: config.thresholds, mask: ctx.mask };
+    // Both strings are cached, so they are masked before they leave this function.
+    return { line: ctx.mask(renderStatusline({ ...view, color: false })), colored: ctx.mask(renderStatusline({ ...view, color: true })) };
+  };
+  const write = (text) => ctx.stdout.write(`${ctx.mask(String(text))}\n`);
+  const spawnRefresh = (token) => {
+    const child = ctx.backgroundSpawn(process.execPath, [BIN_PATH, 'statusline', '--refresh', ...(configPath ? ['--config', configPath] : [])], { cwd, env: { ...ctx.env, POOLGUYSWAG_REFRESH_TOKEN: token }, detached: true, stdio: 'ignore', windowsHide: true });
+    if (typeof child?.once !== 'function') {
+      child?.unref?.();
+      return Promise.resolve();
+    }
+    return new Promise((started, failed) => {
+      child.once('spawn', () => {
+        child.unref?.();
+        started();
+      });
+      child.once('error', failed);
+    });
+  };
+  return runStatusline({ mode: flags.demo ? 'demo' : flags.refresh ? 'refresh' : 'serve', file, now: ctx.now, color, compute, write, spawnRefresh, token: flags.refresh ? ctx.env.POOLGUYSWAG_REFRESH_TOKEN : undefined });
+}
+
+const COMMANDS = { budget, plan: route(false), exec: route(true), watch, statusline, skill };
 
 /**
  * Run the CLI.
  * @param {string[]} [argv]  Arguments after the script name.
  * @param {{ stdout?: object, stderr?: object, env?: object, cwd?: string, home?: string,
- *           now?: (() => Date)|Date|number|string, deps?: object, spawn?: Function }} [io]
- *        `deps` (spawn/fetch/which) feeds the probes; `spawn` runs the exec command.
+ *           now?: (() => Date)|Date|number|string, deps?: object, spawn?: Function,
+ *           stdin?: object, signals?: object, timers?: object, backgroundSpawn?: Function,
+ *           exit?: (code: number) => void }} [io]
+ *        `deps` (spawn/fetch/which) feeds the probes; `spawn` runs the exec command;
+ *        `stdin`, `signals` and `timers` drive watch; `exit` lets watch end the
+ *        process on q / Ctrl-C; `backgroundSpawn` starts the statusline refresh.
  * @returns {Promise<number>} Exit code (see EXIT).
  */
 export async function main(argv = process.argv.slice(2), io = {}) {
@@ -177,6 +264,8 @@ export async function main(argv = process.argv.slice(2), io = {}) {
   };
   const ctx = {
     env, cwd: io.cwd ?? process.cwd(), home: io.home, deps: io.deps ?? {}, spawn: io.spawn,
+    stdout, stdin: io.stdin ?? process.stdin, signals: io.signals ?? process, timers: io.timers ?? globalThis,
+    backgroundSpawn: io.backgroundSpawn ?? spawn, exit: io.exit,
     now: typeof io.now === 'function' ? io.now : () => (io.now === undefined ? new Date() : new Date(io.now)),
     mask, out: line(stdout), err: line(stderr), json: (value) => stdout.write(`${JSON.stringify(mask(value), null, 2)}\n`),
   };

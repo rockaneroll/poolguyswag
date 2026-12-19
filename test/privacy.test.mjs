@@ -19,7 +19,8 @@ const RULES = [
 
 function repoFiles(dir = ROOT) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    if (entry.isDirectory()) return SKIP_DIRS.has(entry.name) ? [] : repoFiles(join(dir, entry.name));
+    if (SKIP_DIRS.has(entry.name)) return [];
+    if (entry.isDirectory()) return repoFiles(join(dir, entry.name));
     return entry.isFile() ? [join(dir, entry.name)] : [];
   });
 }

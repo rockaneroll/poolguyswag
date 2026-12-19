@@ -153,6 +153,7 @@ export async function probeClaude({ deps, timeoutMs }) {
       spawn: deps.spawn,
       env,
       timeoutMs,
+      signal: deps.signal,
     });
     if (!stdout.trim() && code !== 0) {
       const detail = stderr.trim().split(/\r?\n/).pop();

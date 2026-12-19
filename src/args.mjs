@@ -35,6 +35,8 @@ export const COMMAND_FLAGS = Object.freeze({
   budget: { ...COMMON, ...DATA, json: BOOL, acp: BOOL, jsonrpc: BOOL, 'show-task': BOOL },
   plan: { ...COMMON, ...ROUTING },
   exec: { ...COMMON, ...ROUTING, 'dry-run': BOOL, yes: BOOL, expect: TEXT, 'trust-project-config': BOOL },
+  watch: { ...COMMON, ...DATA, interval: TEXT, type: TEXT, complexity: TEXT },
+  statusline: { ...COMMON, ...DATA, refresh: BOOL },
   skill: { ...COMMON, print: BOOL, install: TEXT, dest: TEXT, force: BOOL },
   help: { ...COMMON },
 });
