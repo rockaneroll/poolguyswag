@@ -105,6 +105,18 @@ Options
   --dest <dir>         install to <dir>/SKILL.md instead
   --force              overwrite an existing, different SKILL.md
 `,
+  mcp: `Usage: ${NAME} mcp [--demo] [--config <path>]
+
+Run a zero-dependency MCP server on stdio (JSON-RPC 2.0 over stdin/stdout).
+It exposes three read-only tools: pgs_budget, pgs_plan and pgs_pools.
+
+Options
+  --demo               built-in sample data by default: probes nothing
+  --config <path>      config file (default: ./poolguyswag.config.json, then
+                       ~/.config/poolguyswag/config.json)
+
+Example: ${NAME} mcp --demo
+`,
 });
 
 /** The help page for `topic`, or `general` when there is no page for it. */

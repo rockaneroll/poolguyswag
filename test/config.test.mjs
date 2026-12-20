@@ -63,13 +63,13 @@ test('the user config is deep-merged over the defaults', () => {
 
 test('built-in defaults match the documented ones and cannot be mutated', () => {
   assert.deepEqual(DEFAULT_CONFIG.thresholds, { warm: 50, tight: 85, shortWindowBlockHeavy: 70, expiringWithinDays: 14, minCreditBalance: 2 });
-  assert.deepEqual(DEFAULT_CONFIG.probes, { claude: true, codex: true, deepseek: true });
+  assert.deepEqual(DEFAULT_CONFIG.probes, { claude: true, codex: true, deepseek: true, openrouter: true, copilot: true, gemini: true, cursor: true });
   assert.equal(DEFAULT_CONFIG.allowReserve, false);
   assert.deepEqual(DEFAULT_CONFIG.routes, {
-    code: ['@expiring', 'claude-plan', 'codex', 'deepseek'],
-    review: ['@expiring', 'codex', 'claude-plan', 'deepseek'],
-    research: ['@expiring', 'claude-plan', 'codex', 'deepseek'],
-    bulk: ['deepseek', '@expiring', 'codex', 'claude-plan'],
+    code: ['@expiring', 'claude-plan', 'codex', 'deepseek', 'cursor', 'copilot', 'gemini', 'openrouter'],
+    review: ['@expiring', 'codex', 'claude-plan', 'deepseek', 'cursor', 'copilot', 'gemini', 'openrouter'],
+    research: ['@expiring', 'claude-plan', 'codex', 'deepseek', 'cursor', 'copilot', 'gemini', 'openrouter'],
+    bulk: ['deepseek', '@expiring', 'codex', 'claude-plan', 'openrouter', 'gemini', 'copilot', 'cursor'],
     image: ['codex'],
   });
   assert.ok(Object.isFrozen(DEFAULT_CONFIG.routes.code));

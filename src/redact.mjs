@@ -52,6 +52,8 @@ function safeHome() {
  */
 export function redact(text, { secrets = [], home = safeHome() } = {}) {
   let out = String(text ?? '');
+  // Longest first, so a secret that contains a shorter secret is masked whole.
+  secrets = (Array.isArray(secrets) ? secrets : []).filter((s) => typeof s === 'string').slice().sort((a, b) => b.length - a.length);
   const statusWords = Object.values(STATUSES).filter(
     (word) => typeof word === 'string' && word.length > 0,
   );
@@ -60,6 +62,11 @@ export function redact(text, { secrets = [], home = safeHome() } = {}) {
       `(?<![A-Za-z0-9_])(?:${statusWords.join('|')})(?![A-Za-z0-9_])`,
       'g',
     );
+    // A secret that contains a standalone status word would be split by the placeholders below, so mask it first.
+    for (const secret of secrets) {
+      if (typeof secret !== 'string' || secret.length < MIN_SECRET_LENGTH || statusWords.includes(secret)) continue;
+      if (statusWords.some((word) => secret.includes(word))) out = out.split(secret).join(REDACTED);
+    }
     out = out.replace(statusPattern, (word) => `\uE000${statusWords.indexOf(word)}\uE000`);
   }
   for (const secret of secrets) {

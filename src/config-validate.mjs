@@ -20,7 +20,7 @@ export class ConfigError extends Error {
 
 const TOP_LEVEL_KEYS = ['thresholds', 'pools', 'probes', 'probeTimeoutMs', 'allowReserve', 'routes', 'commands'];
 const THRESHOLD_KEYS = ['warm', 'tight', 'shortWindowBlockHeavy', 'expiringWithinDays', 'minCreditBalance'];
-const PROBE_KEYS = ['claude', 'codex', 'deepseek'];
+const PROBE_KEYS = ['claude', 'codex', 'deepseek', 'openrouter', 'copilot', 'gemini', 'cursor'];
 const POOL_KEYS = ['id', 'label', 'provider', 'kind', 'balance', 'granted', 'unit', 'expiresAt', 'canRun', 'command', 'note', 'url'];
 
 const POOL_ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;

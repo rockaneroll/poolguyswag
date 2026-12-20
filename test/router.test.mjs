@@ -160,7 +160,7 @@ test('ties go to the pool with lower usage; reasons cite live numbers', () => {
   assert.deepEqual(chain(decide([busy, idle], { config: { ...config, routes } })), ['idle', 'busy']);
 
   const decision = decide([claudePlan(30), codex()]);
-  assert.equal(decision.reasons[0], 'route: first pool with room on the code route (@expiring → claude-plan → codex → deepseek) — 5h window 30% used, resets in 1h12m · 7d window 41% used, resets in 3d');
+  assert.equal(decision.reasons[0], 'route: first pool with room on the code route (@expiring → claude-plan → codex → deepseek → cursor → copilot → gemini → openrouter) — 5h window 30% used, resets in 1h12m · 7d window 41% used, resets in 3d');
   assert.match(decision.fallbackChain[0].why, /^next on the code route — 5h window 12% used, resets in 3h40m/);
 });
 
