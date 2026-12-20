@@ -70,3 +70,25 @@ test('a stdout error while the server is idle rejects promptly', async () => {
     stdin.destroy();
   }
 });
+
+test('overlapping secrets are fully redacted; idle stdout close resolves the server', async () => {
+  const out = redact('note river-CALM927164 and river-CALM end', { secrets: ['river-CALM', 'river-CALM927164'], home: '' });
+  assert.ok(!out.includes('river-CALM'));
+  assert.ok(!out.includes('927164'));
+
+  const stdin = new PassThrough();
+  const stdout = new PassThrough();
+  stdout.resume();
+  const server = runMcpServer({ stdin, stdout, now: () => NOW, deps: sealedDeps() });
+  stdin.write(rpc(1, 'ping') + '\n');
+  setTimeout(() => stdout.destroy(), 30);
+  let timer;
+  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('server did not resolve in time')), 1000); });
+  try {
+    await Promise.race([server, timeout]);
+    assert.equal(stdout.listenerCount('error'), 0);
+  } finally {
+    clearTimeout(timer);
+    stdin.destroy();
+  }
+});
