@@ -92,3 +92,36 @@ test('overlapping secrets are fully redacted; idle stdout close resolves the ser
     stdin.destroy();
   }
 });
+
+test('stdout closing while busy ends the server cleanly', async () => {
+  const stdin = new PassThrough();
+  const stdout = new EventEmitter();
+  stdout.write = (chunk, cb) => { setImmediate(() => { cb(); setImmediate(() => stdout.emit('close')); }); return true; };
+  const server = runMcpServer({ stdin, stdout, now: () => NOW, deps: sealedDeps() });
+  stdin.write(rpc(1, 'ping') + '\n');
+  let timer;
+  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('server did not resolve in time')), 1000); });
+  try {
+    await Promise.race([server, timeout]);
+    assert.equal(stdin.listenerCount('data'), 0);
+  } finally {
+    clearTimeout(timer);
+    stdin.destroy();
+  }
+});
+
+test('idle stdout error removes stdin listeners', async () => {
+  const stdin = new PassThrough();
+  const stdout = new PassThrough();
+  stdout.resume();
+  const server = runMcpServer({ stdin, stdout, now: () => NOW, deps: sealedDeps() });
+  stdin.write(rpc(1, 'ping') + '\n');
+  const err = new Error('boom');
+  setTimeout(() => stdout.emit('error', err), 30);
+  try {
+    await assert.rejects(server, (e) => e === err);
+    assert.equal(stdin.listenerCount('data'), 0);
+  } finally {
+    stdin.destroy();
+  }
+});

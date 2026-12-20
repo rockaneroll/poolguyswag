@@ -105,23 +105,6 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
 // consumer of stdout stops stdin from being read ahead.
 // control.stop() ends the read early (used when stdout fails while idle).
 async function readChunks(stream, onChunk, control = {}) {
-  if (typeof stream[Symbol.asyncIterator] === 'function') {
-    const iter = stream[Symbol.asyncIterator]();
-    const release = () => {
-      try { Promise.resolve(iter.return?.()).catch(() => {}); } catch { /* ignore */ }
-    };
-    control.stop = () => { stream.pause?.(); release(); };
-    try {
-      for (;;) {
-        const { value, done } = await iter.next();
-        if (done) return;
-        await onChunk(value);
-      }
-    } catch (err) {
-      release();
-      throw err;
-    }
-  }
   const queue = [];
   let wake = null;
   let done = false;
@@ -129,8 +112,17 @@ async function readChunks(stream, onChunk, control = {}) {
   const kick = () => { const w = wake; wake = null; w?.(); };
   const onData = (chunk) => { queue.push(chunk); stream.pause?.(); kick(); };
   const onEnd = () => { done = true; kick(); };
-  control.stop = onEnd;
   const onError = (err) => { failure = err; kick(); };
+  control.stop = () => {
+    stream.pause?.();
+    stream.off?.('data', onData);
+    stream.off?.('end', onEnd);
+    stream.off?.('close', onEnd);
+    stream.off?.('error', onError);
+    queue.length = 0;
+    done = true;
+    kick();
+  };
   stream.on('data', onData);
   stream.once('end', onEnd);
   stream.once('close', onEnd);
@@ -177,9 +169,9 @@ export async function runMcpServer({
   // stdout can also close without an error; while idle nothing would notice,
   // so resolve cleanly and stop reading stdin.
   const onOutClose = () => {
-    if (busy || writeError) return;
     outClosed = true;
-    endIdle();
+    if (busy) return;
+    if (writeError) failIdle(writeError); else endIdle();
     reader.stop?.();
   };
   stdout.once?.('close', onOutClose);
@@ -296,11 +288,18 @@ export async function runMcpServer({
   try {
     const reading = readChunks(stdin, async (chunk) => {
       busy = true;
-      try { await feed(chunk); } finally { busy = false; }
+      try { await feed(chunk); } finally {
+        busy = false;
+        if (outClosed && !writeError) reader.stop?.();
+      }
+      if (outClosed && writeError) throw writeError;
     }, reader);
     // Promise.race keeps both promises handled, so a late rejection of either is never unhandled.
     await Promise.race([reading, idleFailure]);
-    if (outClosed) return; // stdout closed cleanly while idle: nothing left to write
+    if (outClosed) {
+      if (writeError) throw writeError; // a close after an error still rejects
+      return; // stdout closed cleanly: nothing left to write
+    }
     busy = true;
     if (byteLen > 0 || oversized) await endLine(); // final line without a trailing newline
   } finally {

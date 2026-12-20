@@ -29,6 +29,13 @@ const userWith = (premium) => ({
 
 const run = (spawn, env = {}, which = (n) => (n === 'gh' ? '/opt/fake/bin/gh' : null)) => probeCopilot({ deps: sealedDeps({ spawn, env, which }) });
 
+test('malformed gh api JSON is reported without echoing the payload', async () => {
+  const [pool] = await run(spawnPrinting({ stdout: '{"token":"river-CALM927164', stderr: '', code: 0 }));
+  const text = JSON.stringify(pool);
+  assert.ok(text.includes('invalid JSON from gh api'));
+  assert.ok(!text.includes('river-CALM'));
+});
+
 const onlyPool = (pools) => {
   assert.ok(Array.isArray(pools), 'expected an array of pools');
   assert.equal(pools.length, 1);

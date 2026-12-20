@@ -121,7 +121,12 @@ export async function probeCopilot({ deps, config, timeoutMs = 15_000 }) {
       throw new Error(`gh exited with code ${code}`);
     }
 
-    const parsed = JSON.parse(stdout);
+    let parsed;
+    try {
+      parsed = JSON.parse(stdout);
+    } catch {
+      return [failedPool(POOL_DEFS.copilot, 'invalid JSON from gh api', now)];
+    }
     const pools = mapCopilotUser(parsed, deps.now());
     // The default command runs the standalone "copilot" CLI. Without it (and
     // without a configured command for this pool) the pool stays visible but
