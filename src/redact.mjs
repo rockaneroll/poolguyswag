@@ -60,6 +60,11 @@ export function redact(text, { secrets = [], home = safeHome() } = {}) {
       `(?<![A-Za-z0-9_])(?:${statusWords.join('|')})(?![A-Za-z0-9_])`,
       'g',
     );
+    // A secret that contains a standalone status word would be split by the placeholders below, so mask it first.
+    for (const secret of secrets) {
+      if (typeof secret !== 'string' || secret.length < MIN_SECRET_LENGTH || statusWords.includes(secret)) continue;
+      if (secret.search(statusPattern) !== -1) out = out.split(secret).join(REDACTED);
+    }
     out = out.replace(statusPattern, (word) => `\uE000${statusWords.indexOf(word)}\uE000`);
   }
   for (const secret of secrets) {

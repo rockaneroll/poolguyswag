@@ -103,8 +103,10 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
 // Reads stdin chunk by chunk and waits for each chunk to be fully handled
 // (responses written, stdout drained) before pulling the next one, so a slow
 // consumer of stdout stops stdin from being read ahead.
-async function readChunks(stream, onChunk) {
+// control.stop() ends the read early (used when stdout fails while idle).
+async function readChunks(stream, onChunk, control = {}) {
   if (typeof stream[Symbol.asyncIterator] === 'function') {
+    control.stop = () => stream.destroy?.();
     for await (const chunk of stream) await onChunk(chunk);
     return;
   }
@@ -115,6 +117,7 @@ async function readChunks(stream, onChunk) {
   const kick = () => { const w = wake; wake = null; w?.(); };
   const onData = (chunk) => { queue.push(chunk); stream.pause?.(); kick(); };
   const onEnd = () => { done = true; kick(); };
+  control.stop = onEnd;
   const onError = (err) => { failure = err; kick(); };
   stream.on('data', onData);
   stream.once('end', onEnd);
@@ -144,7 +147,18 @@ export async function runMcpServer({
   const handleMessage = createMcpHandler({ config, deps, env, home, now, defaultDemo });
   const redactOpts = makeRedactOpts(env, home);
   let writeError = null;
-  const onOutError = (err) => { writeError = err; };
+  let busy = false; // true while a chunk (or the final line) is being handled
+  let failIdle;
+  const idleFailure = new Promise((_, reject) => { failIdle = reject; });
+  const reader = {};
+  // While busy, send() notices the failure as before. While idle (waiting for
+  // stdin) nothing would, so reject right away and stop reading stdin.
+  const onOutError = (err) => {
+    writeError = err;
+    if (busy) return;
+    failIdle(err);
+    reader.stop?.();
+  };
   stdout.on?.('error', onOutError);
   const send = async (res) => {
     if (res === null || res === undefined) return;
@@ -257,7 +271,13 @@ export async function runMcpServer({
   };
 
   try {
-    await readChunks(stdin, feed);
+    const reading = readChunks(stdin, async (chunk) => {
+      busy = true;
+      try { await feed(chunk); } finally { busy = false; }
+    }, reader);
+    // Promise.race keeps both promises handled, so a late rejection of either is never unhandled.
+    await Promise.race([reading, idleFailure]);
+    busy = true;
     if (byteLen > 0 || oversized) await endLine(); // final line without a trailing newline
   } finally {
     stdout.off?.('error', onOutError);
