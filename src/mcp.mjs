@@ -1,6 +1,6 @@
 export { INVALID_PARAMS };
 import { VERSION } from './version.mjs';
-import { redactDeep, sanitizeError, secretsFromEnv } from './redact.mjs';
+import { sanitizeError, secretsFromEnv } from './redact.mjs';
 import { INVALID_PARAMS, MCP_TOOLS, McpParamError, callMcpTool } from './mcp-tools.mjs';
 
 export const MCP_PROTOCOL_VERSION = '2024-11-05';
@@ -150,7 +150,7 @@ export async function runMcpServer({
     if (res === null || res === undefined) return;
     if (writeError) throw writeError;
     const safe = Object.hasOwn(res, 'result')
-      ? { jsonrpc: '2.0', id: res.id, result: redactDeep(res.result, redactOpts) }
+      ? { jsonrpc: '2.0', id: res.id, result: res.result }
       : { jsonrpc: '2.0', id: res.id, error: { code: res.error.code, message: safeMessage(res.error.message, redactOpts) } };
     // One error listener and one close listener stay attached from before the
     // write until the write callback AND (when the buffer is full) drain have

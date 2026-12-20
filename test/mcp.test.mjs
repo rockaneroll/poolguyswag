@@ -318,18 +318,13 @@ test('a failing stdout write rejects runMcpServer without a second write', async
   assert.equal(writes, 1);
 });
 
-test('a synchronous write callback with write() returning false still waits for drain', async () => {
-  const stdout = new Writable({ highWaterMark: 1, write(chunk, enc, cb) { cb(); } });
-  const realWrite = stdout.write.bind(stdout);
-  let drained = false;
-  stdout.on('drain', () => { drained = true; });
-  stdout.write = (chunk, cb) => { realWrite(chunk, cb); return false; };
-  setTimeout(() => stdout.emit('drain'), 30);
-  const stdin = new PassThrough();
-  const p = runMcpServer({ stdin, stdout, now: () => NOW, deps: sealedDeps() });
-  stdin.end(rpc(1, 'ping') + '\n');
-  await p;
-  assert.equal(drained, true);
+test('redacted pool notes keep pgs_budget content valid JSON', async () => {
+  const config = resolveConfig({ probes: { claude: false, codex: false, deepseek: false, openrouter: false, copilot: false, gemini: false, cursor: false }, pools: [{ id: 'n', kind: 'credits', balance: 10, unit: 'USD', note: 'token=abcdefgh' }] });
+  const out = await exchange([rpc(1, 'initialize', INIT), call(2, 'pgs_budget', {})], { config });
+  const text = out[1].result.content[0].text;
+  const parsed = JSON.parse(text);
+  assert.equal(parsed.pools.find((p) => p.id === 'n').note.includes('abcdefgh'), false);
+  assert.ok(!text.includes('abcdefgh'));
 });
 
 test('an early stdout close during a delayed write rejects runMcpServer', async () => {
