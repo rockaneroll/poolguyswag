@@ -16,7 +16,7 @@ const isPlainObject = (v) => {
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
 };
-const isValidId = (id) => typeof id === 'string' || Number.isInteger(id);
+const isValidId = (id) => typeof id === 'string' || Number.isSafeInteger(id);
 const rpcResult = (id, result) => ({ jsonrpc: '2.0', id, result: result === undefined ? {} : result });
 const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 const makeRedactOpts = (env, home) => ({ secrets: secretsFromEnv(env), home });
@@ -42,7 +42,7 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
     }
     const hasId = Object.hasOwn(msg, 'id') && msg.id !== undefined;
     if (hasId && !isValidId(msg.id)) {
-      return rpcError(null, INVALID_REQUEST, 'invalid request: id must be a string, number, or null');
+      return rpcError(null, INVALID_REQUEST, 'invalid request: id must be a string or a safe integer');
     }
     const id = hasId ? msg.id : null;
     if (msg.jsonrpc !== '2.0') return rpcError(id, INVALID_REQUEST, 'invalid request: jsonrpc must be "2.0"');
@@ -54,7 +54,15 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
       switch (msg.method) {
         case 'initialize':
           if (initRequested) return rpcError(id, INVALID_REQUEST, 'already initialized');
-          if (msg.params !== undefined && !isPlainObject(msg.params)) return rpcError(id, INVALID_PARAMS, 'invalid params: params must be an object');
+          {
+            const p = msg.params;
+            const nonEmpty = (v) => typeof v === 'string' && v.trim() !== '';
+            const ok = isPlainObject(p) && nonEmpty(p.protocolVersion) && isPlainObject(p.capabilities)
+              && isPlainObject(p.clientInfo) && nonEmpty(p.clientInfo.name) && nonEmpty(p.clientInfo.version);
+            if (!ok) {
+              return rpcError(id, INVALID_PARAMS, 'invalid params: initialize needs protocolVersion (string), capabilities (object) and clientInfo { name, version }');
+            }
+          }
           initRequested = true;
           return rpcResult(id, {
             protocolVersion: MCP_PROTOCOL_VERSION,
@@ -92,17 +100,29 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
   };
 }
 
+// Reads stdin chunk by chunk and waits for each chunk to be fully handled
+// (responses written, stdout drained) before pulling the next one, so a slow
+// consumer of stdout stops stdin from being read ahead.
 async function readChunks(stream, onChunk) {
   if (typeof stream[Symbol.asyncIterator] === 'function') {
-    for await (const chunk of stream) onChunk(chunk);
+    for await (const chunk of stream) await onChunk(chunk);
     return;
   }
-  await new Promise((resolve, reject) => {
-    stream.on('data', onChunk);
-    stream.once('end', resolve);
-    stream.once('close', resolve);
-    stream.once('error', reject);
-  });
+  const chunksIn = [];
+  let wake = null;
+  let ended = false;
+  let failure = null;
+  stream.on('data', (chunk) => { chunksIn.push(chunk); stream.pause?.(); wake?.(); });
+  stream.once('end', () => { ended = true; wake?.(); });
+  stream.once('error', (err) => { failure = err; wake?.(); });
+  for (;;) {
+    if (chunksIn.length > 0) { await onChunk(chunksIn.shift()); continue; }
+    if (failure) throw failure;
+    if (ended) return;
+    await new Promise((resolve) => { wake = resolve; });
+    wake = null;
+    stream.resume?.();
+  }
 }
 
 export async function runMcpServer({
@@ -130,40 +150,44 @@ export async function runMcpServer({
       });
     }
   };
-  let queue = Promise.resolve();
-  const enqueue = (task) => {
-    stdin.pause?.();
-    queue = queue.then(task).catch((err) => send(rpcError(null, INTERNAL_ERROR, safeMessage(err, redactOpts)))).finally(() => stdin.resume?.());
+  // Lines are handled one at a time, and each response is awaited (including
+  // stdout drain) before the next line or chunk is read.
+  const handleLine = async (task) => {
+    try {
+      await task();
+    } catch (err) {
+      await send(rpcError(null, INTERNAL_ERROR, safeMessage(err, redactOpts)));
+    }
   };
 
   let chunks = [];
   let byteLen = 0;
   let oversized = false;
 
-  const endLine = () => {
+  const endLine = async () => {
     const tooBig = oversized;
     const text = tooBig ? '' : Buffer.concat(chunks, byteLen).toString('utf8').trim();
     chunks = [];
     byteLen = 0;
     oversized = false;
     if (tooBig) {
-      enqueue(() => send(rpcError(null, INVALID_REQUEST, `message exceeds max size of ${maxMessageBytes} bytes`)));
+      await handleLine(() => send(rpcError(null, INVALID_REQUEST, `message exceeds max size of ${maxMessageBytes} bytes`)));
       return;
     }
     if (!text) return;
-    enqueue(async () => {
+    await handleLine(async () => {
       let msg;
       try {
         msg = JSON.parse(text);
       } catch {
-        send(rpcError(null, PARSE_ERROR, 'parse error: invalid JSON'));
+        await send(rpcError(null, PARSE_ERROR, 'parse error: invalid JSON'));
         return;
       }
-      send(await handleMessage(msg));
+      await send(await handleMessage(msg));
     });
   };
 
-  const feed = (chunk) => {
+  const feed = async (chunk) => {
     const buf = typeof chunk === 'string' ? Buffer.from(chunk) : Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     let start = 0;
     while (start < buf.length) {
@@ -181,16 +205,15 @@ export async function runMcpServer({
         }
       }
       if (nl === -1) break;
-      endLine();
+      await endLine();
       start = nl + 1;
     }
   };
 
   try {
     await readChunks(stdin, feed);
-    if (byteLen > 0 || oversized) endLine(); // final line without a trailing newline
+    if (byteLen > 0 || oversized) await endLine(); // final line without a trailing newline
   } finally {
-    await queue;
     stdout.off?.('error', onOutError);
   }
 }

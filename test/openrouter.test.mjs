@@ -94,3 +94,28 @@ test('malformed JSON, HTTP 401 and rejected fetch fail without leaking the key',
     assert.ok(!JSON.stringify(pools).includes(key), `${label}: key leaked into pools`);
   }
 });
+
+import * as poolModel from '../src/model.mjs';
+
+test('a tiny positive balance stays positive and is not exhausted', () => {
+  const deriveStatus =
+    poolModel.deriveStatus ?? poolModel.default?.deriveStatus ?? poolModel.default;
+  assert.equal(typeof deriveStatus, 'function');
+
+  const bodies = [
+    { data: { limit: 100, usage: 99.999 } },
+    { data: { limit: 100, limit_remaining: 0.001 } },
+  ];
+  for (const body of bodies) {
+    const label = JSON.stringify(body);
+    const [pool] = mapOpenRouterKey(body, NOW);
+    assert.ok(pool, `expected a pool for ${label}`);
+    assert.ok(pool.meters[0].remaining > 0, `remaining should stay positive for ${label}`);
+    assert.equal(pool.state, 'available', `state for ${label}`);
+    assert.notEqual(deriveStatus(pool, { now: NOW }), 'EXHAUSTED', `status for ${label}`);
+  }
+
+  const [spent] = mapOpenRouterKey({ data: { limit: 100, usage: 100 } }, NOW);
+  assert.equal(spent.meters[0].remaining, 0);
+  assert.equal(spent.state, 'exhausted');
+});

@@ -43,6 +43,9 @@ export function mapOpenRouterKey(json, now = new Date()) {
     if (limit !== undefined && limit > 0) {
       rawRemaining = limitRemaining !== undefined ? limitRemaining : (usage !== undefined ? Math.max(0, limit - usage) : undefined);
       remaining = limitRemaining ?? (rawRemaining !== undefined ? round2(rawRemaining) : undefined);
+      // Rounding is for display only: a positive balance below half a cent must
+      // not become 0, which would read as exhausted.
+      if (rawRemaining !== undefined && rawRemaining > 0 && remaining === 0) remaining = rawRemaining;
       meter.limit = limit;
       if (remaining !== undefined) meter.remaining = remaining;
       if (usage !== undefined) meter.used = usage;

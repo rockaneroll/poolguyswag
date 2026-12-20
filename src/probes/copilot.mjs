@@ -1,10 +1,12 @@
 export const COPILOT_BIN = 'gh';
+export const COPILOT_RUNNER_BIN = 'copilot';
 export const COPILOT_API_PATH = '/copilot_internal/user';
 
 import { SKIPPED, toFiniteNumber, toIso } from '../model.mjs';
 import { sanitizeError, secretsFromEnv } from '../redact.mjs';
 import { POOL_DEFS, failedPool, makePool, skippedPool } from './common.mjs';
 import { runCommand } from './proc.mjs';
+import { DEFAULT_CONFIG } from '../config.mjs';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -86,7 +88,7 @@ export function mapCopilotUser(json, now = new Date()) {
  * Probe GitHub Copilot quota through the GitHub CLI.
  * @param {{ deps: any, timeoutMs?: number }} options
  */
-export async function probeCopilot({ deps, timeoutMs = 15_000 }) {
+export async function probeCopilot({ deps, config, timeoutMs = 15_000 }) {
   const now = deps.now();
   try {
     const bin = await deps.which(COPILOT_BIN);
@@ -120,7 +122,16 @@ export async function probeCopilot({ deps, timeoutMs = 15_000 }) {
     }
 
     const parsed = JSON.parse(stdout);
-    return mapCopilotUser(parsed, deps.now());
+    const pools = mapCopilotUser(parsed, deps.now());
+    // The default command runs the standalone "copilot" CLI. Without it (and
+    // without a configured command for this pool) the pool stays visible but
+    // is not a routing target.
+    const custom = config?.commands?.copilot;
+    const overridden = typeof custom === 'string' && custom !== DEFAULT_CONFIG.commands.copilot;
+    if (overridden || (await deps.which(COPILOT_RUNNER_BIN))) return pools;
+    return pools.map((pool) => (pool.probe?.ok
+      ? { ...pool, canRun: [], note: [pool.note, 'copilot CLI not found on PATH; not routed'].filter(Boolean).join('; ') }
+      : pool));
   } catch (err) {
     return [failedPool(POOL_DEFS.copilot, sanitizeError(err, { secrets: secretsFromEnv(deps.env) }), now)];
   }

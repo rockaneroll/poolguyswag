@@ -111,3 +111,36 @@ test('unexpected errors fail the probe and redact secrets', async () => {
   const serialized = JSON.stringify(pools);
   assert.ok(!serialized.includes(secret), 'secret must never appear in probe output');
 });
+
+test('without the standalone copilot CLI the pool stays visible but is not routed', async () => {
+  const body = JSON.stringify(userWith({ entitlement: 300, remaining: 180, percent_remaining: 60 }));
+  const which = (names) => (n) => (names.includes(n) ? '/opt/fake/bin/' + n : null);
+  const depsFor = (names) => sealedDeps({ spawn: spawnPrinting({ stdout: body }), which: which(names) });
+
+  const facts = (probe) => {
+    const pool = onlyPool(probe);
+    const notes = [pool.note, probe.note, ...(pool.notes ?? []), ...(probe.notes ?? [])]
+      .filter(Boolean)
+      .join('\n');
+    return { canRun: pool.canRun ?? probe.canRun, note: notes };
+  };
+
+  const ghOnly = await probeCopilot({ deps: depsFor(['gh']) });
+  assert.equal(onlyPool(ghOnly).probe.ok, true);
+  const ghOnlyFacts = facts(ghOnly);
+  assert.deepEqual(ghOnlyFacts.canRun, []);
+  assert.match(ghOnlyFacts.note, /copilot CLI not found/);
+
+  const both = await probeCopilot({ deps: depsFor(['gh', 'copilot']) });
+  assert.equal(onlyPool(both).probe.ok, true);
+  const bothFacts = facts(both);
+  assert.ok(Array.isArray(bothFacts.canRun));
+  assert.ok(bothFacts.canRun.length > 0, 'copilot CLI on PATH should make the pool routable');
+
+  const config = { commands: { copilot: 'my-runner {task}' } };
+  const custom = await probeCopilot({ deps: depsFor(['gh']), config });
+  assert.equal(onlyPool(custom).probe.ok, true);
+  const customFacts = facts(custom);
+  assert.ok(Array.isArray(customFacts.canRun));
+  assert.ok(customFacts.canRun.length > 0, 'a configured copilot command should make the pool routable');
+});
