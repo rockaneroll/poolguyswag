@@ -97,6 +97,16 @@ function validateArgs(schema, rawArgs) {
   return out;
 }
 
+function publicUrl(url) {
+  if (typeof url !== 'string') return url;
+  try {
+    const parsed = new URL(url);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return url.split(/[?#]/)[0];
+  }
+}
+
 function toDate(now) {
   const value = typeof now === 'function' ? now() : now;
   if (value === undefined || value === null) return new Date();
@@ -131,6 +141,7 @@ export async function callMcpTool(name, rawArgs, { config, deps, now, defaultDem
       demo,
       pools: disclosed.map((p, i) => ({
         ...p,
+        ...(typeof p.url === 'string' ? { url: publicUrl(p.url) } : {}),
         status: deriveStatus(pools[i], { thresholds: cfg.thresholds, now: nowDate }),
       })),
     }, redactOpts);

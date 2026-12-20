@@ -251,3 +251,59 @@ test('a slow stdout consumer applies backpressure and every response is written'
     [1, 2, 3, 4, 5, 6],
   );
 });
+
+test('runMcpServer waits for slow writes to finish even when write() returns true', async () => {
+  const lines = [rpc(1, 'initialize', INIT), rpc(2, 'ping'), rpc(3, 'ping')];
+  const expected = await exchange(lines);
+  const expectedBytes = expected.reduce(
+    (sum, r) => sum + Buffer.byteLength(JSON.stringify(r) + '\n'),
+    0,
+  );
+
+  let written = 0;
+  const stdout = new Writable({
+    write(chunk, enc, cb) {
+      setTimeout(() => {
+        written += chunk.length;
+        cb();
+      }, 20);
+    },
+  });
+
+  const stdin = new PassThrough();
+  const start = runMcpServer({ stdin, stdout, now: () => NOW, deps: sealedDeps() });
+  stdin.end(lines.join('\n') + '\n');
+  await start;
+
+  assert.equal(written, expectedBytes);
+  assert.equal(stdout.writableLength, 0);
+});
+
+test('pgs_budget strips query strings and fragments from pool URLs', async () => {
+  const config = resolveConfig({
+    probes: {
+      claude: false,
+      codex: false,
+      deepseek: false,
+      openrouter: false,
+      copilot: false,
+      gemini: false,
+      cursor: false,
+    },
+    pools: [
+      {
+        id: 'signed',
+        kind: 'credits',
+        balance: 10,
+        unit: 'USD',
+        url: 'https://example.com/budget?sig=secret#frag',
+      },
+    ],
+  });
+
+  const out = await exchange([rpc(1, 'initialize', INIT), call(2, 'pgs_budget', {})], { config });
+
+  const pool = payload(out[1]).pools.find((p) => p.id === 'signed');
+  assert.equal(pool.url, 'https://example.com/budget');
+  assert.ok(!JSON.stringify(out).includes('sig=secret'));
+});

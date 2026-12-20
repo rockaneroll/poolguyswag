@@ -108,20 +108,32 @@ async function readChunks(stream, onChunk) {
     for await (const chunk of stream) await onChunk(chunk);
     return;
   }
-  const chunksIn = [];
+  const queue = [];
   let wake = null;
-  let ended = false;
+  let done = false;
   let failure = null;
-  stream.on('data', (chunk) => { chunksIn.push(chunk); stream.pause?.(); wake?.(); });
-  stream.once('end', () => { ended = true; wake?.(); });
-  stream.once('error', (err) => { failure = err; wake?.(); });
-  for (;;) {
-    if (chunksIn.length > 0) { await onChunk(chunksIn.shift()); continue; }
-    if (failure) throw failure;
-    if (ended) return;
-    await new Promise((resolve) => { wake = resolve; });
-    wake = null;
-    stream.resume?.();
+  const kick = () => { const w = wake; wake = null; w?.(); };
+  const onData = (chunk) => { queue.push(chunk); stream.pause?.(); kick(); };
+  const onEnd = () => { done = true; kick(); };
+  const onError = (err) => { failure = err; kick(); };
+  stream.on('data', onData);
+  stream.once('end', onEnd);
+  stream.once('close', onEnd);
+  stream.once('error', onError);
+  try {
+    for (;;) {
+      while (queue.length > 0) await onChunk(queue.shift());
+      if (failure) throw failure;
+      if (done) return;
+      const waiting = new Promise((resolve) => { wake = resolve; });
+      stream.resume?.();
+      await waiting;
+    }
+  } finally {
+    stream.off?.('data', onData);
+    stream.off?.('end', onEnd);
+    stream.off?.('close', onEnd);
+    stream.off?.('error', onError);
   }
 }
 
@@ -139,14 +151,41 @@ export async function runMcpServer({
     const safe = Object.hasOwn(res, 'result')
       ? { jsonrpc: '2.0', id: res.id, result: redactDeep(res.result, redactOpts) }
       : { jsonrpc: '2.0', id: res.id, error: { code: res.error.code, message: safeMessage(res.error.message, redactOpts) } };
-    const ok = stdout.write(JSON.stringify(safe) + '\n');
-    if (ok === false && typeof stdout.once === 'function') {
+    let accepted;
+    // Node emits 'drain' (and may emit 'close') before the write callback runs, so record
+    // them up front instead of waiting afterwards for an event that has already fired.
+    let drainPending = true;
+    const onDrain = () => { drainPending = false; };
+    stdout.once?.('drain', onDrain);
+    try {
       await new Promise((resolve, reject) => {
-        const done = () => { stdout.off?.('error', fail); stdout.off?.('close', done); resolve(); };
-        const fail = (err) => { stdout.off?.('drain', done); stdout.off?.('close', done); reject(err); };
+        let settled = false;
+        const finish = (err) => {
+          if (settled) return;
+          settled = true;
+          stdout.off?.('error', onFail);
+          stdout.off?.('close', onClose);
+          if (err) reject(err); else resolve();
+        };
+        const onFail = (err) => finish(err);
+        const onClose = () => { drainPending = false; finish(); };
+        stdout.once?.('error', onFail);
+        stdout.once?.('close', onClose);
+        try {
+          accepted = stdout.write(JSON.stringify(safe) + '\n', (err) => finish(err));
+        } catch (err) {
+          finish(err);
+        }
+      });
+    } finally {
+      stdout.off?.('drain', onDrain);
+    }
+    if (accepted === false && drainPending && typeof stdout.once === 'function' && !writeError) {
+      await new Promise((resolve) => {
+        const done = () => { stdout.off?.('drain', done); stdout.off?.('close', done); stdout.off?.('error', done); resolve(); };
         stdout.once('drain', done);
         stdout.once('close', done);
-        stdout.once('error', fail);
+        stdout.once('error', done);
       });
     }
   };
