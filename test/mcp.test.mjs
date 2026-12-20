@@ -307,6 +307,31 @@ test('pgs_budget drops malformed pool URLs that carry credentials', async () => 
   assert.ok(!raw.includes('alice') && !raw.includes('orchid'));
 });
 
+test('a failing stdout write rejects runMcpServer without a second write', async () => {
+  let writes = 0;
+  const stdout = new Writable({ write(chunk, enc, cb) { writes += 1; cb(new Error('write failed')); } });
+  stdout.on('error', () => {});
+  const stdin = new PassThrough();
+  const p = runMcpServer({ stdin, stdout, now: () => NOW, deps: sealedDeps() });
+  stdin.end(rpc(1, 'ping') + '\n');
+  await assert.rejects(p, /write failed/);
+  assert.equal(writes, 1);
+});
+
+test('a synchronous write callback with write() returning false still waits for drain', async () => {
+  const stdout = new Writable({ highWaterMark: 1, write(chunk, enc, cb) { cb(); } });
+  const realWrite = stdout.write.bind(stdout);
+  let drained = false;
+  stdout.on('drain', () => { drained = true; });
+  stdout.write = (chunk, cb) => { realWrite(chunk, cb); return false; };
+  setTimeout(() => stdout.emit('drain'), 30);
+  const stdin = new PassThrough();
+  const p = runMcpServer({ stdin, stdout, now: () => NOW, deps: sealedDeps() });
+  stdin.end(rpc(1, 'ping') + '\n');
+  await p;
+  assert.equal(drained, true);
+});
+
 test('an early stdout close during a delayed write rejects runMcpServer', async () => {
   const stdout = new Writable({
     write(chunk, enc, cb) {

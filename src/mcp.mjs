@@ -147,7 +147,8 @@ export async function runMcpServer({
   const onOutError = (err) => { writeError = err; };
   stdout.on?.('error', onOutError);
   const send = async (res) => {
-    if (res === null || res === undefined || writeError) return;
+    if (res === null || res === undefined) return;
+    if (writeError) throw writeError;
     const safe = Object.hasOwn(res, 'result')
       ? { jsonrpc: '2.0', id: res.id, result: redactDeep(res.result, redactOpts) }
       : { jsonrpc: '2.0', id: res.id, error: { code: res.error.code, message: safeMessage(res.error.message, redactOpts) } };
@@ -156,9 +157,15 @@ export async function runMcpServer({
     // completed, so no close can slip through a gap between waits.
     await new Promise((resolve, reject) => {
       let settled = false;
-      let callbackDone = false;
-      let needsDrain = false;
+      let cbDone = false;
       let drained = false;
+      let needsDrain = false;
+      let writeReturned = false;
+      const maybeResolve = () => {
+        if (!writeReturned || !cbDone) return;
+        if (needsDrain && !drained) return;
+        settle();
+      };
       const cleanup = () => {
         stdout.off?.('error', onFail);
         stdout.off?.('close', onClose);
@@ -172,16 +179,19 @@ export async function runMcpServer({
       };
       const onFail = (err) => settle(err);
       const onClose = () => settle(new Error('stdout closed before write completed'));
-      const onDrain = () => { drained = true; if (callbackDone) settle(); };
+      const onDrain = () => { drained = true; maybeResolve(); };
       stdout.once?.('error', onFail);
       stdout.once?.('close', onClose);
       stdout.on?.('drain', onDrain);
       try {
-        needsDrain = stdout.write(JSON.stringify(safe) + '\n', (err) => {
+        const ok = stdout.write(JSON.stringify(safe) + '\n', (err) => {
           if (err) return settle(err);
-          callbackDone = true;
-          if (!needsDrain || drained) settle();
-        }) === false;
+          cbDone = true;
+          maybeResolve();
+        });
+        needsDrain = ok === false;
+        writeReturned = true;
+        maybeResolve();
       } catch (err) {
         settle(err);
       }
@@ -189,13 +199,7 @@ export async function runMcpServer({
   };
   // Lines are handled one at a time, and each response is awaited (including
   // stdout drain) before the next line or chunk is read.
-  const handleLine = async (task) => {
-    try {
-      await task();
-    } catch (err) {
-      await send(rpcError(null, INTERNAL_ERROR, safeMessage(err, redactOpts)));
-    }
-  };
+  // (line handling is inline in endLine so stdout failures propagate)
 
   let chunks = [];
   let byteLen = 0;
@@ -208,20 +212,25 @@ export async function runMcpServer({
     byteLen = 0;
     oversized = false;
     if (tooBig) {
-      await handleLine(() => send(rpcError(null, INVALID_REQUEST, `message exceeds max size of ${maxMessageBytes} bytes`)));
+      await send(rpcError(null, INVALID_REQUEST, `message exceeds max size of ${maxMessageBytes} bytes`));
       return;
     }
     if (!text) return;
-    await handleLine(async () => {
+    let res;
+    try {
       let msg;
       try {
         msg = JSON.parse(text);
       } catch {
-        await send(rpcError(null, PARSE_ERROR, 'parse error: invalid JSON'));
-        return;
+        res = rpcError(null, PARSE_ERROR, 'parse error: invalid JSON');
       }
-      await send(await handleMessage(msg));
-    });
+      if (res === undefined) res = await handleMessage(msg);
+    } catch (err) {
+      // Only handler failures become an INTERNAL_ERROR response; stdout
+      // failures below propagate out of runMcpServer without a second write.
+      res = rpcError(null, INTERNAL_ERROR, safeMessage(err, redactOpts));
+    }
+    await send(res);
   };
 
   const feed = async (chunk) => {
