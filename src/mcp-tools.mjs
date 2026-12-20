@@ -101,9 +101,10 @@ function publicUrl(url) {
   if (typeof url !== 'string') return url;
   try {
     const parsed = new URL(url);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
     return `${parsed.origin}${parsed.pathname}`;
   } catch {
-    return url.split(/[?#]/)[0];
+    return null; // unparseable URLs may still carry credentials; drop them
   }
 }
 

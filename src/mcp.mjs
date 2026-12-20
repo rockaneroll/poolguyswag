@@ -124,7 +124,7 @@ async function readChunks(stream, onChunk) {
     for (;;) {
       while (queue.length > 0) await onChunk(queue.shift());
       if (failure) throw failure;
-      if (done) return;
+      if (done || stream.readableEnded || stream.destroyed) return;
       const waiting = new Promise((resolve) => { wake = resolve; });
       stream.resume?.();
       await waiting;
@@ -151,43 +151,41 @@ export async function runMcpServer({
     const safe = Object.hasOwn(res, 'result')
       ? { jsonrpc: '2.0', id: res.id, result: redactDeep(res.result, redactOpts) }
       : { jsonrpc: '2.0', id: res.id, error: { code: res.error.code, message: safeMessage(res.error.message, redactOpts) } };
-    let accepted;
-    // Node emits 'drain' (and may emit 'close') before the write callback runs, so record
-    // them up front instead of waiting afterwards for an event that has already fired.
-    let drainPending = true;
-    const onDrain = () => { drainPending = false; };
-    stdout.once?.('drain', onDrain);
-    try {
-      await new Promise((resolve, reject) => {
-        let settled = false;
-        const finish = (err) => {
-          if (settled) return;
-          settled = true;
-          stdout.off?.('error', onFail);
-          stdout.off?.('close', onClose);
-          if (err) reject(err); else resolve();
-        };
-        const onFail = (err) => finish(err);
-        const onClose = () => { drainPending = false; finish(); };
-        stdout.once?.('error', onFail);
-        stdout.once?.('close', onClose);
-        try {
-          accepted = stdout.write(JSON.stringify(safe) + '\n', (err) => finish(err));
-        } catch (err) {
-          finish(err);
-        }
-      });
-    } finally {
-      stdout.off?.('drain', onDrain);
-    }
-    if (accepted === false && drainPending && typeof stdout.once === 'function' && !writeError) {
-      await new Promise((resolve) => {
-        const done = () => { stdout.off?.('drain', done); stdout.off?.('close', done); stdout.off?.('error', done); resolve(); };
-        stdout.once('drain', done);
-        stdout.once('close', done);
-        stdout.once('error', done);
-      });
-    }
+    // One error listener and one close listener stay attached from before the
+    // write until the write callback AND (when the buffer is full) drain have
+    // completed, so no close can slip through a gap between waits.
+    await new Promise((resolve, reject) => {
+      let settled = false;
+      let callbackDone = false;
+      let needsDrain = false;
+      let drained = false;
+      const cleanup = () => {
+        stdout.off?.('error', onFail);
+        stdout.off?.('close', onClose);
+        stdout.off?.('drain', onDrain);
+      };
+      const settle = (err) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (err) reject(err); else resolve();
+      };
+      const onFail = (err) => settle(err);
+      const onClose = () => settle(new Error('stdout closed before write completed'));
+      const onDrain = () => { drained = true; if (callbackDone) settle(); };
+      stdout.once?.('error', onFail);
+      stdout.once?.('close', onClose);
+      stdout.on?.('drain', onDrain);
+      try {
+        needsDrain = stdout.write(JSON.stringify(safe) + '\n', (err) => {
+          if (err) return settle(err);
+          callbackDone = true;
+          if (!needsDrain || drained) settle();
+        }) === false;
+      } catch (err) {
+        settle(err);
+      }
+    });
   };
   // Lines are handled one at a time, and each response is awaited (including
   // stdout drain) before the next line or chunk is read.

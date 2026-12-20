@@ -281,24 +281,8 @@ test('runMcpServer waits for slow writes to finish even when write() returns tru
 
 test('pgs_budget strips query strings and fragments from pool URLs', async () => {
   const config = resolveConfig({
-    probes: {
-      claude: false,
-      codex: false,
-      deepseek: false,
-      openrouter: false,
-      copilot: false,
-      gemini: false,
-      cursor: false,
-    },
-    pools: [
-      {
-        id: 'signed',
-        kind: 'credits',
-        balance: 10,
-        unit: 'USD',
-        url: 'https://example.com/budget?sig=secret#frag',
-      },
-    ],
+    probes: { claude: false, codex: false, deepseek: false, openrouter: false, copilot: false, gemini: false, cursor: false },
+    pools: [{ id: 'signed', kind: 'credits', balance: 10, unit: 'USD', url: 'https://example.com/budget?sig=secret#frag' }],
   });
 
   const out = await exchange([rpc(1, 'initialize', INIT), call(2, 'pgs_budget', {})], { config });
@@ -306,4 +290,35 @@ test('pgs_budget strips query strings and fragments from pool URLs', async () =>
   const pool = payload(out[1]).pools.find((p) => p.id === 'signed');
   assert.equal(pool.url, 'https://example.com/budget');
   assert.ok(!JSON.stringify(out).includes('sig=secret'));
+});
+
+test('pgs_budget drops malformed pool URLs that carry credentials', async () => {
+  const config = resolveConfig({
+    probes: { claude: false, codex: false, deepseek: false, openrouter: false, copilot: false, gemini: false, cursor: false },
+    pools: [{ id: 'bad', kind: 'credits', balance: 10, unit: 'USD', url: 'https://alice:orchid@localhost:bad/x' }],
+  });
+
+  const out = await exchange([rpc(1, 'initialize', INIT), call(2, 'pgs_budget', {})], { config });
+
+  const pool = payload(out[1]).pools.find((p) => p.id === 'bad');
+  assert.equal(pool.url, null);
+
+  const raw = JSON.stringify(out);
+  assert.ok(!raw.includes('alice') && !raw.includes('orchid'));
+});
+
+test('an early stdout close during a delayed write rejects runMcpServer', async () => {
+  const stdout = new Writable({
+    write(chunk, enc, cb) {
+      setTimeout(cb, 50);
+      setTimeout(() => stdout.destroy(), 5);
+    },
+  });
+  stdout.on('error', () => {});
+
+  const stdin = new PassThrough();
+  const p = runMcpServer({ stdin, stdout, now: () => NOW, deps: sealedDeps() });
+  stdin.end(rpc(1, 'ping') + '\n');
+
+  await assert.rejects(p);
 });
