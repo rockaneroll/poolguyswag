@@ -240,7 +240,7 @@ async function statusline(flags, _positionals, ctx) {
 
 /** `mcp`: serve the read-only pgs_* tools as an MCP server on stdio. */
 async function mcp(flags, _positionals, ctx) {
-  const config = await loadConfig({ configPath: flags.config, cwd: ctx.cwd, env: ctx.env, home: ctx.home });
+  const { config } = await loadConfig({ configPath: flags.config, cwd: ctx.cwd, env: ctx.env, home: ctx.home });
   await runMcpServer({ stdin: ctx.stdin, stdout: ctx.stdout, config, deps: ctx.deps, env: ctx.env, home: ctx.home, now: ctx.now, defaultDemo: flags.demo === true });
   return EXIT.OK;
 }

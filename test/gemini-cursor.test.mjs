@@ -12,7 +12,7 @@ import { fakeFetch, fakeKey, sealedDeps, spawnPrinting } from './helpers.mjs';
 // are still assumptions.
 const DEFAULT_COMMANDS = {
   openrouter: 'aider --model openrouter/auto --message {task}',
-  copilot: 'gh copilot suggest {task}',
+  copilot: 'copilot -p {task}',
   gemini: 'gemini -p {task}',
   cursor: 'agent -p {task}',
 };

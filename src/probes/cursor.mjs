@@ -11,13 +11,6 @@ export const CURSOR_KEY_ENV = 'CURSOR_API_KEY';
 
 const SUFFIX = 'quota not exposed locally (track via manual pool)';
 
-async function detectBin(deps) {
-  for (const name of CURSOR_BINS) {
-    if (await deps.which(name)) return name;
-  }
-  return null;
-}
-
 function describe(detectedBin, hasKey) {
   if (detectedBin && hasKey) {
     return `${detectedBin} CLI and ${CURSOR_KEY_ENV} detected; ${SUFFIX}`;
@@ -28,7 +21,9 @@ function describe(detectedBin, hasKey) {
 
 export async function probeCursor({ deps }) {
   const now = typeof deps.now === 'function' ? deps.now() : new Date();
-  const detectedBin = await detectBin(deps);
+  const hasCursor = Boolean(await deps.which('cursor'));
+  const hasAgent = Boolean(await deps.which('agent'));
+  const detectedBin = hasCursor ? 'cursor' : hasAgent ? 'agent' : null;
   const hasKey =
     typeof deps.env?.[CURSOR_KEY_ENV] === 'string' &&
     deps.env[CURSOR_KEY_ENV].trim().length > 0;
@@ -46,5 +41,12 @@ export async function probeCursor({ deps }) {
 
   const note = describe(detectedBin, hasKey);
 
-  return [makePool(POOL_DEFS.cursor, { now, meters: [], note })];
+  return [
+    makePool(POOL_DEFS.cursor, {
+      now,
+      ...(hasAgent ? {} : { canRun: [] }),
+      meters: [],
+      note,
+    }),
+  ];
 }

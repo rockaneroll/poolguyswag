@@ -16,7 +16,7 @@ const isPlainObject = (v) => {
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
 };
-const isValidId = (id) => id === null || typeof id === 'string' || typeof id === 'number';
+const isValidId = (id) => typeof id === 'string' || Number.isInteger(id);
 const rpcResult = (id, result) => ({ jsonrpc: '2.0', id, result: result === undefined ? {} : result });
 const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 const makeRedactOpts = (env, home) => ({ secrets: secretsFromEnv(env), home });
@@ -33,7 +33,8 @@ function safeMessage(err, redactOpts) {
 
 export function createMcpHandler({ config, deps, env = process.env, home, now = () => new Date(), defaultDemo = false } = {}) {
   const redactOpts = makeRedactOpts(env, home);
-  const ctx = { config, deps, env, home, now, defaultDemo };
+  const ctx = { config, deps, env, home, now, defaultDemo, redactOpts };
+  let initRequested = false;
 
   return async function handleMessage(msg) {
     if (!isPlainObject(msg)) {
@@ -52,17 +53,25 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
     try {
       switch (msg.method) {
         case 'initialize':
+          if (initRequested) return rpcError(id, INVALID_REQUEST, 'already initialized');
+          if (msg.params !== undefined && !isPlainObject(msg.params)) return rpcError(id, INVALID_PARAMS, 'invalid params: params must be an object');
+          initRequested = true;
           return rpcResult(id, {
             protocolVersion: MCP_PROTOCOL_VERSION,
             capabilities: { tools: {} },
             serverInfo: { name: 'poolguyswag', version: VERSION },
           });
         case 'notifications/initialized':
+          return rpcError(id, INVALID_REQUEST, 'notifications/initialized must be a notification');
         case 'ping':
+          if (msg.params !== undefined && !isPlainObject(msg.params)) return rpcError(id, INVALID_PARAMS, 'invalid params: params must be an object');
           return rpcResult(id, {});
         case 'tools/list':
+          if (!initRequested) return rpcError(id, INVALID_REQUEST, 'server not initialized');
+          if (msg.params !== undefined && !isPlainObject(msg.params)) return rpcError(id, INVALID_PARAMS, 'invalid params: params must be an object');
           return rpcResult(id, { tools: MCP_TOOLS });
         case 'tools/call': {
+          if (!initRequested) return rpcError(id, INVALID_REQUEST, 'server not initialized');
           const params = msg.params;
           if (!isPlainObject(params)) return rpcError(id, INVALID_PARAMS, 'invalid params: params must be an object');
           if (typeof params.name !== 'string' || params.name.length === 0) {
@@ -102,16 +111,29 @@ export async function runMcpServer({
 } = {}) {
   const handleMessage = createMcpHandler({ config, deps, env, home, now, defaultDemo });
   const redactOpts = makeRedactOpts(env, home);
-  const send = (res) => {
-    if (res !== null && res !== undefined) stdout.write(JSON.stringify(redactDeep(res, redactOpts)) + '\n');
+  let writeError = null;
+  const onOutError = (err) => { writeError = err; };
+  stdout.on?.('error', onOutError);
+  const send = async (res) => {
+    if (res === null || res === undefined || writeError) return;
+    const safe = Object.hasOwn(res, 'result')
+      ? { jsonrpc: '2.0', id: res.id, result: redactDeep(res.result, redactOpts) }
+      : { jsonrpc: '2.0', id: res.id, error: { code: res.error.code, message: safeMessage(res.error.message, redactOpts) } };
+    const ok = stdout.write(JSON.stringify(safe) + '\n');
+    if (ok === false && typeof stdout.once === 'function') {
+      await new Promise((resolve, reject) => {
+        const done = () => { stdout.off?.('error', fail); stdout.off?.('close', done); resolve(); };
+        const fail = (err) => { stdout.off?.('drain', done); stdout.off?.('close', done); reject(err); };
+        stdout.once('drain', done);
+        stdout.once('close', done);
+        stdout.once('error', fail);
+      });
+    }
   };
-
-  // Sequential promise chain: responses are written in the order requests arrived.
   let queue = Promise.resolve();
   const enqueue = (task) => {
-    queue = queue.then(task).catch((err) => {
-      try { send(rpcError(null, INTERNAL_ERROR, safeMessage(err, redactOpts))); } catch { /* keep the chain alive */ }
-    });
+    stdin.pause?.();
+    queue = queue.then(task).catch((err) => send(rpcError(null, INTERNAL_ERROR, safeMessage(err, redactOpts)))).finally(() => stdin.resume?.());
   };
 
   let chunks = [];
@@ -169,5 +191,6 @@ export async function runMcpServer({
     if (byteLen > 0 || oversized) endLine(); // final line without a trailing newline
   } finally {
     await queue;
+    stdout.off?.('error', onOutError);
   }
 }

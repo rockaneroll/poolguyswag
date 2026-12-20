@@ -31,17 +31,23 @@ export function mapOpenRouterKey(json, now = new Date()) {
   const limit = toFiniteNumber(data.limit);
   const limitRemaining = toFiniteNumber(data.limit_remaining);
 
+  if (usage === undefined && limit === undefined && limitRemaining === undefined) {
+    return [failedPool(POOL_DEFS.openrouter, 'unrecognized key response', now)];
+  }
+
   const meters = [];
   let remaining;
+  let rawRemaining;
   if (usage !== undefined || limit !== undefined || limitRemaining !== undefined) {
     const meter = { id: 'balance', label: 'Balance', unit: 'USD' };
     if (limit !== undefined && limit > 0) {
-      remaining = limitRemaining ?? (usage !== undefined ? Math.max(0, round2(limit - usage)) : undefined);
+      rawRemaining = limitRemaining !== undefined ? limitRemaining : (usage !== undefined ? Math.max(0, limit - usage) : undefined);
+      remaining = limitRemaining ?? (rawRemaining !== undefined ? round2(rawRemaining) : undefined);
       meter.limit = limit;
       if (remaining !== undefined) meter.remaining = remaining;
       if (usage !== undefined) meter.used = usage;
       let usedPercent;
-      if (usage !== undefined) usedPercent = toPercent(usage / limit, remaining);
+      if (usage !== undefined) usedPercent = toPercent(usage / limit, rawRemaining);
       else if (remaining !== undefined) usedPercent = toPercent((limit - remaining) / limit, remaining);
       if (usedPercent !== undefined) meter.usedPercent = usedPercent;
     } else if (limitRemaining !== undefined) {
@@ -54,7 +60,7 @@ export function mapOpenRouterKey(json, now = new Date()) {
     meters.push(meter);
   }
 
-  const exhausted = limit !== undefined && limit > 0 && remaining !== undefined && remaining <= 0;
+  const exhausted = limit !== undefined && limit > 0 && rawRemaining !== undefined && rawRemaining <= 0;
   const state = exhausted ? 'exhausted' : 'available';
 
   let note;

@@ -89,7 +89,7 @@ export const DEFAULT_CONFIG = deepFreeze({
     [CODEX]: 'codex exec {task}',
     [DEEPSEEK]: 'aider --model deepseek --message {task}',
     [OPENROUTER]: 'aider --model openrouter/auto --message {task}',
-    [COPILOT]: 'gh copilot suggest {task}',
+    [COPILOT]: 'copilot -p {task}',
     [GEMINI]: 'gemini -p {task}',
     [CURSOR]: 'agent -p {task}',
   },

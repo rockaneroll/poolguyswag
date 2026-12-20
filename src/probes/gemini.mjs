@@ -39,7 +39,7 @@ export async function probeGemini({ deps }) {
   return [
     makePool(POOL_DEFS.gemini, {
       now,
-      ...(bin ? {} : { kind: 'payg' }),
+      ...(bin ? {} : { kind: 'payg', canRun: [] }),
       meters: [],
       note,
     }),

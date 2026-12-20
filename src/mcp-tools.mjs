@@ -5,6 +5,7 @@ import { resolveConfig } from './config.mjs';
 import { collectPools } from './probes/index.mjs';
 import { plan, RouterError } from './router.mjs';
 import { redact, redactDeep } from './redact.mjs';
+import { disclose, disclosePools } from './disclose.mjs';
 
 export class McpParamError extends Error {
   constructor(message) {
@@ -102,8 +103,10 @@ function toDate(now) {
   return value instanceof Date ? value : new Date(value);
 }
 
+// Redaction is always applied to the payload BEFORE it is serialised.
 function textResult(payload, redactOpts) {
-  return { content: [{ type: 'text', text: JSON.stringify(redactDeep(payload, redactOpts)) }] };
+  const safe = redactDeep(payload, redactOpts);
+  return { content: [{ type: 'text', text: JSON.stringify(safe) }] };
 }
 
 // Read-only dispatcher: only ever calls collectPools() and plan(); it never
@@ -113,18 +116,22 @@ export async function callMcpTool(name, rawArgs, { config, deps, now, defaultDem
   if (!tool) throw new McpParamError('Unknown tool');
 
   const args = validateArgs(tool.inputSchema, rawArgs);
-  const demo = args.demo ?? Boolean(defaultDemo);
+  // Server-enforced --demo wins: a caller passing demo:false cannot bypass it.
+  const demo = defaultDemo === true ? true : (args.demo ?? Boolean(defaultDemo));
   const cfg = config ?? (await resolveConfig());
   const nowDate = toDate(now);
   const pools = await collectPools({ config: cfg, demo, deps });
 
   if (name === 'pgs_budget') {
+    // Status is derived from the raw pool; only the disclosed view (commandName
+    // instead of the raw command template) is ever returned to the caller.
+    const disclosed = disclosePools(pools);
     return textResult({
       checkedAt: nowDate.toISOString(),
       demo,
-      pools: pools.map((p) => ({
+      pools: disclosed.map((p, i) => ({
         ...p,
-        status: deriveStatus(p, { thresholds: cfg.thresholds, now: nowDate }),
+        status: deriveStatus(pools[i], { thresholds: cfg.thresholds, now: nowDate }),
       })),
     }, redactOpts);
   }
@@ -163,6 +170,8 @@ export async function callMcpTool(name, rawArgs, { config, deps, now, defaultDem
     return { isError: true, content: [{ type: 'text', text: redact(d.reasons.join(' — ') || 'no eligible pool', redactOpts) }] };
   }
   const chosenPool = pools.find((p) => p.id === d.chosen.poolId);
+  // Never expose the expanded task or configured command arguments.
+  const view = disclose(d);
   return textResult({
     recommended: d.chosen.poolId,
     pool: d.chosen.poolId,
@@ -171,7 +180,8 @@ export async function callMcpTool(name, rawArgs, { config, deps, now, defaultDem
     status: d.chosen.status,
     reason: d.reasons[0] ?? '',
     reasons: d.reasons,
-    command: d.command ?? null,
+    commandName: view.commandName,
+    taskLength: view.taskLength,
     fallbackOrder: d.fallbackChain.map((a) => ({
       pool: a.poolId,
       label: a.label,

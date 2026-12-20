@@ -14,7 +14,7 @@ async function exchange(lines, opts = {}) {
   const stdout = new PassThrough();
   const chunks = [];
   stdout.on('data', (chunk) => chunks.push(chunk));
-  const done = runMcpServer({ stdin, stdout, now: () => NOW, ...opts });
+  const done = runMcpServer({ stdin, stdout, now: () => NOW, deps: sealedDeps(), ...opts });
   stdin.end(lines.join('\n') + '\n');
   await done;
   await new Promise((resolve) => setImmediate(resolve));
@@ -42,7 +42,8 @@ test('handshake: initialize, initialized notification, ping', async () => {
 });
 
 test('tools/list exposes exactly the three pgs tools', async () => {
-  const [res] = await exchange([rpc(1, 'tools/list')]);
+  const [uninit, , res] = await exchange([rpc(0, 'tools/list'), rpc(1, 'initialize', {}), rpc(2, 'tools/list')]);
+  assert.equal(uninit.error.code, INVALID_REQUEST);
   const names = res.result.tools.map((tool) => tool.name).sort();
   assert.deepEqual(names, ['pgs_budget', 'pgs_plan', 'pgs_pools']);
   for (const tool of res.result.tools) {
@@ -52,9 +53,8 @@ test('tools/list exposes exactly the three pgs tools', async () => {
 });
 
 test('tools/call pgs_budget and pgs_pools in demo mode', async () => {
-  const out = await exchange(
-    [call(1, 'pgs_budget', { demo: true }), call(2, 'pgs_pools', { demo: true })],
-    sealedDeps(),
+  const [, ...out] = await exchange(
+    [rpc(0, 'initialize', {}), call(1, 'pgs_budget', { demo: true }), call(2, 'pgs_pools', { demo: true })],
   );
   assert.notEqual(out[0].result.isError, true);
   const budget = payload(out[0]);
@@ -77,16 +77,17 @@ test('tools/call pgs_budget and pgs_pools in demo mode', async () => {
 
 test('tools/call pgs_plan recommends a pool, and isError when nothing is available', async () => {
   const args = { task: 'refactor auth', type: 'code', complexity: 'complex', demo: true };
-  const [ok] = await exchange([call(1, 'pgs_plan', args)], sealedDeps());
+  const [, ok] = await exchange([rpc(0, 'initialize', {}), call(1, 'pgs_plan', args)]);
   assert.notEqual(ok.result.isError, true);
   const plan = payload(ok);
   assert.ok(plan.recommended);
   assert.equal(typeof plan.reason, 'string');
   assert.ok(Array.isArray(plan.fallbackOrder));
-  assert.equal(typeof plan.command, 'string');
+  assert.equal(typeof plan.commandName, 'string');
+  assert.equal(plan.command, undefined);
 
-  const [empty] = await exchange(
-    [call(2, 'pgs_plan', { task: 'refactor auth', type: 'code' })],
+  const [, empty] = await exchange(
+    [rpc(0, 'initialize', {}), call(2, 'pgs_plan', { task: 'refactor auth', type: 'code' })],
     {
       config: resolveConfig({
         probes: { claude: false, codex: false, deepseek: false, openrouter: false, copilot: false, gemini: false, cursor: false },
@@ -101,8 +102,9 @@ test('tools/call pgs_plan recommends a pool, and isError when nothing is availab
 
 test('protocol and parameter errors map to JSON-RPC codes', async () => {
   assert.deepEqual([PARSE_ERROR, INVALID_REQUEST, METHOD_NOT_FOUND, INVALID_PARAMS], [-32700, -32600, -32601, -32602]);
-  const out = await exchange(
+  const [, ...out] = await exchange(
     [
+      rpc(0, 'initialize', {}),
       '{not json',
       JSON.stringify({ jsonrpc: '1.0', id: 2, method: 'ping' }),
       rpc(3, 'does/not/exist'),
@@ -111,7 +113,6 @@ test('protocol and parameter errors map to JSON-RPC codes', async () => {
       call(6, 'pgs_plan', { task: 'x', type: 'banana', demo: true }),
       call(7, 'pgs_budget', { demo: true, bogus: 1 }),
     ],
-    sealedDeps(),
   );
   assert.equal(out.length, 7);
   assert.equal(out[0].error.code, PARSE_ERROR);
@@ -140,7 +141,7 @@ test('oversized message is rejected and the stream keeps working', async () => {
 
 test('secrets are redacted from tool output; pgs mcp --help lists tools', async () => {
   const secret = fakeKey();
-  const out = await exchange([call(1, 'pgs_budget', {})], {
+  const [, ...out] = await exchange([rpc(0, 'initialize', {}), call(1, 'pgs_budget', {})], {
     deps: sealedDeps({
       env: { OPENROUTER_API_KEY: secret },
       fetch: fakeFetch(null, { reject: new Error(`upstream rejected key ${secret}`) }),

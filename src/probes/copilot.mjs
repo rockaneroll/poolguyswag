@@ -38,6 +38,10 @@ export function mapCopilotUser(json, now = new Date()) {
     const remaining = toFiniteNumber(snap.remaining);
     const pctRem = toFiniteNumber(snap.percent_remaining);
 
+    if (limit === undefined && remaining === undefined && pctRem === undefined) {
+      return [failedPool(POOL_DEFS.copilot, 'unrecognized Copilot response', now)];
+    }
+
     let usedPercent;
     if (pctRem !== undefined) {
       usedPercent = 100 - pctRem;
@@ -112,7 +116,7 @@ export async function probeCopilot({ deps, timeoutMs = 15_000 }) {
           }),
         ];
       }
-      throw new Error(`gh exited with code ${code}${detail.trim() ? `: ${detail.trim()}` : ''}`);
+      throw new Error(`gh exited with code ${code}`);
     }
 
     const parsed = JSON.parse(stdout);
