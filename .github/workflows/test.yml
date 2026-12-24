@@ -8,13 +8,22 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels the run it replaces.
+# Every run on main has its own group, so none of them is cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        node: [20, 22]
+        os: [ubuntu-latest]
+        node: [20, 22, 24]
+        include:
+          - os: macos-latest
+            node: 24
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -25,3 +34,18 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
+
+  # Meant to be the one required check on main. It must run even when a test job
+  # fails or is cancelled, because a skipped job counts as passed.
+  ci:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every test job passed
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: |
+          echo "test: $RESULT"
+          [ "$RESULT" = success ]
