@@ -85,11 +85,14 @@ Try it:     ${NAME} budget --demo
 /** What the probes get: the injected I/O plus the plan limits statusline stored. */
 const probeDeps = (ctx) => ({ ...ctx.deps, claudeLimits: (now) => readClaudeLimits(limitsFile(ctx), now) });
 
+/** The config a command runs with; --demo ignores config files unless --config is given. */
+const readConfig = (flags, ctx) => (flags.demo === true && !flags.config
+  ? { config: resolveConfig(undefined), path: null, origin: 'defaults' }
+  : loadConfig({ explicitPath: flags.config, cwd: ctx.cwd, env: ctx.env, home: ctx.home }));
+
 async function loadPools(flags, ctx, extraDeps = {}) {
   const demo = flags.demo === true;
-  const { config, path = null, origin = 'defaults' } = demo && !flags.config
-    ? { config: resolveConfig(undefined) }
-    : loadConfig({ explicitPath: flags.config, cwd: ctx.cwd, env: ctx.env, home: ctx.home });
+  const { config, path, origin } = readConfig(flags, ctx);
   const now = ctx.now();
   const pools = await collectPools({ config, demo, deps: { ...probeDeps(ctx), env: ctx.env, now, ...extraDeps } });
   return { config, pools, now, demo, path, origin };
@@ -245,7 +248,7 @@ async function statusline(flags, _positionals, ctx) {
 
 /** `mcp`: serve the read-only pgs_* tools as an MCP server on stdio. */
 async function mcp(flags, _positionals, ctx) {
-  const { config } = await loadConfig({ configPath: flags.config, cwd: ctx.cwd, env: ctx.env, home: ctx.home });
+  const { config } = readConfig(flags, ctx);
   await runMcpServer({ stdin: ctx.stdin, stdout: ctx.stdout, config, deps: probeDeps(ctx), env: ctx.env, home: ctx.home, now: ctx.now, defaultDemo: flags.demo === true });
   return EXIT.OK;
 }

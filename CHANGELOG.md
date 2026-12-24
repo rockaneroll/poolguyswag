@@ -30,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When Claude Code's `/usage` returns only a session cost summary, the Claude
   probe says that no plan limits were returned and points to
   `claude auth status`, instead of "unrecognized /usage output".
+- `pgs mcp --config <path>` uses the given file. It was ignored before, and a
+  missing file went unnoticed; now the server stops with an error.
+- `pgs mcp --demo` no longer reads config files unless `--config` is given,
+  like the other commands.
 
 ## [0.1.1] - 2026-12-14
 
