@@ -118,5 +118,17 @@
       "session_id": "00000000-0000-0000-0000-000000000000",
       "total_cost_usd": 0
     }
+  },
+  "costSummaryOnly": {
+    "_comment": "The CLI printed its session cost summary and no plan windows: probe.ok=false, with its own message.",
+    "now": "2026-12-13T15:00:00Z",
+    "stdout": {
+      "type": "result",
+      "subtype": "success",
+      "is_error": false,
+      "result": "Estimated cost:        $0.0000\nTotal duration (API):  0s\nTotal duration (wall): 0s\nTotal code changes:    0 lines added, 0 lines removed\nUsage:                 0 input, 0 output, 0 cache read, 0 cache write",
+      "session_id": "00000000-0000-0000-0000-000000000000",
+      "total_cost_usd": 0
+    }
   }
 }

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { deriveStatus } from '../src/model.mjs';
 import { COPILOT_API_PATH, mapCopilotUser, probeCopilot } from '../src/probes/copilot.mjs';
-import { NOW, fakeKey, sealedDeps, spawnPrinting } from './helpers.mjs';
+import { renderBudget } from '../src/render.mjs';
+import { renderStatusline } from '../src/statusline.mjs';
+import { NOW, NOW_MS, fakeKey, sealedDeps, spawnPrinting } from './helpers.mjs';
 
 // Contracts:
 //   probeCopilot({ deps })                    -> Promise<Pool[]> (an array `[pool]`)
@@ -101,6 +104,32 @@ test('unlimited and exhausted snapshots map to the right states', () => {
     mapCopilotUser(userWith({ entitlement: 300, remaining: 0, percent_remaining: 0 }), NOW),
   );
   assert.equal(exhausted.state, 'exhausted');
+});
+
+test('a plan with no premium requests is unavailable, not used up', () => {
+  const none = { entitlement: 0, remaining: 0, percent_remaining: 0, has_quota: false, unlimited: false };
+  for (const premium of [none, { entitlement: 0, remaining: 0 }, { entitlement: 0, percent_remaining: 100 }]) {
+    const pool = onlyPool(mapCopilotUser(userWith(premium), NOW));
+    assert.equal(pool.probe.ok, true);
+    assert.equal(pool.state, 'unavailable');
+    assert.deepEqual(pool.meters, [], 'no percentage is made up for a quota of zero');
+    assert.match(pool.note, /no premium requests/);
+    assert.equal(deriveStatus(pool, { now: NOW }), 'UNKNOWN');
+    assert.doesNotMatch(renderBudget([pool], { now: NOW }), /EXHAUSTED|100%/);
+
+    const codex = {
+      id: 'codex', label: 'Codex', provider: 'codex', kind: 'subscription', source: 'live', probe: { ok: true },
+      canRun: ['code'], meters: [{ id: 'primary', window: 'P7D', usedPercent: 72 }],
+    };
+    const line = renderStatusline({ pools: [pool, codex], now: NOW_MS });
+    assert.match(line, /Codex 7d 72% used/);
+    assert.doesNotMatch(line, /Copilot/);
+  }
+
+  const topUp = onlyPool(mapCopilotUser(userWith({ entitlement: 0, remaining: 25, percent_remaining: 0 }), NOW));
+  assert.equal(topUp.state, 'available', 'requests left without an entitlement still count');
+  assert.equal(topUp.meters[0].remaining, 25);
+  assert.equal('usedPercent' in topUp.meters[0], false, 'a share of zero is not a percentage');
 });
 
 test('unexpected errors fail the probe and redact secrets', async () => {
