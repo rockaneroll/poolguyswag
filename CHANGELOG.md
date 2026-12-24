@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- When OpenRouter or DeepSeek answers with something that is not JSON, such as
+  a proxy's HTML page, pgs says that the request returned invalid JSON. It used
+  to show the parser's message, which could quote part of the answer.
 - The README, the security policy and the website now name both requests pgs
   makes itself (DeepSeek and OpenRouter) and every CLI it starts, including
   `gh` for Copilot. They used to say DeepSeek was the only one.

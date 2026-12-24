@@ -3,7 +3,7 @@ export const OPENROUTER_KEY_ENV = 'OPENROUTER_API_KEY';
 
 import { SKIPPED, toFiniteNumber } from '../model.mjs';
 import { sanitizeError } from '../redact.mjs';
-import { POOL_DEFS, failedPool, makePool, skippedPool } from './common.mjs';
+import { POOL_DEFS, failedPool, makePool, readJson, skippedPool } from './common.mjs';
 import { withTimeout } from './proc.mjs';
 
 const round2 = (value) => Math.round(value * 100) / 100;
@@ -104,7 +104,7 @@ export async function probeOpenRouter({ deps = {}, timeoutMs = 15_000 } = {}) {
       if (!response.ok) {
         throw new Error(`OpenRouter key request failed: HTTP ${response.status}`);
       }
-      return response.json();
+      return readJson(response, 'OpenRouter key request');
     };
 
     const json = await withTimeout(request(), timeoutMs, 'OpenRouter key request');
