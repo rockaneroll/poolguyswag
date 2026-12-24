@@ -455,16 +455,16 @@ Burn first: Claude API credits — $80.00 left, expires in 13d</code></pre>
       <div class="wrap">
         <p class="eyebrow">06 · TRUST</p>
         <h2 class="title" id="trust-title">How your credentials are protected</h2>
-        <p class="lede">pgs sees your quota, not your secrets.</p>
+        <p class="lede">pgs reads your quota. Its own requests send a key only to the provider that issued it.</p>
 
         <ul class="cards">
           <li class="card panel">
             <h3>Your CLIs, your logins</h3>
-            <p>pgs uses the credentials your CLIs and environment already have. Quota comes from the <code>claude</code> and <code>codex</code> CLIs you already use, talking to their own services as usual.</p>
+            <p>pgs uses the credentials your CLIs and environment already have. Claude, Codex and Copilot quota comes from <code>claude</code>, <code>codex</code> and <code>gh</code>, which inherit your environment and talk to their own services as usual.</p>
           </li>
           <li class="card panel">
-            <h3>One request of its own</h3>
-            <p>The only network call pgs itself makes is the DeepSeek balance check, only when <code>DEEPSEEK_API_KEY</code> is set, with the key only in the <code>Authorization</code> header.</p>
+            <h3>Two requests of its own</h3>
+            <p>pgs asks <code>api.deepseek.com</code> for your balance if <code>DEEPSEEK_API_KEY</code> is set, and <code>openrouter.ai</code> for your key limit if <code>OPENROUTER_API_KEY</code> is set. Nothing else.</p>
           </li>
           <li class="card panel">
             <h3>Keys never logged</h3>

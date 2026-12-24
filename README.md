@@ -116,8 +116,9 @@ with an end date. Three things go wrong:
 poolguyswag puts every pool in one table and tells you where the next task
 should run, and why:
 
-- **Zero-token live probes.** Usage is read through a local slash command, a
-  local JSON-RPC call and one balance request. None of them is a model call.
+- **Zero-token live probes.** Usage is read by asking the CLIs you already
+  use, plus one balance or key request each for DeepSeek and OpenRouter. None
+  of them is a model call.
 - **Expiring credits first.** Credits with a hard expiry and a usable balance
   are spent before pools that renew.
 - **Switch pool, not model.** When quota is tight the task moves to another
@@ -127,9 +128,10 @@ should run, and why:
   To our knowledge this is among the first open-source implementations of that
   shape. v0.1 only prints it: it is not an ACP agent server.
 
-What v0.1 covers, precisely: built-in live probes for three providers, plus
-any other subscription, CLI or credit pool that you declare by hand in a config
-file. Native probes for more providers are on the [roadmap](ROADMAP.md).
+What is covered, precisely: built-in live probes for five providers, detection
+only for Gemini CLI and Cursor, plus any other subscription, CLI or credit pool
+that you declare by hand in a config file. Native probes for more providers are
+on the [roadmap](ROADMAP.md).
 
 ### How it works
 
@@ -138,7 +140,8 @@ flowchart LR
   subgraph S1["Probes & Config"]
     A1["claude -p /usage"]
     A2["codex app-server<br/>account/rateLimits/read"]
-    A3["DeepSeek balance API"]
+    A3["DeepSeek balance API<br/>OpenRouter key API"]
+    A5["gh api<br/>Copilot quota"]
     A4["poolguyswag.config.json<br/>manual pools"]
   end
   subgraph S2["Normalized Pools + ACP Snapshot"]
@@ -156,6 +159,7 @@ flowchart LR
   A2 --> N
   A3 --> N
   A4 --> N
+  A5 --> N
   N --> Q
   N --> R
   R --> P
@@ -167,13 +171,16 @@ fails shows up as `UNKNOWN` with a short reason; it never breaks the others.
 
 ## Provider Support Matrix
 
-**Built-in live probes (v0.1).** Zero model tokens, read-only.
+**Built-in live probes.** Zero model tokens, read-only.
 
 | Provider | Harness | What is read | How it is read |
 | --- | --- | --- | --- |
 | Anthropic | Claude Code CLI | Plan 5-hour and weekly windows, plus one pool per model with its own weekly cap | `claude -p "/usage" --output-format json --no-session-persistence`, a local slash command. Its prose (for example "Current session: 5% used · resets 3pm") is parsed. |
 | OpenAI | Codex CLI | Primary and secondary windows, the credit balance, emergency reset credits | `codex app-server` over stdio JSON-RPC: `initialize`, then one `account/rateLimits/read`. No other method is ever sent, so a reset credit cannot be redeemed. |
 | DeepSeek | DeepSeek Harness (dsh) | Account balance, per currency | One `GET https://api.deepseek.com/user/balance` with `DEEPSEEK_API_KEY`. Without the key the pool is "not configured" and no request is made. |
+| OpenRouter | `aider` (example command) | Key limit, usage and what is left, in USD | One `GET https://openrouter.ai/api/v1/key` with `OPENROUTER_API_KEY`. Without the key no request is made. |
+| GitHub Copilot | Copilot CLI | Premium requests used and left | `gh api /copilot_internal/user`, with the GitHub CLI's own sign-in. This is an internal GitHub endpoint and may change. |
+| Google, Cursor | Gemini CLI, Cursor CLI | Nothing: detection only, no quota | Looks for `gemini`, `cursor` or `agent` on `PATH`, and for `GEMINI_API_KEY` or `CURSOR_API_KEY` being set. Nothing is started and no request is made. |
 
 - A CLI that is not on your `PATH` is shown as "not installed" and skipped.
 - The `/usage` text is not a stable format. If it changes, the probe reports
@@ -630,16 +637,22 @@ Be aware of what this is and is not:
 
 ## Privacy & Security
 
-- **Local only.** No telemetry, no accounts, nothing uploaded. The only network
-  request poolguyswag makes itself is the DeepSeek balance call, and only when
-  you set the key. The `claude` and `codex` CLIs it starts are your own
-  installs and talk to their services as they normally do.
+- **Runs on your machine.** No telemetry and no account. poolguyswag makes at
+  most two kinds of request itself, each only when you set its key:
+  `api.deepseek.com` for the balance (`DEEPSEEK_API_KEY`) and `openrouter.ai`
+  for the key's limit and usage (`OPENROUTER_API_KEY`).
+- **Your CLIs do the rest.** For the other numbers it starts your own `claude`,
+  `codex` and `gh` (for Copilot). They use their own sign-in and talk to their
+  own services. Gemini CLI and Cursor are only looked up on `PATH`: reading
+  your quota never starts them.
 - **Keys are not logged; output is minimal.** Environment values are never
   logged; task text and command arguments are not shown unless you pass
   `--show-task` (including `budget --json`). Masking of common secret formats
   (keys, tokens, credentials, emails) is best effort, not a guarantee, so do
-  not put secrets in task text. The DeepSeek key is sent only in the
-  `Authorization` header of the balance request, and redirects are refused.
+  not put secrets in task text. The DeepSeek and OpenRouter keys are sent only
+  to their own provider, in the `Authorization` header, and redirects are
+  refused. The commands it starts inherit your environment, as from a shell,
+  except that `ANTHROPIC_API_KEY` is removed for the Claude plan.
 - **Read-only probes.** Reset credits are never redeemed.
 - **Statusline cache.** `pgs statusline` keeps its last printed line (labels,
   percentages, amounts, times; plain and colored) per workspace and config,

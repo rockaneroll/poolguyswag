@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The README, the security policy and the website now name both requests pgs
+  makes itself (DeepSeek and OpenRouter) and every CLI it starts, including
+  `gh` for Copilot. They used to say DeepSeek was the only one.
 - A GitHub Copilot plan with no premium requests is shown as unavailable, not
   as 100% used, and no longer takes the usage slot in `pgs statusline`.
 - When Claude Code's `/usage` returns only a session cost summary, the Claude
