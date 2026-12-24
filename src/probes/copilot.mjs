@@ -44,8 +44,20 @@ export function mapCopilotUser(json, now = new Date()) {
       return [failedPool(POOL_DEFS.copilot, 'unrecognized Copilot response', now)];
     }
 
+    // A plan that includes no premium requests has nothing to use up.
+    if (limit === 0 && !(remaining > 0)) {
+      return [
+        makePool(POOL_DEFS.copilot, {
+          now,
+          meters: [],
+          state: 'unavailable',
+          note: [planNote, 'no premium requests included'].filter(Boolean).join('; '),
+        }),
+      ];
+    }
+
     let usedPercent;
-    if (pctRem !== undefined) {
+    if (pctRem !== undefined && limit !== 0) {
       usedPercent = 100 - pctRem;
     } else if (limit !== undefined && limit > 0 && remaining !== undefined) {
       usedPercent = ((limit - remaining) / limit) * 100;

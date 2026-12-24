@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deriveStatus } from '../src/model.mjs';
-import { CLAUDE_USAGE_ARGS, UNRECOGNIZED_USAGE, parseClaudeUsage, probeClaude } from '../src/probes/claude.mjs';
+import { CLAUDE_USAGE_ARGS, NO_PLAN_LIMITS, UNRECOGNIZED_USAGE, parseClaudeUsage, probeClaude } from '../src/probes/claude.mjs';
 import { renderBudget } from '../src/render.mjs';
 import { fakeKey, fixture, sealedDeps, spawnPrinting } from './helpers.mjs';
 
@@ -120,6 +120,28 @@ test('unrecognized text fails the probe instead of inventing numbers', () => {
     assert.equal(UNRECOGNIZED_USAGE, 'unrecognized /usage output');
     assert.deepEqual(pools[0].meters, []);
     assert.equal(deriveStatus(pools[0]), 'UNKNOWN');
+  }
+});
+
+test('a cost summary without plan windows says so and names a next step', async () => {
+  const { stdout, now } = usage.costSummaryOnly;
+  const pools = await probe(spawnPrinting({ stdout: JSON.stringify(stdout) }));
+  assert.equal(pools.length, 1);
+  const [plan] = pools;
+  assert.deepEqual(plan.probe, { ok: false, error: NO_PLAN_LIMITS });
+  assert.notEqual(NO_PLAN_LIMITS, UNRECOGNIZED_USAGE);
+  assert.match(NO_PLAN_LIMITS, /no plan limits/);
+  assert.match(NO_PLAN_LIMITS, /claude auth status/);
+  assert.deepEqual(plan.meters, [], 'a $0 session cost is never read as quota');
+  assert.equal(deriveStatus(plan, { now }), 'UNKNOWN');
+  assert.match(renderBudget(pools, { now }).replace(/\s+/g, ' '), /no plan limits.*claude auth status/);
+
+  const both = `${stdout.result}\n${usage.typical.stdout.result}`;
+  assert.deepEqual(parseClaudeUsage(both, usage.typical.now), parse('typical'), 'windows win over the summary');
+
+  for (const drifted of ['Current session: 5 percent consumed', 'Current week (all models): loading']) {
+    const [pool] = parseClaudeUsage(`${stdout.result}\n${drifted}`, now);
+    assert.deepEqual(pool.probe, { ok: false, error: UNRECOGNIZED_USAGE }, 'a window line we cannot read is a format change');
   }
 });
 

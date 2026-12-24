@@ -177,7 +177,8 @@ fails shows up as `UNKNOWN` with a short reason; it never breaks the others.
 
 - A CLI that is not on your `PATH` is shown as "not installed" and skipped.
 - The `/usage` text is not a stable format. If it changes, the probe reports
-  "unrecognized /usage output" instead of guessing.
+  "unrecognized /usage output" instead of guessing. If Claude Code returns only
+  its session cost, the probe says that no plan limits were returned.
 - The DeepSeek balance comes from the balance API, not from `dsh`: poolguyswag
   v0.1 does not start or detect DeepSeek Harness. The shipped `deepseek`
   command template is an `aider` example; set `commands.deepseek` to your own

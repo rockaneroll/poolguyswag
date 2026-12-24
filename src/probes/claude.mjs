@@ -16,7 +16,8 @@
  *   Current week (all models): 70% used · day 6 of 7 · resets Dec 14, 7am (America/New_York)
  *
  * That text is not a stable schema. Whatever does not match is reported as
- * "unrecognized /usage output" instead of being guessed at.
+ * "unrecognized /usage output" instead of being guessed at. Output with only a
+ * session cost summary ("Estimated cost: …") gets its own message.
  *
  * Mapping (per the ACP Claude Code mapping):
  *   session            -> pool "claude-plan", meter "five_hour" (PT5H)
@@ -32,6 +33,7 @@ import { resolveReset } from './reset-time.mjs';
 export const CLAUDE_BIN = 'claude';
 export const CLAUDE_USAGE_ARGS = Object.freeze(['-p', '/usage', '--output-format', 'json', '--no-session-persistence']);
 export const UNRECOGNIZED_USAGE = 'unrecognized /usage output';
+export const NO_PLAN_LIMITS = '/usage returned no plan limits, only session cost; check your sign-in with "claude auth status"';
 
 const SESSION_WINDOW = 'PT5H';
 const WEEK_WINDOW = 'P7D';
@@ -41,6 +43,9 @@ const WEEK_WINDOW = 'P7D';
 // starts with "resets", so it cannot swallow the reset time.
 const USAGE_LINE_RE =
   /^[ \t]*(Current session|Current week(?: \(([^)]+)\))?):\s*(\d+(?:\.\d+)?)% used(?:[ \t]*[·•][ \t]*(?!resets)[^\s·•][^·•\n]*?)?(?:\s*[·•]\s*resets\s+(.+?)\s*(?:\(([^)]+)\))?)?\s*$/gim;
+
+const COST_SUMMARY_RE = /^[ \t]*Estimated cost:/im;
+const WINDOW_LINE_RE = /^[ \t]*Current (?:session|week)\b/im;
 
 function windowMeter(id, window, entry) {
   const meter = { id, label: windowLabel(window), window, usedPercent: entry.usedPercent };
@@ -106,7 +111,10 @@ export function parseClaudeUsage(text, now = new Date(), { defaultTimeZone } = {
     else usage.models.push({ model: scope.trim(), ...entry });
   }
   if (!usage.session && !usage.week && usage.models.length === 0) {
-    return [failedPool(POOL_DEFS.claudePlan, UNRECOGNIZED_USAGE, now)];
+    const prose = String(text ?? '');
+    const costOnly = COST_SUMMARY_RE.test(prose) && !WINDOW_LINE_RE.test(prose);
+    const reason = costOnly ? NO_PLAN_LIMITS : UNRECOGNIZED_USAGE;
+    return [failedPool(POOL_DEFS.claudePlan, reason, now)];
   }
   return buildClaudePools(usage, now);
 }

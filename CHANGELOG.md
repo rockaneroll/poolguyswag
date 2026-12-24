@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New demo GIF in the README: `pgs budget --demo`, then `pgs plan` burning the
   expiring Claude API credits first.
 
+### Fixed
+
+- A GitHub Copilot plan with no premium requests is shown as unavailable, not
+  as 100% used, and no longer takes the usage slot in `pgs statusline`.
+- When Claude Code's `/usage` returns only a session cost summary, the Claude
+  probe says that no plan limits were returned and points to
+  `claude auth status`, instead of "unrecognized /usage output".
+
 ## [0.1.1] - 2026-12-14
 
 ### Added
