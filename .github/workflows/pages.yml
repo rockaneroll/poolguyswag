@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 26.15.1
       - name: Check that the CSP carries the importmap hash
         run: node site/tools/csp-hash.mjs
       - name: Test
