@@ -78,7 +78,8 @@ Example: ${NAME} watch --demo
 
 Print one line for Claude Code's status bar: route, tightest pool used / left,
 reset. It serves a 30s cache in your cache dir and refreshes it in the
-background, so it never waits on a probe.
+background, so it never waits on a probe. The plan limits Claude Code passes in
+are kept there too, for when /usage returns none.
 
 Options
   --demo               built-in sample data: probes nothing, uses no cache

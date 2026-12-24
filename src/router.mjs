@@ -259,6 +259,7 @@ export function plan(input = {}) {
     if (chosen.verdict !== 'skip' && chosen.status === 'TIGHT') {
       warnings.push(`${pool.label} is TIGHT: ${describePool(pool, ctx.now)}`);
     }
+    if (pool.source === 'reported' && pool.note) warnings.push(`${pool.label}: ${pool.note}`);
     // A narrower cap inside the chosen subscription (e.g. one model's weekly limit) is worth a heads-up.
     for (const { pool: other, status } of assessed) {
       const inside = other !== pool && !other.canRun?.length && other.provider === pool.provider && pool.kind === 'subscription';

@@ -179,6 +179,12 @@ fails shows up as `UNKNOWN` with a short reason; it never breaks the others.
 - The `/usage` text is not a stable format. If it changes, the probe reports
   "unrecognized /usage output" instead of guessing. If Claude Code returns only
   its session cost, the probe says that no plan limits were returned.
+- When `/usage` gives no plan limits and you use `pgs statusline` in Claude
+  Code, poolguyswag falls back to the 5-hour and weekly numbers Claude Code
+  passes to its status line. They are marked `source: "reported"` and shown
+  with their age. A window is dropped once it resets, and numbers older than
+  5 hours are ignored. Claude Code sends them only for Pro, Max and Ultra
+  plans, after the first reply in a session.
 - The DeepSeek balance comes from the balance API, not from `dsh`: poolguyswag
   v0.1 does not start or detect DeepSeek Harness. The shipped `deepseek`
   command template is an `aider` example; set `commands.deepseek` to your own
@@ -373,9 +379,9 @@ pgs statusline                 # what Claude Code runs
 One line for Claude Code's status bar: the route, the tightest pool (used /
 left) and its reset. It serves a 30-second cache and refreshes it in the
 background, so the status bar never waits on a probe. The cache holds the last
-line (plain and colored) per workspace and config; files are `0600` in a `0700`
-folder on macOS and Linux. pgs does not edit
-your settings — add it to `~/.claude/settings.json` yourself:
+line (plain and colored) per workspace and config, and the plan limits Claude
+Code passes in; files are `0600` in a `0700` folder on macOS and Linux. pgs
+does not edit your settings — add it to `~/.claude/settings.json` yourself:
 
 ```json
 {
@@ -635,9 +641,11 @@ Be aware of what this is and is not:
   not put secrets in task text. The DeepSeek key is sent only in the
   `Authorization` header of the balance request, and redirects are refused.
 - **Read-only probes.** Reset credits are never redeemed.
-- **Statusline cache.** `pgs statusline` keeps only its last printed line
-  (labels, percentages, amounts, times; plain and colored) per workspace and
-  config in `$XDG_CACHE_HOME/poolguyswag` (default `~/.cache/poolguyswag`).
+- **Statusline cache.** `pgs statusline` keeps its last printed line (labels,
+  percentages, amounts, times; plain and colored) per workspace and config,
+  and the Claude plan limits it was given (percentages and times), in
+  `$XDG_CACHE_HOME/poolguyswag` (default `~/.cache/poolguyswag`). Nothing else
+  from the status line input is stored.
   Files are `0600` in a `0700` folder on macOS and Linux; delete the folder
   to reset.
 - **Safe exec.** A dry run by default; with `--yes` the command is spawned

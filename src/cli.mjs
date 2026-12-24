@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { toAcp, toAcpJsonRpc } from './acp.mjs';
 import { EXIT, UsageError, parseArgs } from './args.mjs';
 import { ConfigError, displayPath, loadConfig, resolveConfig } from './config.mjs';
+import { limitsFile, readClaudeLimits, saveClaudeLimits } from './claude-limits.mjs';
 import { disclose, disclosePools, shownValue } from './disclose.mjs';
 import { execute } from './exec.mjs';
 import { helpFor } from './help.mjs';
@@ -81,13 +82,16 @@ Exit codes: 0 ok · 1 error · 2 usage error · 3 no eligible pool (plan, exec)
 Try it:     ${NAME} budget --demo
 `;
 
+/** What the probes get: the injected I/O plus the plan limits statusline stored. */
+const probeDeps = (ctx) => ({ ...ctx.deps, claudeLimits: (now) => readClaudeLimits(limitsFile(ctx), now) });
+
 async function loadPools(flags, ctx, extraDeps = {}) {
   const demo = flags.demo === true;
   const { config, path = null, origin = 'defaults' } = demo && !flags.config
     ? { config: resolveConfig(undefined) }
     : loadConfig({ explicitPath: flags.config, cwd: ctx.cwd, env: ctx.env, home: ctx.home });
   const now = ctx.now();
-  const pools = await collectPools({ config, demo, deps: { ...ctx.deps, env: ctx.env, now, ...extraDeps } });
+  const pools = await collectPools({ config, demo, deps: { ...probeDeps(ctx), env: ctx.env, now, ...extraDeps } });
   return { config, pools, now, demo, path, origin };
 }
 
@@ -193,6 +197,7 @@ const BIN_PATH = fileURLToPath(new URL('../bin/poolguyswag.mjs', import.meta.url
 async function statusline(flags, _positionals, ctx) {
   if (flags.demo && flags.refresh) throw new UsageError('choose one of --demo or --refresh', 'statusline');
   const stdinJson = flags.refresh ? null : await readStdinJson(ctx.stdin);
+  if (!flags.demo) saveClaudeLimits(limitsFile(ctx), stdinJson, ctx.now().getTime());
   const candidate = [stdinJson?.workspace?.current_dir, stdinJson?.cwd].find((dir) => typeof dir === 'string' && isAbsolute(dir)) ?? ctx.cwd;
   // The detached refresh sees the real path as its process.cwd(), so the cache key uses it too.
   const real = (dir) => {
@@ -241,7 +246,7 @@ async function statusline(flags, _positionals, ctx) {
 /** `mcp`: serve the read-only pgs_* tools as an MCP server on stdio. */
 async function mcp(flags, _positionals, ctx) {
   const { config } = await loadConfig({ configPath: flags.config, cwd: ctx.cwd, env: ctx.env, home: ctx.home });
-  await runMcpServer({ stdin: ctx.stdin, stdout: ctx.stdout, config, deps: ctx.deps, env: ctx.env, home: ctx.home, now: ctx.now, defaultDemo: flags.demo === true });
+  await runMcpServer({ stdin: ctx.stdin, stdout: ctx.stdout, config, deps: probeDeps(ctx), env: ctx.env, home: ctx.home, now: ctx.now, defaultDemo: flags.demo === true });
   return EXIT.OK;
 }
 
