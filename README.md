@@ -12,7 +12,7 @@
 **The bridge between agent platforms: pgs shows every AI coding subscription and
 credit pool in one ACP-shaped view and routes each task to the right pool.**
 
-[![test](https://github.com/aiyufan3/poolguyswag/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/aiyufan3/poolguyswag/actions/workflows/test.yml)
+[![test](https://github.com/rockaneroll/poolguyswag/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/rockaneroll/poolguyswag/actions/workflows/test.yml)
 ![Node.js >= 20.3](https://img.shields.io/badge/Node.js-%3E%3D_20.3-339933)
 ![Zero Dependencies](https://img.shields.io/badge/Zero-Dependencies-2ea44f)
 [![Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue)](LICENSE)
@@ -52,12 +52,12 @@ Codex --------+   +--------------------+   +--> expiring API credits
 
 ```bash
 # Every pool in one view, on demo data, nothing to install
-npx github:aiyufan3/poolguyswag budget --demo
+npx github:rockaneroll/poolguyswag budget --demo
 # Ask which pool should take a complex task
-npx github:aiyufan3/poolguyswag plan --demo "refactor auth across 40 files" \
+npx github:rockaneroll/poolguyswag plan --demo "refactor auth across 40 files" \
   --type code --complexity complex
 # The skill calls pgs, so put pgs on PATH from a checkout first
-git clone https://github.com/aiyufan3/poolguyswag && cd poolguyswag && npm link
+git clone https://github.com/rockaneroll/poolguyswag && cd poolguyswag && npm link
 # Claude Code now asks pgs plan --json before heavy work
 pgs skill --install claude
 ```
@@ -94,7 +94,7 @@ Status badges: `CALM`, `WARM` (>= 50% used), `TIGHT` (>= 85%, or a window of
 within 14 days), `UNKNOWN` (no data). A value the provider did not report is
 shown as `—`, never as 0.
 
-> **Install.** Run it today with `npx github:aiyufan3/poolguyswag <command>`,
+> **Install.** Run it today with `npx github:rockaneroll/poolguyswag <command>`,
 > or from a checkout: `npm link` puts `poolguyswag` and `pgs` on PATH, and
 > `node bin/poolguyswag.mjs` always works. Once the package is on npm, the
 > one-liner becomes `npx poolguyswag budget --demo`.

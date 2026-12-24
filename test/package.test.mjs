@@ -39,6 +39,14 @@ test('docs: honest about the ACP Draft, with a disclaimer and no funding links',
   assert.match(read('ROADMAP.md'), /receipts/);
 });
 
+test('repository links and install commands all name the current owner', () => {
+  for (const name of ['README.md', 'site/index.html', '.github/ISSUE_TEMPLATE/config.yml']) {
+    const owners = [...read(name).matchAll(/(?:github\.com\/|github:|\/\/)([\w-]+)(?:\.github\.io)?\/poolguyswag\b/g)].map((match) => match[1]);
+    assert.ok(owners.length > 0, `${name} links to the repository`);
+    assert.deepEqual([...new Set(owners)], ['rockaneroll'], name);
+  }
+});
+
 test('README samples are the real --demo output', async () => {
   const readme = read('README.md');
   const sameAsReadme = (text) => {
