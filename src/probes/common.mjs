@@ -142,6 +142,20 @@ export function skippedPool(def, reason, now, note) {
 }
 
 /**
+ * The JSON body of a response. The parser's own message quotes the body, so a
+ * body that is not JSON is reported by request name only. Other failures, such
+ * as a timeout while reading, keep their own error.
+ */
+export async function readJson(response, label) {
+  try {
+    return await response.json();
+  } catch (error) {
+    if (error?.name === 'SyntaxError') throw new Error(`${label} returned invalid JSON`);
+    throw error;
+  }
+}
+
+/**
  * Command template for a pool: its own `command`, else `commands[pool.id]`,
  * else the provider default (Claude subscription -> "claude-plan", Claude
  * credits -> "claude-api", Codex -> "codex", DeepSeek -> "deepseek").

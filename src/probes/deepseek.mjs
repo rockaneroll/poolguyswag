@@ -11,7 +11,7 @@
  */
 import { SKIPPED, toFiniteNumber } from '../model.mjs';
 import { sanitizeError } from '../redact.mjs';
-import { POOL_DEFS, failedPool, makePool, skippedPool } from './common.mjs';
+import { POOL_DEFS, failedPool, makePool, readJson, skippedPool } from './common.mjs';
 import { withTimeout } from './proc.mjs';
 
 export const DEEPSEEK_BALANCE_URL = 'https://api.deepseek.com/user/balance';
@@ -64,7 +64,7 @@ async function fetchBalance(fetchImpl, key, timeoutMs, signal) {
     signal: signal ? AbortSignal.any([AbortSignal.timeout(timeoutMs), signal]) : AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error(`DeepSeek balance request failed: HTTP ${response.status}`);
-  return response.json();
+  return readJson(response, 'DeepSeek balance request');
 }
 
 /**
