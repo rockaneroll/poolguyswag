@@ -221,6 +221,9 @@ export function renderWatchFrame({ pools = [], decision, now = Date.now(), width
     const facts = [amount && `${amount} left`, describeExpiry(pool, now)].filter(Boolean).join(', ');
     lines.push(paint(`! ${item === soonest ? 'burn first: ' : ''}${shown.label ?? ''}: ${facts}`, 'yellow'));
   }
+  pools.forEach((pool, i) => {
+    if (pool.source === 'reported' && view[i]?.note) lines.push(...wrap(`${view[i].label}: ${view[i].note}`, Math.max(w, 20), '! ', '  ').map((line) => paint(line, 'dim')));
+  });
   if (error) lines.push(paint(`! refresh failed: ${safe(error)} (showing last data)`, 'red'));
 
   return lines.map((line) => clip(line, w));

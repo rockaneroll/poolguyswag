@@ -12,7 +12,7 @@
 
 export const PROVIDERS = Object.freeze(['claude', 'codex', 'deepseek', 'openrouter', 'copilot', 'gemini', 'cursor', 'manual']);
 export const KINDS = Object.freeze(['subscription', 'credits', 'payg', 'reserve']);
-export const SOURCES = Object.freeze(['live', 'config', 'demo']);
+export const SOURCES = Object.freeze(['live', 'reported', 'config', 'demo']);
 export const TASK_TYPES = Object.freeze(['code', 'review', 'research', 'bulk', 'image']);
 export const COMPLEXITIES = Object.freeze(['complex', 'normal']);
 export const STATUSES = Object.freeze(['EXHAUSTED', 'EXPIRING', 'TIGHT', 'WARM', 'CALM', 'UNKNOWN']);
@@ -84,7 +84,7 @@ export const SHORT_WINDOW_MS = 5 * HOUR_MS;
  * @property {string} label
  * @property {'claude'|'codex'|'deepseek'|'manual'} provider
  * @property {'subscription'|'credits'|'payg'|'reserve'} kind
- * @property {'live'|'config'|'demo'} source
+ * @property {'live'|'reported'|'config'|'demo'} source  "reported" = passed to us earlier, not read now (see `note`).
  * @property {string} checkedAt      ISO instant the data was read.
  * @property {ProbeResult} probe
  * @property {Meter[]} meters

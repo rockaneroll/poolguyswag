@@ -6,7 +6,8 @@
  * detached background child that refreshes it (stale-while-revalidate).
  *
  * Privacy: the line (and so the cache) holds only labels, percentages, amounts
- * and times. Nothing else from a pool is ever rendered or stored.
+ * and times. Nothing else from a pool is ever rendered or stored. The plan
+ * limits Claude Code passes to the hook are kept by claude-limits.mjs.
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { chmodSync, closeSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs';
@@ -28,12 +29,12 @@ const SGR_AT = /\x1b\[[0-9;]*m/y;
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 const paint = (on, code, text) => (on ? `\x1b[${code}m${text}${RESET}` : text);
 
-/** Cache path for one configuration (`key`), under XDG_CACHE_HOME or ~/.cache. */
-export function cacheFile({ env = {}, home = homedir(), key = '' } = {}) {
+/** Cache path for one `key`, under XDG_CACHE_HOME or ~/.cache. */
+export function cacheFile({ env = {}, home = homedir(), key = '', name = 'statusline' } = {}) {
   const xdg = env.XDG_CACHE_HOME;
   const base = typeof xdg === 'string' && isAbsolute(xdg) ? xdg : join(home, '.cache');
   const hash = createHash('sha256').update(String(key)).digest('hex').slice(0, 12);
-  return join(base, 'poolguyswag', `statusline-${hash}.json`);
+  return join(base, 'poolguyswag', `${name}-${hash}.json`);
 }
 
 /** Cut to `width` visible characters; SGR sequences are kept and do not count. */
@@ -146,18 +147,23 @@ export async function readStdinJson(stdin, { timeoutMs = 100, maxBytes = 65_536 
   }
 }
 
-/** The cached line, or null when the file is missing, malformed or not what we wrote. */
-export function readCache(file) {
+/** Parsed content of a file in our private cache folder, or null. Links and foreign folders are refused. */
+export function readPrivateJson(file) {
   if (!cacheReadable(file)) return null;
   try {
-    const data = JSON.parse(readFileSync(file, 'utf8'));
-    const ok = (text, strip) => typeof text === 'string' && text.length <= 1000
-      && !CONTROL.test(strip ? text.replace(SGR, '') : text);
-    if (data?.v !== 1 || !Number.isFinite(data.at) || !ok(data.line, false) || !ok(data.colored, true)) return null;
-    return { at: data.at, line: data.line, colored: data.colored };
+    return JSON.parse(readFileSync(file, 'utf8'));
   } catch {
     return null;
   }
+}
+
+/** The cached line, or null when the file is missing, malformed or not what we wrote. */
+export function readCache(file) {
+  const data = readPrivateJson(file);
+  const ok = (text, strip) => typeof text === 'string' && text.length <= 1000
+    && !CONTROL.test(strip ? text.replace(SGR, '') : text);
+  if (data?.v !== 1 || !Number.isFinite(data.at) || !ok(data.line, false) || !ok(data.colored, true)) return null;
+  return { at: data.at, line: data.line, colored: data.colored };
 }
 function cacheReadable(file) {
   let stat;
@@ -199,18 +205,21 @@ function readLock(lock) {
   }
 }
 
-/** Atomic write (exclusive temp file + rename). Only the rendered line and its timestamp are stored. */
-export function writeCache(file, { at, line, colored }) {
+/** Atomic private write (exclusive temp file + rename). */
+export function writePrivateJson(file, data) {
   ensureDir(dirname(file));
   const tmp = `${file}.${randomBytes(6).toString('hex')}.tmp`;
   try {
-    writeFileSync(tmp, JSON.stringify({ v: 1, at, line, colored }), { mode: 0o600, flag: 'wx' });
+    writeFileSync(tmp, JSON.stringify(data), { mode: 0o600, flag: 'wx' });
     renameSync(tmp, file);
   } catch (error) {
     try { rmSync(tmp, { force: true }); } catch { /* nothing to clean up */ }
     throw error;
   }
 }
+
+/** Only the rendered line and its timestamp are stored. */
+export const writeCache = (file, { at, line, colored }) => writePrivateJson(file, { v: 1, at, line, colored });
 
 /**
  * Take the refresh lock. Returns the owner token, or null when another refresh

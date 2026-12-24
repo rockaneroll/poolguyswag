@@ -110,6 +110,7 @@ export function renderBudget(pools = [], { thresholds, now = Date.now(), color =
     const probe = pool.probe ?? {};
     const shown = view[i];
     if (!probe.ok && !probe.skipped) lines.push(...wrap(`${shown.label}: probe failed — ${shown.probe?.error ?? 'unknown error'}`, WIDTH, '! ', '  '));
+    if (pool.source === 'reported' && shown.note) lines.push(...wrap(`${shown.label}: ${shown.note}`, WIDTH, '! ', '  '));
   });
   const unitIndex = burn?.meters?.findIndex((meter) => meter.remaining === balanceOf(burn));
   const unit = burnView?.meters?.[unitIndex]?.unit;

@@ -45,7 +45,8 @@ const BACKSTOP_MS = 2_000;
 /**
  * Fill in real implementations for whatever the caller did not inject.
  * @param {{ spawn?: Function, fetch?: Function, env?: object, now?: (() => Date)|Date|number|string,
- *           which?: (name: string) => string|null|Promise<string|null>, timeoutMs?: number }} [deps]
+ *           which?: (name: string) => string|null|Promise<string|null>, timeoutMs?: number,
+ *           claudeLimits?: (now: Date) => object|null }} [deps]
  */
 export function resolveDeps(deps = {}) {
   const env = deps.env ?? process.env;
@@ -58,6 +59,7 @@ export function resolveDeps(deps = {}) {
     which: deps.which ?? ((name) => which(name, { env })),
     timeoutMs: deps.timeoutMs,
     signal: deps.signal,
+    claudeLimits: deps.claudeLimits,
   };
 }
 

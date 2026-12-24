@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `pgs statusline` keeps the 5-hour and weekly plan limits Claude Code passes
+  to it. When `/usage` returns no plan limits, `budget`, `plan`, `exec`,
+  `watch`, `statusline` and `mcp` use them, marked as reported and with their
+  age.
+
 ### Changed
 
 - `--demo` sample data now shows four pools: Claude Max plan, Codex Plus,

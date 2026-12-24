@@ -17,14 +17,16 @@
  *
  * That text is not a stable schema. Whatever does not match is reported as
  * "unrecognized /usage output" instead of being guessed at. Output with only a
- * session cost summary ("Estimated cost: …") gets its own message.
+ * session cost summary ("Estimated cost: …") gets its own message. In both
+ * cases the limits Claude Code last reported to `pgs statusline` are used when
+ * there are any, marked as `source: "reported"` with their age.
  *
  * Mapping (per the ACP Claude Code mapping):
  *   session            -> pool "claude-plan", meter "five_hour" (PT5H)
  *   week (all models)  -> pool "claude-plan", meter "seven_day" (P7D)
  *   week (<Model>)     -> its own pool "claude-<model>-weekly", meter "seven_day"
  */
-import { SKIPPED, durationToMs, slugify, windowLabel } from '../model.mjs';
+import { SKIPPED, durationToMs, formatDuration, slugify, windowLabel } from '../model.mjs';
 import { sanitizeError, secretsFromEnv } from '../redact.mjs';
 import { CLAUDE_USAGE_URL, POOL_DEFS, failedPool, makePool, skippedPool } from './common.mjs';
 import { runCommand } from './proc.mjs';
@@ -142,10 +144,20 @@ export function extractClaudeResult(stdout) {
   throw new Error('claude did not return JSON with a "result" string');
 }
 
+/** The plan pool from the limits last reported to the status line, or null. */
+function reportedPools(deps) {
+  const now = deps.now();
+  const limits = deps.claudeLimits?.(now);
+  if (!limits) return null;
+  const note = `/usage gave no plan limits; these were reported to the Claude Code status line ${formatDuration(now - limits.at)} ago`;
+  return buildClaudePools(limits, limits.at, { source: 'reported' }).map((pool) => ({ ...pool, note }));
+}
+
 /**
  * Probe the Claude Code subscription. Never throws: every failure becomes a
  * pool with `probe.ok === false` and a short sanitized error.
- * @param {{ deps: { spawn: Function, env: object, now: () => Date, which: Function }, timeoutMs?: number }} context
+ * @param {{ deps: { spawn: Function, env: object, now: () => Date, which: Function,
+ *           claudeLimits?: (now: Date) => object|null }, timeoutMs?: number }} context
  * @returns {Promise<import('../model.mjs').Pool[]>}
  */
 export async function probeClaude({ deps, timeoutMs }) {
@@ -167,7 +179,8 @@ export async function probeClaude({ deps, timeoutMs }) {
       const detail = stderr.trim().split(/\r?\n/).pop();
       throw new Error(`claude exited with code ${code}${detail ? `: ${detail}` : ''}`);
     }
-    return parseClaudeUsage(extractClaudeResult(stdout), deps.now());
+    const pools = parseClaudeUsage(extractClaudeResult(stdout), deps.now());
+    return pools[0].probe.ok ? pools : reportedPools(deps) ?? pools;
   } catch (error) {
     const message = sanitizeError(error, { secrets: secretsFromEnv(deps.env) });
     return [failedPool(POOL_DEFS.claudePlan, message, now)];
