@@ -19,7 +19,8 @@ repository's **Security** tab on GitHub.
 
 Reports in these areas are especially welcome:
 
-- Probe handling of the DeepSeek API key
+- Probe handling of the DeepSeek and OpenRouter API keys
+- What the probes start and send: `claude`, `codex` and `gh`
 - Process spawning in `exec`
 - Masking of secrets in output
 - Config parsing
@@ -28,8 +29,15 @@ Reports in these areas are especially welcome:
 ## Design summary
 
 - pgs runs locally and has no telemetry.
-- The only network call pgs makes itself is the DeepSeek balance request, and
-  only when the key is set. Redirects are refused.
+- pgs makes at most two kinds of request itself, each only when its key is set:
+  `api.deepseek.com` (balance, `DEEPSEEK_API_KEY`) and `openrouter.ai` (key
+  limit and usage, `OPENROUTER_API_KEY`). The key is sent only in the
+  `Authorization` header, and redirects are refused.
+- For the other quotas pgs starts your own `claude`, `codex` and `gh` (for
+  Copilot). They use their own sign-in and contact their own services. Gemini
+  CLI and Cursor are only looked up on `PATH`: reading quota never starts them.
+- Commands that pgs starts inherit your environment. `ANTHROPIC_API_KEY` is
+  removed when the Claude plan is probed or used by `exec`.
 - `exec` is a dry run by default. With `--yes`, the command is spawned without
   a shell.
 - Reset credits are never redeemed.
