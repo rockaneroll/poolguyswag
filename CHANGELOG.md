@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   behaviour is still covered by tests on fixtures.
 - New demo GIF in the README: `pgs budget --demo`, then `pgs plan` burning the
   expiring Claude API credits first.
+- New website and logo. Every quota window is a swimming lane now: drag its
+  water and the real router picks again. The page still loads nothing from other
+  servers, and it can be read without JavaScript and with reduced motion.
 
 ### Fixed
 
