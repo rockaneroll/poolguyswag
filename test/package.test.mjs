@@ -1,8 +1,11 @@
 // Package metadata and docs: what the SPEC fixes, and README samples that match real output.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { DEFAULT_CONFIG } from '../src/config.mjs';
+import { BUILTIN_POOL_IDS, PROVIDERS } from '../src/model.mjs';
+import { COMMAND_HELP } from '../src/help.mjs';
 import { ROOT, runCli } from './helpers.mjs';
 
 const read = (name) => readFileSync(join(ROOT, name), 'utf8');
@@ -15,6 +18,45 @@ test('package.json: bins, ESM, Node >= 22, Apache-2.0, zero dependencies, no fun
   assert.match(pkg.scripts.test, /^node --test/);
   for (const key of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies', 'funding']) assert.equal(key in pkg, false, key);
   assert.match(read('bin/poolguyswag.mjs'), /^#!\/usr\/bin\/env node\n/);
+});
+
+test('package.json links to the site, the source and the issues, and tests run before a publish', () => {
+  assert.equal(pkg.homepage, 'https://rockaneroll.github.io/poolguyswag/');
+  assert.deepEqual(pkg.repository, { type: 'git', url: 'git+https://github.com/rockaneroll/poolguyswag.git' });
+  assert.deepEqual(pkg.bugs, { url: 'https://github.com/rockaneroll/poolguyswag/issues' });
+  assert.equal(pkg.author, 'rockaneroll (https://github.com/rockaneroll)');
+  assert.equal(pkg.scripts.prepublishOnly, 'npm test');
+  // Install hooks would run code on the user's machine.
+  for (const hook of ['preinstall', 'install', 'postinstall', 'prepare']) assert.equal(hook in pkg.scripts, false, hook);
+});
+
+test('every README image has an absolute address, so it also shows outside the repository', () => {
+  const images = [...read('README.md').matchAll(/\s(?:src|srcset)="([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(images.length >= 3, 'the scan sees the logo and the demo');
+  images.push(...[...read('README.md').matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)].map((match) => match[1]).filter((url) => !/^https:\/\/(?:github\.com|img\.shields\.io)\//.test(url)));
+  const base = 'https://raw.githubusercontent.com/rockaneroll/poolguyswag/main/';
+  for (const image of images) {
+    assert.ok(image.startsWith(base), image);
+    assert.ok(existsSync(join(ROOT, image.slice(base.length))), image);
+  }
+});
+
+test('the README and the roadmap know every provider and command that exists', () => {
+  const readme = read('README.md');
+  const example = JSON.parse(/<summary>Example <code>poolguyswag\.config\.json<\/code><\/summary>\s+```json\n([\s\S]*?)```/.exec(readme)[1]);
+  assert.deepEqual(Object.keys(example.probes).sort(), Object.keys(DEFAULT_CONFIG.probes).sort());
+  for (const command of Object.keys(COMMAND_HELP)) assert.match(readme, new RegExp(`^### ${command}$`, 'm'));
+  const reserved = /cannot reuse a built-in id\s+\(([^)]*)\)/.exec(readme)[1].match(/[a-z-]+/g);
+  assert.deepEqual(reserved, Object.values(BUILTIN_POOL_IDS));
+  const providers = /`provider` \(([^)]*)\)/.exec(readme)[1].match(/[a-z-]+/g);
+  assert.deepEqual(providers, [...PROVIDERS]);
+  for (const [type, route] of Object.entries(DEFAULT_CONFIG.routes)) {
+    const row = readme.split('\n').find((line) => line.startsWith('| ') && line.split('|')[1].includes(`\`${type}\``));
+    assert.deepEqual(row.split('|')[2].match(/@?[a-z-]+/g).filter((word) => word !== 'only'), [...route], type);
+  }
+  const today = /^## Native live probes$\s+([\s\S]*?manual pool)/m.exec(read('ROADMAP.md'))[1];
+  for (const name of Object.keys(DEFAULT_CONFIG.probes)) assert.match(today, new RegExp(name, 'i'));
+  assert.match(today, /Gemini CLI and Cursor are detected, without their quota/);
 });
 
 test('every exact version in the workflows is the Node version in .nvmrc', () => {

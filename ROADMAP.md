@@ -1,11 +1,12 @@
 # Roadmap
 
-poolguyswag v0.1 answers one question: *which pool should this task burn?*
-Everything below is planned, not promised. Nothing here exists yet.
+poolguyswag answers one question: *which pool should this task burn?*
+Everything below is planned, not promised. For what exists today, see the
+[README](README.md) and the [changelog](https://github.com/rockaneroll/poolguyswag/blob/main/CHANGELOG.md).
 
-## v0.2 — verifiable execution receipts
+## Next — verifiable execution receipts
 
-Today `exec` trusts the agent's own word that a task succeeded. v0.2 adds a
+Today `exec` trusts the agent's own word that a task succeeded. The plan is a
 cross-vendor receipt, so "done" means the same thing on every pool:
 
 - **The runner reruns the tests.** After the agent exits, poolguyswag runs the
@@ -23,33 +24,33 @@ cross-vendor receipt, so "done" means the same thing on every pool:
 
 - **stdio `quota/status` responder.** A tiny JSON-RPC server that answers
   `quota/status` and sends `quota/status_update`, so ACP clients can read the
-  snapshot directly. v0.1 only prints the snapshot shape.
+  snapshot directly. Today pgs only prints the snapshot shape.
 - **Track the RFD.** "Quotas and Limits" is a Draft; field names may change and
   this tool will follow them.
 - **`Quota exceeded` (-32003) data** for runs that fail on a limit.
 
 ## Native live probes
 
-v0.1 probes Claude Code, Codex and the DeepSeek balance. Everything else is a
+Today pgs reads Claude Code, Codex, GitHub Copilot, DeepSeek and OpenRouter.
+Gemini CLI and Cursor are detected, without their quota. Everything else is a
 manual pool: you type the balance and expiry into `poolguyswag.config.json`.
 The goal is a native, zero-token, read-only probe for each of these, wherever
 the tool offers a way to read usage without a model call:
 
 - **xAI / Grok.**
-- **Google Gemini CLI.**
+- **Google Gemini CLI and Cursor.**
 - **Meta Muse.**
 - **More ACP-compatible harnesses**, read through the ACP quota methods once
-  agents serve them. Other tools that report quota, such as GitHub Copilot,
-  belong here too.
+  agents serve them.
 
 Also planned for manual pools: monthly auto-renewing grants and spend caps.
 
 ## Watch mode
 
-- `budget --watch`: refresh on an interval, and say when a window resets or a
-  pool crosses a threshold.
+- `pgs watch` already refreshes on an interval. Next: say when a window resets
+  or a pool crosses a threshold.
 
-## Known gaps in v0.1
+## Known gaps
 
 - The budget footer only knows "Burn first"; it has no tip for tight or
   exhausted pools.
@@ -60,4 +61,5 @@ Also planned for manual pools: monthly auto-renewing grants and spend caps.
 - The default `deepseek` command template is only an example; point it at the
   DeepSeek-capable CLI you actually use, for example DeepSeek Harness (`dsh`).
   poolguyswag does not start or detect `dsh` itself.
-- The package is not on the npm registry yet; it runs from a checkout.
+- The package is not on the npm registry yet; it runs with
+  `npx github:rockaneroll/poolguyswag` or from a checkout.
