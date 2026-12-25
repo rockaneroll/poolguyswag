@@ -53,13 +53,17 @@ export const DEFAULT_CONFIG = deepFreeze({
   /** Per-probe timeout. A probe that takes longer is reported as failed. */
   probeTimeoutMs: DEFAULT_PROBE_TIMEOUT_MS,
 
+  /** Pay-as-you-go pools (kind "payg", such as DeepSeek) are never routed to unless true. */
+  allowPayg: false,
+
   /** Reserve pools (emergency reset credits) are never routed to unless true. */
   allowReserve: false,
 
   /**
    * Preference order per task type. Entries are pool ids; "@expiring" stands
    * for every eligible pool with a hard expiry (use-it-or-lose-it credits),
-   * soonest expiry first.
+   * soonest expiry first. DeepSeek and OpenRouter are pay as you go: they keep
+   * their place here but count only when `allowPayg` is on.
    *   code / research: burn expiring credits, then the Claude plan, Codex, DeepSeek
    *   review:          burn expiring credits, then Codex, the Claude plan, DeepSeek
    *   bulk:            cheapest first — DeepSeek, expiring credits, Codex, Claude plan

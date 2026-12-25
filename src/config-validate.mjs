@@ -18,7 +18,7 @@ export class ConfigError extends Error {
   }
 }
 
-const TOP_LEVEL_KEYS = ['thresholds', 'pools', 'probes', 'probeTimeoutMs', 'allowReserve', 'routes', 'commands'];
+const TOP_LEVEL_KEYS = ['thresholds', 'pools', 'probes', 'probeTimeoutMs', 'allowPayg', 'allowReserve', 'routes', 'commands'];
 const THRESHOLD_KEYS = ['warm', 'tight', 'shortWindowBlockHeavy', 'expiringWithinDays', 'minCreditBalance'];
 const PROBE_KEYS = ['claude', 'codex', 'deepseek', 'openrouter', 'copilot', 'gemini', 'cursor'];
 const POOL_KEYS = ['id', 'label', 'provider', 'kind', 'balance', 'granted', 'unit', 'expiresAt', 'canRun', 'command', 'note', 'url'];
@@ -122,6 +122,7 @@ export function validateConfig(config) {
     for (const key of PROBE_KEYS) boolean(`probes.${key}`, config.probes[key]);
   }
   number('probeTimeoutMs', config.probeTimeoutMs, { min: 100, max: 600_000 });
+  boolean('allowPayg', config.allowPayg);
   boolean('allowReserve', config.allowReserve);
 
   // routes: task type -> ordered list of pool ids (or the "@expiring" placeholder)

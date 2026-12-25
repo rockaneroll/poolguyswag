@@ -18,7 +18,7 @@ export function needsSetup(pools) {
  */
 export const SETUP_LINES = Object.freeze([
   'Nothing is set up yet. To get started:',
-  '  • install the claude or codex CLI, or set DEEPSEEK_API_KEY',
+  '  • install the claude or codex CLI, or set DEEPSEEK_API_KEY (pay as you go: plan and exec need --allow-payg)',
   '  • or declare your own pools in ~/.config/poolguyswag/config.json',
   '  • see it with sample data: poolguyswag budget --demo',
 ]);
@@ -27,4 +27,4 @@ export const SETUP_LINES = Object.freeze([
  * One-line advice used by plan when nothing is set up.
  * @type {string}
  */
-export const SETUP_ADVICE = 'nothing is set up yet: install the claude or codex CLI, set DEEPSEEK_API_KEY, or declare a pool in ~/.config/poolguyswag/config.json (try it with sample data: --demo)';
+export const SETUP_ADVICE = 'nothing is set up yet: install the claude or codex CLI, set DEEPSEEK_API_KEY (pay as you go: plan and exec need --allow-payg), or declare a pool in ~/.config/poolguyswag/config.json (try it with sample data: --demo)';

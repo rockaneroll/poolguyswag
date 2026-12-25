@@ -4,12 +4,14 @@
  *
  * Rules, in order:
  *   1. An explicit pool always wins (warnings, not refusals) — unless it does
- *      not exist, or it is a reserve pool that was not allowed (both errors).
+ *      not exist, or it is a locked pool (rule 3) that was not allowed: errors.
  *   2. Pools that cannot run the task type, are not installed/configured, are
  *      EXHAUSTED, or hold credits below `minCreditBalance` are skipped. Pools
  *      whose quota is unknown (failed probe, no data) go last, with a warning.
- *   3. Reserve pools (emergency reset credits) are never selected unless
- *      `allowReserve` is set; even then they rank after every normal pool.
+ *   3. Two locks. Pay-as-you-go pools are never selected unless `allowPayg`
+ *      is set; then they rank like any other pool. Reserve pools (emergency
+ *      reset credits) are never selected unless `allowReserve` is set; even
+ *      then they rank after every normal pool.
  *   4. A heavy task (complex, or any bulk job) is blocked from a pool whose
  *      short window (<= 5h) is at or above `shortWindowBlockHeavy`.
  *   5. Expiring first: a pool with a hard expiry and a usable balance takes
@@ -29,7 +31,7 @@ import { shownValue } from './disclose.mjs';
 import { commandFor } from './probes/common.mjs';
 import { SETUP_ADVICE, needsSetup } from './setup.mjs';
 
-/** Bad input to plan(): unknown pool, reserve not allowed, bad type… `code` says which. */
+/** Bad input to plan(): unknown pool, locked pool, bad type… `code` says which. */
 export class RouterError extends Error {
   constructor(message, code = 'ROUTER_ERROR') {
     super(message);
@@ -69,7 +71,7 @@ function exhaustedDetail(pool, now) {
   return balanceOf(pool) === undefined ? 'limit reached (reported by the provider)' : 'balance used up';
 }
 
-/** Rules 2–4 for one pool: eligible, reserve, unknown (last resort) or skip, with the reason. */
+/** Rules 2–4 for one pool: eligible, locked, reserve, unknown (last resort) or skip, with the reason. */
 function assess(pool, ctx) {
   const { type, heavy, thresholds: t, now } = ctx;
   const status = deriveStatus(pool, { thresholds: t, now });
@@ -82,8 +84,13 @@ function assess(pool, ctx) {
   }
   if (probe.skipped) return skip(pool.note ? `${probe.skipped} — ${pool.note}` : probe.skipped);
   if (pool.state === 'unavailable') return skip('unavailable (reported by the provider)');
+  const usable = probe.ok === true && status !== 'EXHAUSTED' && status !== 'UNKNOWN';
+  const balance = balanceOf(pool);
+  const tooLow = isSpendable(pool) && balance !== undefined && balance < t.minCreditBalance;
+  if (pool.kind === 'payg' && !ctx.paygAllowed) {
+    return skip('pay as you go — never used unless --allow-payg', { paygOnly: usable && !tooLow });
+  }
   if (pool.reserve && !ctx.reserveAllowed) {
-    const usable = probe.ok === true && status !== 'EXHAUSTED' && status !== 'UNKNOWN';
     return skip('reserve (emergency reset credits) — never used unless --allow-reserve', { reserveOnly: usable });
   }
   if (!probe.ok) return unknown(`probe failed (${probe.error ?? 'unknown error'})`);
@@ -91,8 +98,7 @@ function assess(pool, ctx) {
   if (status === 'EXHAUSTED') {
     return skip(`exhausted: ${exhaustedDetail(pool, now)}`, { quota: true, readyAt: readyAt(pool, ctx) });
   }
-  const balance = balanceOf(pool);
-  if (isSpendable(pool) && balance !== undefined && balance < t.minCreditBalance) {
+  if (tooLow) {
     return skip(`balance ${balanceText(pool)} is below the minimum of ${t.minCreditBalance}`, { quota: true });
   }
   const [hot] = heavy ? limitingMeters(pool, ctx).sort((a, b) => usedOf(b) - usedOf(a)) : [];
@@ -168,6 +174,8 @@ function waitAdvice(assessed, ctx) {
     const unset = needsSetup(assessed.map((entry) => entry.pool));
     parts.push(unset ? SETUP_ADVICE : 'no pool that can run this reports a reset time — check the usage pages, or top up a credit pool');
   }
+  const payg = assessed.find((entry) => entry.paygOnly);
+  if (payg) parts.push(`pay-as-you-go option: --allow-payg (${payg.pool.label}: ${describePool(payg.pool, ctx.now)})`);
   const reserve = assessed.find((entry) => entry.reserveOnly);
   if (reserve) parts.push(`emergency option: --allow-reserve (${reserve.pool.label}: ${describePool(reserve.pool, ctx.now)})`);
   const blocked = assessed.find((entry) => entry.blocked);
@@ -184,7 +192,8 @@ function waitAdvice(assessed, ctx) {
  * @param {'complex'|'normal'} [input.complexity]     Default "normal". Heavy = complex, or type bulk.
  * @param {string} [input.pool]                       Explicit pool id (rule 1).
  * @param {import('./model.mjs').Pool[]} input.pools  As returned by collectPools().
- * @param {object} [input.config]                     thresholds, routes, commands, allowReserve.
+ * @param {object} [input.config]                     thresholds, routes, commands, allowPayg, allowReserve.
+ * @param {boolean} [input.allowPayg]                 Same as config.allowPayg (the --allow-payg flag).
  * @param {boolean} [input.allowReserve]              Same as config.allowReserve (the --allow-reserve flag).
  * @param {Date|number|string} [input.now]
  * @param {string} [input.timeZone]                   IANA zone for the "wait until" clock time.
@@ -213,6 +222,7 @@ export function plan(input = {}) {
     heavy: isHeavyTask(type, complexity),
     thresholds: { ...DEFAULT_THRESHOLDS, ...config.thresholds },
     now: toMs(input.now) ?? Date.now(),
+    paygAllowed: input.allowPayg === true || config.allowPayg === true,
     reserveAllowed: input.allowReserve === true || config.allowReserve === true,
     route: config.routes?.[type] ?? [],
     knownIds: new Set(pools.map((p) => p.id)),
@@ -231,6 +241,9 @@ export function plan(input = {}) {
     if (!chosen) {
       const known = pools.map((pool) => pool.id).join(', ') || 'none';
       throw new RouterError(`unknown pool ${shownValue(explicitId)} (known pools: ${known})`, 'UNKNOWN_POOL');
+    }
+    if (chosen.pool.kind === 'payg' && !ctx.paygAllowed) {
+      throw new RouterError(`${shownValue(explicitId)} is a pay-as-you-go pool: it is never selected unless you also pass --allow-payg`, 'PAYG_NOT_ALLOWED');
     }
     if (chosen.pool.reserve && !ctx.reserveAllowed) {
       throw new RouterError(`${shownValue(explicitId)} is a reserve pool (emergency reset credits): it is never selected unless you also pass --allow-reserve`, 'RESERVE_NOT_ALLOWED');

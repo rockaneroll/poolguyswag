@@ -119,12 +119,13 @@
             <label class="pick"><input type="radio" name="complexity" value="normal" checked><span>normal</span></label>
             <label class="pick"><input type="radio" name="complexity" value="complex"><span>complex</span></label>
           </fieldset>
+          <span class="flag allow"><label class="pick"><input type="checkbox" name="allowPayg"><span>--allow-payg</span></label></span>
         </div>
 
         <div class="stage">
           <canvas id="pg-stage" class="water" aria-hidden="true"></canvas>
           <p id="pg-route" class="display" aria-live="polite">Route -&gt; Claude API credits (EXPIRING)</p>
-          <p class="dry" id="pg-dry"><span class="display" data-fill="CN¥150">CN¥150</span> <span>no window</span></p>
+          <p class="dry" id="pg-dry"><span class="display" data-fill="CN¥150">CN¥150</span> <span>locked</span></p>
           <div class="rack">
             <ul id="pg-badges" role="list" aria-label="Pool status">
               <li class="badge" data-pool="claude-plan" data-status="TIGHT"><span class="badge-label">Claude Max plan: </span><span class="badge-status">TIGHT</span></li>
@@ -212,11 +213,14 @@
             <ol class="pools">
               <li><b>1. Claude Max plan</b> (claude-plan) · TIGHT: next on the code route — 5h window 74% used, resets in 1h12m · 7d window 41% used, resets in 3d6h</li>
               <li><b>2. Codex Plus</b> (codex) · CALM: next on the code route — 5h window 12% used, resets in 3h40m · 7d window 20% used, resets in 5d2h</li>
-              <li><b>3. DeepSeek</b> (deepseek) · CALM: next on the code route — CN¥150.00 left</li>
             </ol>
+            <h3>Skipped</h3>
+            <ul class="pools is-skipped">
+              <li><b>DeepSeek</b> (deepseek): pay as you go — never used unless --allow-payg</li>
+            </ul>
           </div>
         </div>
-        <p class="beside">This is the output of the real pgs router, on sample numbers. Bulk goes cheapest-first, images go to Codex, and <code class="flagged">--show-task</code> is on so you can read the task.</p>
+        <p class="beside">This is the output of the real pgs router, on sample numbers. DeepSeek is pay as you go, so it stays locked until you turn on <code class="flagged">--allow-payg</code>. Images go to Codex, and <code class="flagged">--show-task</code> is on so you can read the task.</p>
         <details class="budget">
         <summary>Show <code>pgs budget</code></summary>
         <div id="pg-budget" class="budget-out" role="region" aria-label="Live pgs budget output">
@@ -326,15 +330,15 @@
           <h4>Fallbacks, in order</h4>
           <ol>
             <li><b>Codex Plus</b> (codex) · CALM: next on the code route — 5h window 12% used, resets in 3h40m · 7d window 20% used, resets in 5d2h</li>
-            <li><b>DeepSeek</b> (deepseek) · CALM: next on the code route — CN¥150.00 left</li>
           </ol>
         </div>
         <div class="skipped">
           <h4>Skipped</h4>
           <p><b>Claude Max plan</b> (claude-plan): blocked: 5h window 74% used (&gt;=70%) — heavy task moved (resets in 1h12m)</p>
+          <p><b>DeepSeek</b> (deepseek): pay as you go — never used unless --allow-payg</p>
         </div>
       </div>
-      <p class="after">The pool switches. The model is never downgraded. <code>pgs exec</code> starts the native CLI itself, and is a dry run unless you add <code class="flagged">--yes</code>. Reserve credits stay untouched unless you allow them.</p>
+      <p class="after">The pool switches. The model is never downgraded. <code>pgs exec</code> starts the native CLI itself, and is a dry run unless you add <code class="flagged">--yes</code>. Pay-as-you-go balances and reserve credits stay untouched unless you allow them.</p>
     </section>
 
     <section id="install" class="depth install" aria-labelledby="install-title">

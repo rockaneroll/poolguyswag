@@ -78,11 +78,11 @@ test('expiring credits are not burned when they are dust, expired or cannot run 
 
 test('default routes per task type', () => {
   const pools = [claudePlan(), codex(), deepseek(), credits('soon', 50, 5 * DAY)];
-  const order = (type) => chain(decide(pools, { type }));
+  const order = (type) => chain(decide(pools, { type, allowPayg: true }));
   assert.deepEqual(order('code'), ['soon', 'claude-plan', 'codex', 'deepseek']);
   assert.deepEqual(order('review'), ['soon', 'codex', 'claude-plan', 'deepseek']);
   assert.deepEqual(order('research'), ['soon', 'claude-plan', 'codex', 'deepseek']);
-  assert.deepEqual(order('bulk'), ['deepseek', 'soon', 'codex', 'claude-plan'], 'bulk goes to the cheapest pool first');
+  assert.deepEqual(order('bulk'), ['deepseek', 'soon', 'codex', 'claude-plan'], 'bulk starts with the metered balance once it is allowed');
 });
 
 test('image tasks only ever go to Codex', () => {

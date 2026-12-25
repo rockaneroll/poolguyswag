@@ -52,6 +52,7 @@ const CORE_FUNCTIONS = Object.freeze([
  * @property {number} apiExpiresDays Days until the API credits expire (0..30).
  * @property {string} type One of TASK_TYPES.
  * @property {string} complexity One of COMPLEXITIES.
+ * @property {boolean} allowPayg The --allow-payg flag: pay-as-you-go pools (DeepSeek) may be chosen.
  * @property {string} task Task text.
  */
 
@@ -70,6 +71,7 @@ export const DEFAULT_STATE = Object.freeze({
   apiExpiresDays: 13,
   type: 'code',
   complexity: 'normal',
+  allowPayg: false,
   task: 'refactor the auth module',
 });
 
@@ -119,6 +121,7 @@ export function normalizeState(input) {
     apiExpiresDays: clampInt(source.apiExpiresDays, 0, 30, defaults.apiExpiresDays),
     type: TASK_TYPES.includes(source.type) ? source.type : defaults.type,
     complexity: COMPLEXITIES.includes(source.complexity) ? source.complexity : defaults.complexity,
+    allowPayg: toBoolean(source.allowPayg, defaults.allowPayg),
     task: cleanTask(source.task),
   };
 }
@@ -277,7 +280,7 @@ export function createEngine(core) {
 
     let decision = null;
     try {
-      decision = plan({ task: s.task, type: s.type, complexity: s.complexity, pools, config: DEFAULT_CONFIG, now });
+      decision = plan({ task: s.task, type: s.type, complexity: s.complexity, allowPayg: s.allowPayg, pools, config: DEFAULT_CONFIG, now });
     } catch (error) {
       // Only bad input is expected here; anything else is a real bug.
       if (!isRouterError(error)) throw error;

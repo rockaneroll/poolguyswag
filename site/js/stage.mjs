@@ -208,7 +208,8 @@ export function initStage(cellWidth) {
     amount.dataset.fill = balance.textContent;
     amount.hidden = !deepseek.checked;
     dry.classList.toggle('is-shut', !deepseek.checked);
-    note.textContent = deepseek.checked ? 'no window' : 'closed';
+    const open = form.elements.namedItem('allowPayg').checked ? 'no window' : 'locked';
+    note.textContent = deepseek.checked ? open : 'closed';
     keepClear();
     scene.set(read());
     route.open = true;

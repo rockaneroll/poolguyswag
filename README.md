@@ -121,6 +121,8 @@ should run, and why:
   of them is a model call.
 - **Expiring credits first.** Credits with a hard expiry and a usable balance
   are spent before pools that renew.
+- **Pay as you go stays locked.** A metered balance is shown, but no task goes
+  to it until you pass `--allow-payg`.
 - **Switch pool, not model.** When quota is tight the task moves to another
   pool, or waits. A weaker model is never suggested.
 - **ACP "Quotas and Limits" snapshot.** `budget --acp` prints the snapshot
@@ -219,12 +221,17 @@ Muse, and more ACP-compatible harnesses. Not implemented yet; see [ROADMAP.md](R
 Applied in order; every decision lists its reasons with the live numbers.
 
 1. **An explicit `--pool <id>` wins**, even when tight; you get warnings, not a
-   refusal. (An unknown id is an error.)
+   refusal. (An unknown id, or a pool that rule 3 locks, is an error.)
 2. **Unusable pools are skipped**: cannot run the task type, not installed,
    exhausted, or a credit balance below `minCreditBalance`. Pools whose quota
    is unknown go last, with a warning.
-3. **Reserve pools are never chosen** (emergency reset credits) unless you pass
-   `--allow-reserve` or set `allowReserve`. poolguyswag never redeems one.
+3. **Pay as you go and reserves are locked.** A pool of kind `payg` (DeepSeek,
+   OpenRouter) is never chosen unless you pass `--allow-payg` or set
+   `allowPayg`; a reserve pool (emergency reset credits) never unless you pass
+   `--allow-reserve` or set `allowReserve`. `--pool` does not open either lock,
+   and poolguyswag never redeems a reserve. The lock goes by the pool's kind:
+   pgs cannot see how a CLI it starts bills you. An API key in your environment,
+   such as `GEMINI_API_KEY`, may make that CLI charge per use.
 4. **Heavy tasks avoid hot short windows.** A task is heavy when it is
    `complex` or of type `bulk`. A pool whose 5-hour window is at or above 70%
    used is blocked for heavy tasks; normal tasks may use it until 100%.
@@ -242,6 +249,9 @@ Default routes (`@expiring` = every eligible pool with a hard expiry):
 | `review` | `@expiring`, `codex`, `claude-plan`, `deepseek`, `cursor`, `copilot`, `gemini`, `openrouter` |
 | `bulk` | `deepseek`, `@expiring`, `codex`, `claude-plan`, `openrouter`, `gemini`, `copilot`, `cursor` |
 | `image` | `codex` only |
+
+`deepseek` and `openrouter` keep their place in these lists but are skipped
+until you allow pay as you go (rule 3).
 
 ## Commands
 
@@ -286,21 +296,21 @@ Why
 Fallbacks, in order
   1. Codex Plus (codex) · CALM: next on the code route — 5h window 12% used,
      resets in 3h40m · 7d window 20% used, resets in 5d2h
-  2. DeepSeek (deepseek) · CALM: next on the code route — CN¥150.00 left
 
 Skipped
   - Claude Max plan (claude-plan): blocked: 5h window 74% used (>=70%) — heavy
     task moved (resets in 1h12m)
+  - DeepSeek (deepseek): pay as you go — never used unless --allow-payg
 ```
 
 </details>
 
 Options: `--type code|review|research|bulk|image` (default `code`),
 `--complexity complex|normal` (default `normal`), `--pool <id>`,
-`--allow-reserve`, `--json`, `--show-task`. Exit code 3 means no pool has room;
-the output then says how long to wait. By default the task text and command
-arguments are not printed (only the pool, the command name and the task
-length); `--show-task` prints them, still with best-effort masking.
+`--allow-payg`, `--allow-reserve`, `--json`, `--show-task`. Exit code 3 means no
+pool has room; the output then says how long to wait. By default the task text
+and command arguments are not printed (only the pool, the command name and the
+task length); `--show-task` prints them, still with best-effort masking.
 
 ### exec
 
@@ -346,11 +356,11 @@ Why
 Fallbacks, in order
   1. Codex Plus (codex) · CALM: next on the code route — 5h window 12% used,
      resets in 3h40m · 7d window 20% used, resets in 5d2h
-  2. DeepSeek (deepseek) · CALM: next on the code route — CN¥150.00 left
 
 Skipped
   - Claude Max plan (claude-plan): blocked: 5h window 74% used (>=70%) — heavy
     task moved (resets in 1h12m)
+  - DeepSeek (deepseek): pay as you go — never used unless --allow-payg
 
 warning: --yes would refuse to run — ANTHROPIC_API_KEY is not set, so claude would bill your subscription instead of Claude API credits — export the key, or choose another pool with --pool
 dry run: nothing executed (pass --yes to run)
@@ -373,8 +383,9 @@ pgs watch --interval 30s       # 5s to 3600s; 2m works too
 ```
 
 A live panel with bars, reset countdowns and the pool `plan` would pick for
-`--type` / `--complexity` (never the reserve). `q` or Ctrl-C quits and restores
-the terminal; when stdout is not a terminal it prints one frame and exits.
+`--type` / `--complexity` (never the reserve, and pay as you go only when
+`allowPayg` is set). `q` or Ctrl-C quits and restores the terminal; when stdout
+is not a terminal it prints one frame and exits.
 
 ### statusline
 
@@ -423,10 +434,11 @@ pgs skill --install codex      # ~/.codex/skills/poolguyswag/SKILL.md
 
 The skill tells an agent to run
 `node bin/poolguyswag.mjs plan "<task>" … --json` before heavy work, to switch
-pool rather than model, and never to touch reserve credits. That path is
-relative to the checkout; from any other directory the agent uses the absolute
-path or, after `npm link`, `pgs plan`. An existing, different file is not
-overwritten without `--force`; `--dest <dir>` picks another directory.
+pool rather than model, and never to touch pay-as-you-go balances or reserve
+credits unless you ask. That path is relative to the checkout; from any other
+directory the agent uses the absolute path or, after `npm link`, `pgs plan`. An
+existing, different file is not overwritten without `--force`; `--dest <dir>`
+picks another directory.
 
 ## Configuration
 
@@ -444,6 +456,7 @@ ignored unless `--config` is given.
   "thresholds": { "warm": 50, "tight": 85, "shortWindowBlockHeavy": 70, "expiringWithinDays": 14, "minCreditBalance": 2 },
   "probes": { "claude": true, "codex": true, "deepseek": true, "openrouter": true, "copilot": true, "gemini": true, "cursor": true },
   "probeTimeoutMs": 15000,
+  "allowPayg": false,
   "allowReserve": false,
   "pools": [
     {
@@ -491,6 +504,8 @@ ignored unless `--config` is given.
   (ISO 4217 code or a lowercase unit), `expiresAt`, `canRun`, `command`, `note`
   and `url` are optional. A percentage is computed only when you give both
   `balance` and `granted`.
+- `kind` defaults to `credits`: a prepaid balance that tasks may use. Set
+  `kind: "payg"` on a metered pool, or the pay-as-you-go lock does not cover it.
 - A pool with `expiresAt` is part of `@expiring`. A pool that is not named on a
   route is still considered, after the pools that are.
 - `commands`: `{task}` must be its own word; it is replaced by the task as a

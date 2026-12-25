@@ -37,6 +37,7 @@ export const MCP_TOOLS = Object.freeze([
         task: { type: 'string', minLength: 1 },
         type: { type: 'string', enum: [...TASK_TYPES] },
         complexity: { type: 'string', enum: [...COMPLEXITIES] },
+        allow_payg: { type: 'boolean', description: 'Let pay-as-you-go pools be selected. This spends money: only when the user asks for it' },
         allow_reserve: { type: 'boolean' },
         demo: { type: 'boolean' },
       },
@@ -167,10 +168,10 @@ export async function callMcpTool(name, rawArgs, { config, deps, now, defaultDem
   }
 
   // pgs_plan
-  const { task, type, complexity, allow_reserve } = args;
+  const { task, type, complexity, allow_payg, allow_reserve } = args;
   let d;
   try {
-    d = plan({ task, type, complexity, allowReserve: allow_reserve, pools, config: cfg, now: nowDate });
+    d = plan({ task, type, complexity, allowPayg: allow_payg, allowReserve: allow_reserve, pools, config: cfg, now: nowDate });
   } catch (err) {
     if (!(err instanceof RouterError)) throw err;
     if (err.code === 'NO_POOL') {
@@ -179,7 +180,7 @@ export async function callMcpTool(name, rawArgs, { config, deps, now, defaultDem
     throw new McpParamError(redact(err.message, redactOpts));
   }
   if (!d.chosen) {
-    return { isError: true, content: [{ type: 'text', text: redact(d.reasons.join(' — ') || 'no eligible pool', redactOpts) }] };
+    return { isError: true, content: [{ type: 'text', text: redact([...d.reasons, d.recommendation].join(' — '), redactOpts) }] };
   }
   const chosenPool = pools.find((p) => p.id === d.chosen.poolId);
   // Never expose the expanded task or configured command arguments.
