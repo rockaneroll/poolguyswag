@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-  <img src="docs/assets/logo-light.svg" alt="pgs logo: a cable-stayed bridge next to the word pgs" width="360">
+  <img src="docs/assets/logo-light.svg" alt="pgs logo: the letters pgs with a round p cut by a waterline, above the name poolguyswag" width="360">
 </picture>
 
 <h1>poolguyswag</h1>

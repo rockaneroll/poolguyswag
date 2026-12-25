@@ -1,0 +1,45 @@
+/* Without scripts: the five lanes as flat water at the same levels, and no
+   controls that could not work. */
+.lanes li { position: relative; }
+.lanes li::before {
+  content: attr(data-left) / "";
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 12px);
+  height: calc(var(--left) * max(40svh, 200px)); padding: 12px 0 0 var(--edge);
+  background: var(--d1); border-top: 8px solid var(--white); border-right: 4px dashed #79A2FF;
+  color: #8FB2FF; font: 400 min(9vw, 9.5svh)/.8 var(--display); overflow: hidden;
+}
+.lanes [data-expires]::before { border-top-color: var(--float); border-right: 0; color: var(--float); }
+[data-left="26"] { --left: .26; }
+[data-left="59"] { --left: .59; }
+[data-left="80"] { --left: .8; }
+[data-left="88"] { --left: .88; }
+.still, .copy, .line, .rack, .dry, .stage canvas, #waste-form, [role="tablist"] { display: none; }
+/* The sample route stays, as the headline of the printed plan under it. */
+.stage { padding: 0; background: none; }
+.stage #pg-route { position: static; padding: 0 var(--right) 32px var(--edge); white-space: normal; }
+.sample { max-width: 58ch; padding: 0 0 0 var(--edge); }
+/* The amount still stands in water; the water is flat. */
+.spill { background: linear-gradient(transparent 16px, var(--white) 16px 24px, var(--d1) 24px 62%, var(--d3) 62%); }
+/* All four ways to install, one after another. */
+[role="tabpanel"][hidden] { display: grid !important; }
+.slab { padding-bottom: 32px; }
+.needs { margin-top: 24px; }
+/* You, a dashed lane, the native CLI; pgs beside it, not in between. */
+.path { display: grid; grid-template-columns: auto 1fr auto; gap: 40px 0; height: auto; }
+.path canvas { display: none; }
+.path::before { content: ""; grid-area: 1 / 2; background: var(--d2); border: dashed var(--white); border-width: 8px 0; }
+.path .end { position: static; height: 112px; padding: 0 var(--edge); background: var(--white); }
+.path .you { grid-area: 1 / 1; }
+.path .cli { grid-area: 1 / 3; margin-right: var(--strip); }
+.path .by { grid-area: 2 / 3; height: 72px; justify-self: start; }
+.path figcaption { position: static; grid-area: 2 / 1 / 3 / 3; padding: 0 40px 0 var(--edge); }
+.notify { min-height: 0; }
+@media (max-width: 1023px) { .sample { padding: 32px 0 0; } }
+@media (max-width: 719px) { .path .end { height: 72px; } .path .by { height: 56px; } }
+/* Below this width the list is a table, so the lanes hang on the floor instead. */
+@media (max-width: 1023px) {
+  .lanes li { position: static; }
+  .lanes li::before { left: calc(var(--lane) * var(--n, 0)); right: auto; width: var(--lane); bottom: 100%; height: calc(var(--left) * max(26svh, 160px)); padding-top: 6px; font-size: clamp(36px, 6svh, 9vw); }
+  .lanes li:nth-child(2) { --n: 1; } .lanes li:nth-child(3) { --n: 2; } .lanes li:nth-child(4) { --n: 3; } .lanes li:nth-child(5) { --n: 4; }
+}
+@media (max-width: 719px) { .lanes li::before { height: calc(var(--left) * max(19svh, 150px)); padding: 6px 0 0 6px; font-size: 32px; } }
