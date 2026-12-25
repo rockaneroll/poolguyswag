@@ -94,10 +94,11 @@ Status badges: `CALM`, `WARM` (>= 50% used), `TIGHT` (>= 85%, or a window of
 within 14 days), `UNKNOWN` (no data). A value the provider did not report is
 shown as `—`, never as 0.
 
-> **Install.** Run it today with `npx github:rockaneroll/poolguyswag <command>`,
+> **Install.** Run it from GitHub with `npx github:rockaneroll/poolguyswag <command>`,
 > or from a checkout: `npm link` puts `poolguyswag` and `pgs` on PATH, and
-> `node bin/poolguyswag.mjs` always works. Once the package is on npm, the
-> one-liner becomes `npx poolguyswag budget --demo`.
+> `node bin/poolguyswag.mjs` always works. Once 0.2.0 is on npm,
+> `npx poolguyswag budget --demo` runs it, and `npm install -g poolguyswag` puts
+> both commands on PATH.
 
 ## Why poolguyswag
 
@@ -128,7 +129,7 @@ should run, and why:
 - **ACP "Quotas and Limits" snapshot.** `budget --acp` prints the snapshot
   shape of the Agent Client Protocol Draft (the data behind `quota/status`).
   To our knowledge this is among the first open-source implementations of that
-  shape. v0.1 only prints it: it is not an ACP agent server.
+  shape. pgs only prints it: it is not an ACP agent server.
 
 What is covered, precisely: built-in live probes for five providers, detection
 only for Gemini CLI and Cursor, plus any other subscription, CLI or credit pool
@@ -195,7 +196,7 @@ fails shows up as `UNKNOWN` with a short reason; it never breaks the others.
   5 hours are ignored. Claude Code sends them only for Pro, Max and Ultra
   plans, after the first reply in a session.
 - The DeepSeek balance comes from the balance API, not from `dsh`: poolguyswag
-  v0.1 does not start or detect DeepSeek Harness. The shipped `deepseek`
+  does not start or detect DeepSeek Harness. The shipped `deepseek`
   command template is an `aider` example; set `commands.deepseek` to your own
   `dsh` (or other DeepSeek-capable) command.
 
@@ -435,8 +436,8 @@ pgs skill --install codex      # ~/.codex/skills/poolguyswag/SKILL.md
 The skill tells an agent to run
 `node bin/poolguyswag.mjs plan "<task>" … --json` before heavy work, to switch
 pool rather than model, and never to touch pay-as-you-go balances or reserve
-credits unless you ask. That path is relative to the checkout; from any other
-directory the agent uses the absolute path or, after `npm link`, `pgs plan`. An
+credits unless you ask. That path is relative to poolguyswag itself; from any other
+directory the agent uses the absolute path or, when `pgs` is on PATH, `pgs plan`. An
 existing, different file is not overwritten without `--force`; `--dest <dir>`
 picks another directory.
 
@@ -522,7 +523,7 @@ Be aware of what this is and is not:
 
 - The RFD is a **Draft and unstable**. Field names may change; this output will
   follow.
-- poolguyswag is **not an ACP agent** server. v0.1 prints JSON; it does not
+- poolguyswag is **not an ACP agent** server. It prints JSON; it does not
   answer `quota/status` over stdio (see the [roadmap](ROADMAP.md)).
   `--acp --jsonrpc` only wraps the snapshot as a `quota/status_update`
   notification.
@@ -656,7 +657,7 @@ Be aware of what this is and is not:
   ],
   "_meta": {
     "poolguyswag": {
-      "version": "0.1.1",
+      "version": "0.2.0",
       "spec": "ACP RFD Quotas and Limits (Draft, unstable)",
       "specUrl": "https://agentclientprotocol.com/rfds/quotas-and-limits",
       "generatedAt": "2026-12-15T23:29:32.441Z"

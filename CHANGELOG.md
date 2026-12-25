@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - `--allow-payg` for `plan` and `exec`, `allowPayg` in the config and
@@ -31,14 +33,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--pool`, until you pass `--allow-payg` or set `allowPayg`. Before, `bulk`
   tasks went to DeepSeek first. When every other pool is full, `plan` names the
   locked pool as an option. The "burn first" tips leave locked pools out.
-- When no pool has room, `pgs_plan` now also returns the advice: how long to
-  wait and what else is possible.
 - The pool ids `openrouter`, `copilot`, `gemini` and `cursor` are built in now.
   A config file with a manual pool of that name is rejected: rename the pool.
   Every default route except `image` now ends with these four pools.
 - The package describes itself by what it does, and links to its website,
   source and issue tracker.
 - The roadmap lists only what is still to come.
+- The agent skill works from an installed package as well as from a checkout.
 - pgs now needs Node.js 22 or newer. Node 20 reached its end of life on
   2026-04-30 and is no longer tested. `.nvmrc` pins Node 26.15.1 for
   development, the version CI also uses.
@@ -57,18 +58,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When OpenRouter or DeepSeek answers with something that is not JSON, such as
   a proxy's HTML page, pgs says that the request returned invalid JSON. It used
   to show the parser's message, which could quote part of the answer.
-- The README, the security policy and the website now name both requests pgs
-  makes itself (DeepSeek and OpenRouter) and every CLI it starts, including
-  `gh` for Copilot. They used to say DeepSeek was the only one.
-- A GitHub Copilot plan with no premium requests is shown as unavailable, not
-  as 100% used, and no longer takes the usage slot in `pgs statusline`.
 - When Claude Code's `/usage` returns only a session cost summary, the Claude
   probe says that no plan limits were returned and points to
   `claude auth status`, instead of "unrecognized /usage output".
-- `pgs mcp --config <path>` uses the given file. It was ignored before, and a
-  missing file went unnoticed; now the server stops with an error.
-- `pgs mcp --demo` no longer reads config files unless `--config` is given,
-  like the other commands.
 
 ### Security
 

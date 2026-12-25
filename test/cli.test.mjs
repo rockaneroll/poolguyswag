@@ -160,7 +160,7 @@ test('bin budget --demo: an 80-column table without ANSI, with live countdowns',
 
 test('bin budget --demo --json / --acp / --acp --jsonrpc', (t) => {
   const json = JSON.parse(runBin(t, ['budget', '--demo', '--json']).stdout);
-  assert.deepEqual([json.version, json.demo, json.pools.length], ['0.1.1', true, 4]);
+  assert.deepEqual([json.version, json.demo, json.pools.length], ['0.2.0', true, 4]);
   assert.deepEqual(json.pools.map((p) => p.status), ['TIGHT', 'CALM', 'CALM', 'EXPIRING']);
 
   const acp = JSON.parse(runBin(t, ['budget', '--demo', '--acp']).stdout);
@@ -192,7 +192,7 @@ test('skill: --print shows the SKILL.md that tells agents how to route', async (
   const skill = readSkill();
   assert.match(skill, /^---\nname: poolguyswag\ndescription: .+\n---\n/);
   assert.match(skill, /node bin\/poolguyswag\.mjs plan "<task>" --type .* --complexity .* --json/);
-  assert.doesNotMatch(skill, /npx poolguyswag/); // not on the npm registry yet
+  assert.doesNotMatch(skill, /npx poolguyswag/); // an agent must not fetch it on its own
   assert.match(skill, /Never use reserve credits/);
   assert.match(skill, /Switch pool, not model/);
   assert.deepEqual(await runCli(['skill', '--print']), { code: 0, stdout: skill, stderr: '' });
