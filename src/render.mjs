@@ -4,6 +4,7 @@
  */
 import { DEFAULT_THRESHOLDS, balanceOf, deriveStatus, formatCountdown, isNum, isShortWindow, toMs, windowShort } from './model.mjs';
 import { describeExpiry, fmtAmount, fmtClock, isCurrency, roundPercent } from './format.mjs';
+import { describePace } from './pace.mjs';
 import { NAME } from './version.mjs';
 import { disclose } from './disclose.mjs';
 import { safeDeep } from './safe-text.mjs';
@@ -113,6 +114,8 @@ export function renderBudget(pools = [], { thresholds, allowPayg = false, now = 
     if (!probe.ok && !probe.skipped) lines.push(...wrap(`${shown.label}: probe failed — ${shown.probe?.error ?? 'unknown error'}`, WIDTH, '! ', '  '));
     if (pool.source === 'reported' && shown.note) lines.push(...wrap(`${shown.label}: ${shown.note}`, WIDTH, '! ', '  '));
   });
+  const paces = pools.flatMap((pool, i) => (pool.meters ?? []).filter((meter) => meter.pace).map((meter) => `${fit(view[i].label, 40).trimEnd()}, ${describePace(meter, now, pool.checkedAt)}`));
+  if (paces.length > 0) lines.push('', paint('PACE', 'dim'), ...paces.flatMap((text) => wrap(text, WIDTH, '', '  ')));
   const unitIndex = burn?.meters?.findIndex((meter) => meter.remaining === balanceOf(burn));
   const unit = burnView?.meters?.[unitIndex]?.unit;
   const tip = burn

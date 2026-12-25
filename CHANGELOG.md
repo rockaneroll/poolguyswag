@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   files to the built-in `claude`, `codex`, `gemini` and `copilot` commands.
   Without it, `exec` says that a one-shot run may refuse to edit files. Nothing
   is allowed by default.
+- Pace: `budget` says how fast each quota window is being used, and whether it
+  would be full before it resets. `plan` and `exec` warn when the chosen pool
+  would be full within 5 hours. The choice itself does not change. Earlier
+  readings are kept on your machine; `"history": false` turns that off.
 - `complexTasks` on a manual pool: says whether it is strong enough for complex
   tasks. `false` keeps them away from it.
 - `pgs watch`: a live panel with bars, reset countdowns and the current route.

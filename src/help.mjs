@@ -24,8 +24,10 @@ const ROUTING = `  --type <code|review|research|bulk|image>   task type (default
 export const COMMAND_HELP = Object.freeze({
   budget: `Usage: ${NAME} budget [--json | --acp [--jsonrpc]] [options]
 
-Show every pool: what is used, what is left, when it resets or expires.
-Reading usage costs zero model tokens.
+Show every pool: what is used, what is left, when it resets or expires, and how
+fast each window is being used (from earlier readings kept in the cache folder;
+"history": false in the config turns that off). Reading usage costs zero model
+tokens.
 
 Options
   --json               normalized pools with their status badge
@@ -39,7 +41,8 @@ Example: ${NAME} budget --demo
   plan: `Usage: ${NAME} plan "<task>" [options]
 
 Pick the pool for a task and explain why. Nothing is executed.
-Exit code 3 means no pool has room; the output says how long to wait.
+Exit code 3 means no pool has room; the output says how long to wait. It warns
+when the chosen pool would be full within 5 hours at the present pace.
 
 Options
 ${ROUTING}

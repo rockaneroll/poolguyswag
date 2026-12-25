@@ -31,6 +31,7 @@ import {
 import { buildArgv, formatCommand } from './command.mjs';
 import { withEdits } from './edits.mjs';
 import { describeMeter, describePool, fmtAmount, fmtClock, fmtPercent, meterName } from './format.mjs';
+import { paceWarnings } from './pace.mjs';
 import { shownValue } from './disclose.mjs';
 import { commandFor } from './probes/common.mjs';
 import { SETUP_ADVICE, needsSetup } from './setup.mjs';
@@ -306,6 +307,7 @@ export function plan(input = {}) {
     if (chosen.verdict !== 'skip' && chosen.status === 'TIGHT') {
       warnings.push(`${pool.label} is TIGHT: ${describePool(pool, ctx.now)}`);
     }
+    for (const text of paceWarnings(pool, ctx.now)) warnings.push(`${pool.label}: ${text}`);
     if (pool.source === 'reported' && pool.note) warnings.push(`${pool.label}: ${pool.note}`);
     // A narrower cap inside the chosen subscription (e.g. one model's weekly limit) is worth a heads-up.
     for (const { pool: other, status } of assessed) {

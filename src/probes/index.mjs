@@ -46,7 +46,8 @@ const BACKSTOP_MS = 2_000;
  * Fill in real implementations for whatever the caller did not inject.
  * @param {{ spawn?: Function, fetch?: Function, env?: object, now?: (() => Date)|Date|number|string,
  *           which?: (name: string) => string|null|Promise<string|null>, timeoutMs?: number,
- *           claudeLimits?: (now: Date) => object|null }} [deps]
+ *           claudeLimits?: (now: Date) => object|null,
+ *           trackPace?: (pools: object[], now: Date) => object[] }} [deps]
  */
 export function resolveDeps(deps = {}) {
   const env = deps.env ?? process.env;
@@ -60,6 +61,7 @@ export function resolveDeps(deps = {}) {
     timeoutMs: deps.timeoutMs,
     signal: deps.signal,
     claudeLimits: deps.claudeLimits,
+    trackPace: deps.trackPace,
   };
 }
 
@@ -109,6 +111,7 @@ function finalize(pools, config) {
  */
 export async function collectPools({ config = DEFAULT_CONFIG, demo = false, deps = {} } = {}) {
   const resolved = resolveDeps(deps);
-  const pools = demo ? demoPools(resolved.now()) : await probeAll(config, resolved);
-  return finalize(pools, config);
+  if (demo) return finalize(demoPools(resolved.now()), config);
+  const pools = finalize(await probeAll(config, resolved), config);
+  return config.history === false || !resolved.trackPace ? pools : resolved.trackPace(pools, resolved.now());
 }

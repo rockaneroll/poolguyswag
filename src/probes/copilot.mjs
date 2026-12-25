@@ -9,6 +9,8 @@ import { runCommand } from './proc.mjs';
 import { DEFAULT_CONFIG } from '../config.mjs';
 
 const round2 = (n) => Math.round(n * 100) / 100;
+/** A request can count as a third; of 5000 that is 0.0066%. */
+const round4 = (n) => Math.round(n * 10_000) / 10_000;
 
 /**
  * Map the JSON returned by `gh api /copilot_internal/user` to pool records.
@@ -56,15 +58,16 @@ export function mapCopilotUser(json, now = new Date()) {
       ];
     }
 
+    // The counts are exact; the percentage GitHub sends may be rounded.
     let usedPercent;
-    if (pctRem !== undefined && limit !== 0) {
+    if (limit > 0 && remaining !== undefined) {
+      usedPercent = Math.min(100, Math.max(0, ((limit - remaining) / limit) * 100));
+    } else if (pctRem !== undefined && limit !== 0) {
       usedPercent = 100 - pctRem;
-    } else if (limit !== undefined && limit > 0 && remaining !== undefined) {
-      usedPercent = ((limit - remaining) / limit) * 100;
     }
     if (usedPercent !== undefined) {
-      usedPercent = round2(usedPercent);
-      if (remaining !== undefined && remaining > 0 && usedPercent > 99.99) usedPercent = 99.99;
+      usedPercent = round4(usedPercent);
+      if (remaining !== undefined && remaining > 0 && usedPercent > 99.9999) usedPercent = 99.9999;
     }
 
     const meter = { id: 'premium', label: 'Premium requests', window: 'P1M', unit: 'requests' };

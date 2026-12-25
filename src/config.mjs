@@ -59,6 +59,9 @@ export const DEFAULT_CONFIG = deepFreeze({
   /** Reserve pools (emergency reset credits) are never routed to unless true. */
   allowReserve: false,
 
+  /** Keep earlier quota readings in the private cache folder, to tell how fast a window is being used. */
+  history: true,
+
   /**
    * Preference order per task type. Entries are pool ids; "@expiring" stands
    * for use-it-or-lose-it credits that expire within `expiringWithinDays`,

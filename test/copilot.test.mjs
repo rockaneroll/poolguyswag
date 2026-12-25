@@ -106,6 +106,14 @@ test('unlimited and exhausted snapshots map to the right states', () => {
   assert.equal(exhausted.state, 'exhausted');
 });
 
+test('the percentage comes from the counts, which are not rounded', () => {
+  const used = (premium) => onlyPool(mapCopilotUser(userWith(premium), NOW)).meters[0].usedPercent;
+  assert.equal(used({ entitlement: 1500, remaining: 1493, percent_remaining: 99 }), 0.4667);
+  assert.equal(used({ entitlement: 5000, remaining: 4899.67 }), 2.0066);
+  assert.equal(used({ entitlement: 300, remaining: -12, percent_remaining: 0 }), 100);
+  assert.equal(used({ entitlement: 300, percent_remaining: 60 }), 40);
+});
+
 test('a plan with no premium requests is unavailable, not used up', () => {
   const none = { entitlement: 0, remaining: 0, percent_remaining: 0, has_quota: false, unlimited: false };
   for (const premium of [none, { entitlement: 0, remaining: 0 }, { entitlement: 0, percent_remaining: 100 }]) {
