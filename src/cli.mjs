@@ -14,6 +14,7 @@ import { EXIT, UsageError, parseArgs } from './args.mjs';
 import { ConfigError, displayPath, loadConfig, resolveConfig } from './config.mjs';
 import { limitsFile, readClaudeLimits, saveClaudeLimits } from './claude-limits.mjs';
 import { disclose, disclosePools, shownValue } from './disclose.mjs';
+import { editNotice } from './edits.mjs';
 import { execute } from './exec.mjs';
 import { helpFor } from './help.mjs';
 import { runMcpServer } from './mcp.mjs';
@@ -58,6 +59,8 @@ Routing options
                        reserve pool also needs its --allow flag
   --allow-payg         let pay-as-you-go pools be selected (this spends money)
   --allow-reserve      let emergency reserve credits be selected
+  --allow-edits        let the built-in claude, codex, gemini or copilot
+                       command change files without asking
   --json               print the decision as JSON
   --show-task          print the task text and command arguments (masked,
                        best effort)
@@ -138,7 +141,8 @@ const route = (run) => async (flags, positionals, ctx) => {
   if (!COMPLEXITIES.includes(complexity)) throw new UsageError(`--complexity must be one of: ${COMPLEXITIES.join(', ')}`, command);
 
   const { config, pools, now, demo, path, origin } = await loadPools(flags, ctx);
-  const decision = plan({ task, type, complexity, pool: flags.pool, pools, config, now, allowPayg: flags['allow-payg'] === true, allowReserve: flags['allow-reserve'] === true });
+  const allowEdits = flags['allow-edits'] === true;
+  const decision = plan({ task, type, complexity, pool: flags.pool, pools, config, now, allowPayg: flags['allow-payg'] === true, allowReserve: flags['allow-reserve'] === true, allowEdits });
   // Demo pools are not the user's pools: with --demo nothing is ever executed.
   const dryRun = !run || !flags.yes || flags['dry-run'] === true || demo;
   const trust = commandTrust(decision, { pools, config, origin, path, cwd: ctx.cwd, home: ctx.home, trusted: flags[TRUST_FLAG] === true, live: !dryRun });
@@ -155,6 +159,9 @@ const route = (run) => async (flags, positionals, ctx) => {
   const log = (line) => (flags.json ? ctx.err : ctx.out)(safeText(ctx.mask(line))); // keep stdout pure JSON with --json
   if (!flags.json) log('');
   if (demo && flags.yes) log('note: --yes is ignored with --demo');
+  const chosenPool = pools.find((pool) => pool.id === decision.chosen?.poolId);
+  const notice = chosenPool && editNotice(chosenPool, config, { type, allowEdits });
+  if (notice) log(notice);
   const childStdout = flags.json ? 'stderr' : 'inherit'; // the command must not write into the JSON either
   const result = await execute(decision, { pools, yes: true, dryRun, spawn: ctx.spawn, env: ctx.env, log, childStdout, showTask });
   return result.exitCode;

@@ -43,6 +43,9 @@ user. Do not install it or fetch it from the npm registry yourself.
 - `reasons`: why, with live numbers. Quote them when you explain the choice.
 - `fallbackChain`: where to go next, in order, if the chosen pool fails.
 - `skipped` and `warnings`: what was ruled out and what to watch.
+- A one-shot run may refuse to edit files. `--allow-edits` lets the built-in
+  `claude`, `codex`, `gemini` and `copilot` commands change files without
+  asking. Add it to `exec` only when the user agrees to that for this task.
 
 ## Rules
 

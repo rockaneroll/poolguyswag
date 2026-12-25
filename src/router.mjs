@@ -26,6 +26,7 @@ import {
   balanceOf, deriveStatus, formatCountdown, isExpired, isHeavyTask, isNum, isShortWindow, maxUsedPercent, toIso, toMs,
 } from './model.mjs';
 import { buildArgv, formatCommand } from './command.mjs';
+import { withEdits } from './edits.mjs';
 import { describeMeter, describePool, fmtAmount, fmtClock, fmtPercent, meterName } from './format.mjs';
 import { shownValue } from './disclose.mjs';
 import { commandFor } from './probes/common.mjs';
@@ -195,6 +196,7 @@ function waitAdvice(assessed, ctx) {
  * @param {object} [input.config]                     thresholds, routes, commands, allowPayg, allowReserve.
  * @param {boolean} [input.allowPayg]                 Same as config.allowPayg (the --allow-payg flag).
  * @param {boolean} [input.allowReserve]              Same as config.allowReserve (the --allow-reserve flag).
+ * @param {boolean} [input.allowEdits]                Add the CLI's own edit option to a built-in command.
  * @param {Date|number|string} [input.now]
  * @param {string} [input.timeZone]                   IANA zone for the "wait until" clock time.
  * @returns {{ task: string, type: string, complexity: string, heavy: boolean,
@@ -280,7 +282,7 @@ export function plan(input = {}) {
         warnings.push(`${other.label}: ${describePool(other, ctx.now)} — a narrower cap inside ${pool.label}; if it bites, switch pool, not model`);
       }
     }
-    argv = buildArgv(commandFor(pool, config.commands ?? {}), task);
+    argv = buildArgv(input.allowEdits === true ? withEdits(pool, config) : commandFor(pool, config.commands ?? {}), task);
     if (!argv) {
       warnings.push(`no command template for ${pool.id}: set "commands.${pool.id}" (or the pool's "command") in your config so exec can run it`);
     }

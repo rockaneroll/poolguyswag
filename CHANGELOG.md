@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `--allow-payg` for `plan` and `exec`, `allowPayg` in the config and
   `allow_payg` in the `pgs_plan` MCP tool: let pay-as-you-go pools be selected.
+- `--allow-edits` for `plan` and `exec`: adds the CLI's own option for editing
+  files to the built-in `claude`, `codex`, `gemini` and `copilot` commands.
+  Without it, `exec` says that a one-shot run may refuse to edit files. Nothing
+  is allowed by default.
 - `pgs watch`: a live panel with bars, reset countdowns and the current route.
 - `pgs statusline`: one line for Claude Code's status bar, served from a
   30-second cache.

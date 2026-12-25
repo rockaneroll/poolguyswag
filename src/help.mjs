@@ -15,6 +15,8 @@ const ROUTING = `  --type <code|review|research|bulk|image>   task type (default
                        reserve pool also needs its --allow flag
   --allow-payg         let pay-as-you-go pools be selected (this spends money)
   --allow-reserve      let emergency reserve credits be selected
+  --allow-edits        let the built-in claude, codex, gemini or copilot
+                       command change files without asking
   --json               print the decision as JSON
   --show-task          print the task text and command arguments (masked,
                        best effort)`;
