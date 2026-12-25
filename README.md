@@ -325,6 +325,7 @@ Skipped
 Options: `--type code|review|research|bulk|image` (default `code`),
 `--complexity complex|normal` (default `normal`), `--pool <id>`,
 `--allow-payg`, `--allow-reserve`, `--allow-edits` (see [exec](#exec)),
+`--handoff` (see [handoff](#handoff)),
 `--json`, `--show-task`. Exit code 3 means no
 pool has room; the output then says how long to wait. By default the task text
 and command arguments are not printed (only the pool, the command name and the
@@ -426,6 +427,32 @@ The last line depends on your environment. The sample above was produced with
 it warns that `--yes` would refuse to run on the API credit pool. With the key
 set, that line is instead
 `note: ANTHROPIC_API_KEY from your environment bills this run to Claude API credits`.
+
+### handoff
+
+Switching to another tool loses the conversation. `handoff` sums up what the
+folder shows, so that the next agent does not start from nothing:
+
+```sh
+pgs handoff "login works; the logout test still fails"          # Markdown, to paste
+pgs exec "finish the logout flow" --handoff --yes --allow-edits  # or hand it over directly
+```
+
+It prints your note, the branch, the latest commits, the changed files and the
+diff of files that were changed in place (long diffs are shortened). New,
+renamed and deleted files are listed by name. pgs cannot read the conversation of
+the agent that worked before, nor which files it read: put what is done, what is
+left and what did not work in the note, or ask that agent to write it.
+
+`--handoff` on `plan` and `exec` adds the same summary to the task, without the
+diff: the next agent runs in the same folder and is told to look at it there.
+Both need a git repository and only run git commands that read; like any
+`git diff`, those run the clean filters your git config defines. Files that
+usually hold secrets (`.env`, `*.pem`, names with "secret", "password" and the
+like) are listed by name only, and so are changes in a file that seems to hold a
+private key. Changed files without a diff, such as merge conflicts, are named.
+Changes inside submodules, stashes, and whether a merge or rebase is in
+progress are not included.
 
 ### watch
 
@@ -768,6 +795,11 @@ Be aware of what this is and is not:
   from the status line input is stored.
   Files are `0600` in a `0700` folder on macOS and Linux; delete the folder
   to reset.
+- **Handoff.** `pgs handoff` prints parts of your uncommitted code, and
+  `exec --handoff` sends branch, commit titles and file names to the CLI it
+  starts. Nothing is stored. Contents of files that usually hold secrets are
+  left out by file name. What was copied or moved from them into another file is only
+  masked, and masking is best effort, so read the summary before you paste it.
 - **Safe exec.** A dry run by default; with `--yes` the command is spawned
   without a shell. It gets no extra permission to edit files unless you also
   pass `--allow-edits`.

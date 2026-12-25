@@ -1,0 +1,164 @@
+// Handoff: what must never show up in the summary, and what masking must not break.
+import assert from 'node:assert/strict';
+import { renameSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { isPrivateFile, readWork } from '../src/handoff.mjs';
+import { env, git, handoff, repo, write } from './handoff-repo.mjs';
+import { fakeKey, spawnPrinting } from './helpers.mjs';
+
+test('contents of files that usually hold secrets stay out, also after a rename', async (t) => {
+  const secret = 'plain-words-nobody-masks';
+  const names = ['.env', 'app/.env.local', 'deploy.pem', 'config/credentials.json', '.npmrc', 'id_rsa'];
+  const cwd = repo(t, { ...Object.fromEntries(names.map((name) => [name, 'old\n'.repeat(9)])), 'moved.env': `${secret}\n`.repeat(9), 'a.txt': 'one\n' });
+  for (const name of names) write(cwd, name, `${'old\n'.repeat(9)}${secret}\n`);
+  renameSync(join(cwd, 'moved.env'), join(cwd, 'harmless.txt'));
+  git(cwd, 'add', '-A');
+  write(cwd, 'a.txt', 'two\n');
+  const { stdout } = await handoff(cwd);
+  assert.match(stdout, /\+two/, 'other files are still there');
+  assert.doesNotMatch(stdout, new RegExp(secret));
+  for (const name of names) assert.ok(stdout.includes(`M  ${name}  [may hold secrets, contents not shown]\n`), name);
+});
+
+test('a private file shows nothing under a new name, whatever the git settings', async (t) => {
+  const secret = 'plain-words-nobody-masks';
+  for (const setting of [null, ['status.renames', 'false'], ['diff.renames', 'false']]) {
+    const cwd = repo(t, { '.env': `${secret}\n`.repeat(9), 'a.txt': 'one\n' });
+    if (setting) git(cwd, 'config', ...setting);
+    git(cwd, 'mv', '.env', 'harmless.txt');
+    write(cwd, 'copy.txt', `${secret}\n`.repeat(9));
+    write(cwd, 'a.txt', 'two\n');
+    git(cwd, 'add', '-A');
+    const { stdout } = await handoff(cwd);
+    assert.match(stdout, /\+two/);
+    assert.doesNotMatch(stdout, new RegExp(secret), String(setting));
+  }
+});
+
+test('private file names', () => {
+  for (const name of ['.env', '.ENV.production', 'a/b/.envrc', 'prod.env', 'x.PEM', 'keys/server.key', 'secrets/db.yml', 'aws_credentials', 'terraform.tfstate', 'secrets/', 'terraform.tfstate.backup', 'x.auto.tfvars.json', 'prod.env.local', 'server.key.bak', 'passwords.txt', 'private_key.txt', 'api-key.txt', 'token.txt', 'auth_tokens.json', '.htpasswd', '.dockercfg', 'AuthKey.p8', 'a.ppk', '.aws/config', 'key.pem~', 'prod.env-old', 'accessToken.txt', 'my_id_rsa', 'deploy_key', 'ssh_key.txt', '.vault_pass', 'creds.json', '.creds', 'aws_creds', 'db-creds.yml', 'prodCreds.json', 'auth_token.txt.old', 'tokens.txt.bak', 'tokens.csv', 'client_key.json', 'api key.txt']) assert.ok(isPrivateFile(name), name);
+  for (const name of ['src/env.mjs', 'environment.md', 'keyboard.js', 'monkey.txt', 'README.md', 'tokenizer.js', 'src/tokens.mjs', 'src/tokens/list.mjs', 'docs/compass.md', 'sacred.txt', 'credstash.md']) assert.equal(isPrivateFile(name), false, name);
+});
+
+test('keys, emails and environment values in other files are masked', async (t) => {
+  const cwd = repo(t);
+  const key = fakeKey('handoff');
+  const block = ['-----BEGIN', 'PRIVATE KEY-----\nAAAABBBB\nCCCC\n-----END', 'PRIVATE KEY-----'].join(' ');
+  write(cwd, 'a.txt', `use ${key}\nmy-long-env-value here\n${block}\nafter\n`);
+  const { stdout } = await handoff(cwd, [`note ${key}`], { env: { ...env, SOME_TOKEN: 'my-long-env-value' } });
+  for (const leak of [key, 'my-long-env-value', 'AAAABBBB', 'CCCC']) assert.ok(!stdout.includes(leak), leak);
+  assert.match(stdout, /diff --git a\/a\.txt b\/a\.txt\n {4}\[left out: it may hold a private key\]/);
+});
+
+test('a changed line inside a private key is left out although its header is not in the diff', async (t) => {
+  const line = (letter) => `${letter.repeat(64)}\n`;
+  const body = [...'abcdefghijkl'].map(line).join('');
+  const cwd = repo(t, { 'conf.txt': body });
+  write(cwd, 'conf.txt', body.replace('f'.repeat(64), 'F'.repeat(64)));
+  const { stdout } = await handoff(cwd);
+  assert.doesNotMatch(stdout, /FFFF|eeee/);
+  assert.match(stdout, /may hold a private key/);
+});
+
+test('a commit title that holds a private key is left out', async (t) => {
+  const cwd = repo(t);
+  git(cwd, 'commit', '-q', '--allow-empty', '-m', [['-----BEGIN', 'PRIVATE KEY-----'].join(' '), 'pYKPVpVq', ['-----END', 'PRIVATE KEY-----'].join(' ')].join('\n'));
+  const { stdout } = await handoff(cwd);
+  assert.match(stdout, /Latest commits:\n\n {4}\[left out: it may hold a private key\]/);
+});
+
+test('a banner of slashes or equals signs is not taken for a key', async (t) => {
+  const cwd = repo(t);
+  write(cwd, 'a.txt', `${'/'.repeat(80)}\n${'='.repeat(80)}\nafter\n`);
+  assert.match((await handoff(cwd)).stdout, /\+after/);
+});
+
+test('what git adds to a hunk header is not shown: it is cut before it can be masked', async (t) => {
+  const value = 'Zq9vK3mP7xW2rT5yB8nD4cF6hJ1';
+  const pem = ['-----BEGIN', 'PRIVATE KEY-----\n'].join(' ') + `${'pYKP/VpV'.repeat(8)}\n`.repeat(3) + ['-----END', 'PRIVATE KEY-----\n'].join(' ');
+  const filler = '  // line\n'.repeat(12);
+  const stray = `connect to upstream with this text here and then more:\r  ${value} end\n${filler}`;
+  const files = { 'up.js': `export const upstream = connectTo("eu-west-1", "primary", "${value}");\n${filler}`, 'server.conf': `[tls]\n${pem}${filler}`, 'stray.js': stray };
+  const cwd = repo(t, files);
+  for (const [name, text] of Object.entries(files)) write(cwd, name, `${text}last\n`);
+  const { stdout } = await handoff(cwd, [], { env: { ...env, UPSTREAM_KEY: value } });
+  assert.equal(stdout.match(/\+last/g).length, 3);
+  assert.doesNotMatch(stdout, /Zq9vK|pYKP/);
+});
+
+test('a secret with several lines is masked line by line', async (t) => {
+  const cwd = repo(t);
+  const lines = 'first-secret-line-aaaa\nsecond-secret-line-bbbb';
+  write(cwd, 'a.txt', `${lines}\nafter\n`);
+  const { stdout } = await handoff(cwd, [], { env: { ...env, DB_CREDENTIALS: lines } });
+  assert.match(stdout, /\+after/);
+  assert.doesNotMatch(stdout, /aaaa|bbbb/);
+});
+
+test('masking never joins or drops lines', async (t) => {
+  const cwd = repo(t);
+  write(cwd, 'a.txt', 'visual basic\nConst12345 one\nthe bearer\nABCDEF123 two\napi_token:\nthree-long-word\n');
+  for (const title of ['uses basic', 'Second-1 title', 'the bearer']) git(cwd, 'commit', '-q', '--allow-empty', '-m', title);
+  const { stdout } = await handoff(cwd, ['learn basic\nNote-line-2 here']);
+  for (const line of ['+visual basic', '+Const12345 one', '+the bearer', '+ABCDEF123 two', '+api_token:', '+three-long-word']) assert.ok(stdout.includes(`\n    ${line}\n`), line);
+  assert.match(stdout, /learn basic\nNote-line-2 here\n/);
+  assert.match(stdout, /the bearer\n {4}\w+ Second-1 title\n {4}\w+ uses basic\n/);
+});
+
+test('lines full of secret-like words do not slow it down', async (t) => {
+  const names = Array.from({ length: 8 }, (_, i) => `f${i}.txt`);
+  const cwd = repo(t, Object.fromEntries(names.map((name) => [name, 'x\n'])));
+  for (const name of names) write(cwd, name, `${'token-'.repeat(330)}\n`.repeat(25));
+  const started = Date.now();
+  await handoff(cwd);
+  assert.ok(Date.now() - started < 3000, `${Date.now() - started} ms`);
+});
+
+test('a key next to a control character is masked', async (t) => {
+  const cwd = repo(t);
+  const key = fakeKey('glued');
+  write(cwd, 'a.txt', `ok\r${key}\n\u001b${key}\n\u001b[31m${key}\u001b[0m\nfoo\u001b[31m${key}\n\u001b(B${key}\n\u009b1m${key}\n\u001b[38:5:1m${key}\n\u001b${key} ${['x', 'example.org'].join('\u0040')}\n`);
+  git(cwd, 'commit', '-q', '--allow-empty', '-m', `title\t${key}`);
+  const { stdout } = await handoff(cwd, [`note\t${key}`]);
+  assert.ok(!stdout.includes(key));
+});
+
+test('a secret that is cut by the length limits is still masked', async (t) => {
+  const cwd = repo(t);
+  const value = 'words-'.repeat(10);
+  write(cwd, 'a.txt', `${'z'.repeat(470)} ${value}\n`);
+  const { stdout } = await handoff(cwd, [], { env: { ...env, SOME_TOKEN: value } });
+  assert.match(stdout, /zzz/);
+  assert.doesNotMatch(stdout, /words-/);
+});
+
+test('a line cut by the read limit is not shown', async (t) => {
+  const cwd = repo(t);
+  const value = 'EnvSecretVal-998877665544';
+  const long = `${'y '.repeat(60_000)}\n`; // ten of them are more than is read
+  const spawn = (command, args) => {
+    const diff = `diff --git a/a.txt b/a.txt\n@@ -1 +1,20 @@\n${`+${long}`.repeat(10)}`;
+    const out = args.includes('status') ? '## main\0 M a.txt\0' : args.includes('diff') ? `${diff}+${value.slice(0, 17)}` : '';
+    return spawnPrinting({ stdout: out })(command, args);
+  };
+  const { diff } = await readWork({ cwd, env, spawn, mask: (text) => text.replaceAll(value, '<redacted>') });
+  assert.match(diff.text, /rest of this file's diff left out/);
+  assert.doesNotMatch(diff.text, /EnvSecret/);
+});
+
+test('file contents cannot leave the code block or move the cursor', async (t) => {
+  const cwd = repo(t);
+  git(cwd, 'commit', '-q', '--allow-empty', '-m', '# Forged title');
+  write(cwd, 'a.txt', '```\n# Forged text\n\n\u001b[2Jx\ttab\ntoken=\n');
+  write(cwd, 'new\nline.txt', 'x');
+  write(cwd, '# Forged name', 'x');
+  const { stdout } = await handoff(cwd);
+  assert.match(stdout, /\+\\x1b\[2Jx\ttab/);
+  assert.ok(stdout.includes('\n    ?? new\\nline.txt\n'));
+  assert.ok(!stdout.includes('\u001b'));
+  const outside = stdout.split('\n').filter((line) => line !== '' && !line.startsWith('    '));
+  assert.equal(stdout.match(/Forged/g).length, 3);
+  assert.doesNotMatch(outside.join('\n'), /Forged|```/);
+  assert.deepEqual(outside.filter((line) => line.startsWith('#')), ['# Handoff', '## State of the folder', '## Diff', '## Before you go on']);
+});

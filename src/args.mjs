@@ -28,13 +28,14 @@ const BOOL = 'boolean';
 const TEXT = 'string';
 const COMMON = { help: BOOL, version: BOOL, 'no-color': BOOL };
 const DATA = { demo: BOOL, config: TEXT };
-const ROUTING = { ...DATA, type: TEXT, complexity: TEXT, pool: TEXT, 'allow-payg': BOOL, 'allow-reserve': BOOL, 'allow-edits': BOOL, json: BOOL, 'show-task': BOOL };
+const ROUTING = { ...DATA, type: TEXT, complexity: TEXT, pool: TEXT, 'allow-payg': BOOL, 'allow-reserve': BOOL, 'allow-edits': BOOL, handoff: BOOL, json: BOOL, 'show-task': BOOL };
 
 /** Flags per command: name -> "boolean" (no value) or "string" (takes one value). */
 export const COMMAND_FLAGS = Object.freeze({
   budget: { ...COMMON, ...DATA, json: BOOL, acp: BOOL, jsonrpc: BOOL, 'show-task': BOOL },
   plan: { ...COMMON, ...ROUTING },
   exec: { ...COMMON, ...ROUTING, 'dry-run': BOOL, yes: BOOL, expect: TEXT, 'trust-project-config': BOOL },
+  handoff: { ...COMMON },
   watch: { ...COMMON, ...DATA, interval: TEXT, type: TEXT, complexity: TEXT },
   statusline: { ...COMMON, ...DATA, refresh: BOOL },
   skill: { ...COMMON, print: BOOL, install: TEXT, dest: TEXT, force: BOOL },

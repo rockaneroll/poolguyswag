@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   files to the built-in `claude`, `codex`, `gemini` and `copilot` commands.
   Without it, `exec` says that a one-shot run may refuse to edit files. Nothing
   is allowed by default.
+- `pgs handoff ["<note>"]`: sums up the unfinished work in a git folder (branch,
+  latest commits, changed files, diff of files changed in place) for the next
+  agent. Files that usually hold secrets are listed by name only. With
+  `--handoff`, `plan` and `exec` add the summary, without the diff, to the task.
 - Pace: `budget` says how fast each quota window is being used, and whether it
   would be full before it resets. `plan` and `exec` warn when the chosen pool
   would be full within 5 hours. The choice itself does not change. Earlier

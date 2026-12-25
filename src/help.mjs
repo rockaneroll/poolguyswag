@@ -17,6 +17,8 @@ const ROUTING = `  --type <code|review|research|bulk|image>   task type (default
   --allow-reserve      let emergency reserve credits be selected
   --allow-edits        let the built-in claude, codex, gemini or copilot
                        command change files without asking
+  --handoff            add a summary of the unfinished work in this folder to
+                       the task (see: ${NAME} handoff --help)
   --json               print the decision as JSON
   --show-task          print the task text and command arguments (masked,
                        best effort)`;
@@ -67,6 +69,24 @@ ${ROUTING}
 ${DATA}
 
 Example: ${NAME} exec "fix the flaky test" --type code --yes
+`,
+  handoff: `Usage: ${NAME} handoff ["<note>"]
+
+Sum up the unfinished work in this folder for the next coding agent: branch,
+latest commits, changed files and the diff of files changed in place, as
+Markdown. It only runs git commands that read. ${NAME} cannot read the
+conversation of the agent that worked before, nor which files it read: say in
+the note what is done, what is left and what did not work.
+
+Files that usually hold secrets (.env, *.pem, "credentials" and the like) are
+listed by name only. Masking of keys in other files is best effort: read the
+summary before you paste it anywhere.
+
+plan and exec take --handoff to add the summary, without the diff, to a task.
+
+A note that starts with a dash goes after --: ${NAME} handoff -- "- login works"
+
+Example: ${NAME} handoff "login works; the logout test still fails" | pbcopy
 `,
   watch: `Usage: ${NAME} watch [--interval <s>] [options]
 
