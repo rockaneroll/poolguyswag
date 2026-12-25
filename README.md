@@ -1,16 +1,16 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-  <img src="docs/assets/logo-light.svg" alt="pgs logo: the letters pgs with a round p cut by a waterline, above the name poolguyswag" width="360">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rockaneroll/poolguyswag/main/docs/assets/logo-dark.svg">
+  <img src="https://raw.githubusercontent.com/rockaneroll/poolguyswag/main/docs/assets/logo-light.svg" alt="pgs logo: the letters pgs with a round p cut by a waterline, above the name poolguyswag" width="360">
 </picture>
 
 <h1>poolguyswag</h1>
 
 **One builder. A team of AI coding agents. Every pool in one view.**
 
-**The bridge between agent platforms: pgs shows every AI coding subscription and
-credit pool in one ACP-shaped view and routes each task to the right pool.**
+**See what is left in your coding-agent plans, and send each task to the right
+native CLI. No proxy. No config hacks.**
 
 [![test](https://github.com/rockaneroll/poolguyswag/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/rockaneroll/poolguyswag/actions/workflows/test.yml)
 ![Node.js >= 22](https://img.shields.io/badge/Node.js-%3E%3D_22-339933)
@@ -29,7 +29,7 @@ credit pool in one ACP-shaped view and routes each task to the right pool.**
 
 </div>
 
-<p align="center"><img src="docs/assets/demo.gif" alt="Terminal demo on sample data: pgs budget --demo lists four pools (Claude Max plan, Codex Plus, DeepSeek and Claude API credits) with usage and time left, then pgs plan --demo --show-task picks the expiring Claude API credits first and prints the claude -p command to run" width="900"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/rockaneroll/poolguyswag/main/docs/assets/demo.gif" alt="Terminal demo on sample data: pgs budget --demo lists four pools (Claude Max plan, Codex Plus, DeepSeek and Claude API credits) with usage and time left, then pgs plan --demo --show-task picks the expiring Claude API credits first and prints the claude -p command to run" width="900"></p>
 
 ## The new job: routing agents across pools
 
@@ -211,8 +211,8 @@ fresh as your last edit.
 | Meta (Muse) | `provider: "manual"` with your own `command` |
 | Any other local CLI or API credit pool | `provider: "manual"` with your own `command` |
 
-**Roadmap: native live probes.** xAI / Grok, Google Gemini CLI, Meta Muse, and
-more ACP-compatible harnesses. Not implemented yet; see [ROADMAP.md](ROADMAP.md).
+**Roadmap: native live probes.** xAI / Grok, Google Gemini CLI, Cursor, Meta
+Muse, and more ACP-compatible harnesses. Not implemented yet; see [ROADMAP.md](ROADMAP.md).
 
 ## Routing Rules
 
@@ -238,9 +238,9 @@ Default routes (`@expiring` = every eligible pool with a hard expiry):
 
 | Task type | Preference order |
 | --- | --- |
-| `code`, `research` | `@expiring`, `claude-plan`, `codex`, `deepseek` |
-| `review` | `@expiring`, `codex`, `claude-plan`, `deepseek` |
-| `bulk` | `deepseek`, `@expiring`, `codex`, `claude-plan` |
+| `code`, `research` | `@expiring`, `claude-plan`, `codex`, `deepseek`, `cursor`, `copilot`, `gemini`, `openrouter` |
+| `review` | `@expiring`, `codex`, `claude-plan`, `deepseek`, `cursor`, `copilot`, `gemini`, `openrouter` |
+| `bulk` | `deepseek`, `@expiring`, `codex`, `claude-plan`, `openrouter`, `gemini`, `copilot`, `cursor` |
 | `image` | `codex` only |
 
 ## Commands
@@ -396,6 +396,23 @@ does not edit your settings — add it to `~/.claude/settings.json` yourself:
 }
 ```
 
+### mcp
+
+```sh
+pgs mcp                        # stdio MCP server, started by your agent
+pgs mcp --demo                 # the same tools on sample data
+```
+
+Three read-only tools for any MCP client: `pgs_budget`, `pgs_plan` and
+`pgs_pools`. No task is executed through them, and task text and command
+arguments are left out of the answers. With `pgs` on PATH, add it to your agent
+yourself:
+
+```sh
+claude mcp add pgs -- pgs mcp
+codex mcp add pgs -- pgs mcp
+```
+
 ### skill
 
 ```sh
@@ -425,7 +442,7 @@ ignored unless `--config` is given.
 ```json
 {
   "thresholds": { "warm": 50, "tight": 85, "shortWindowBlockHeavy": 70, "expiringWithinDays": 14, "minCreditBalance": 2 },
-  "probes": { "claude": true, "codex": true, "deepseek": true },
+  "probes": { "claude": true, "codex": true, "deepseek": true, "openrouter": true, "copilot": true, "gemini": true, "cursor": true },
   "probeTimeoutMs": 15000,
   "allowReserve": false,
   "pools": [
@@ -466,8 +483,10 @@ ignored unless `--config` is given.
 `your-grok-cli` is a placeholder: use the command of the CLI you actually have.
 
 - `pools[]`: `id` is required, must be unique and cannot reuse a built-in id
-  (`claude-plan`, `codex`, `codex-credits`, `codex-reset-credits`, `deepseek`).
-  `label`, `provider` (`claude`, `codex`, `deepseek`, `manual`), `kind`
+  (`claude-plan`, `codex`, `codex-credits`, `codex-reset-credits`, `deepseek`,
+  `openrouter`, `copilot`, `gemini`, `cursor`).
+  `label`, `provider` (`claude`, `codex`, `deepseek`, `openrouter`, `copilot`,
+  `gemini`, `cursor`, `manual`), `kind`
   (`credits`, `payg`, `subscription`, `reserve`), `balance`, `granted`, `unit`
   (ISO 4217 code or a lowercase unit), `expiresAt`, `canRun`, `command`, `note`
   and `url` are optional. A percentage is computed only when you give both

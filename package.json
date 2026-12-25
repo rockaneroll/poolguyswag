@@ -1,20 +1,35 @@
 {
   "name": "poolguyswag",
   "version": "0.1.1",
-  "description": "The bridge between agent platforms: pgs shows every AI coding subscription and credit pool in one ACP-shaped view and routes each task to the right pool.",
+  "description": "See what is left in your coding-agent plans, and send each task to the right native CLI. No proxy. No config hacks.",
   "keywords": [
     "claude-code",
     "codex",
+    "github-copilot",
+    "openrouter",
     "deepseek",
+    "coding-agent",
+    "ai-agents",
     "quota",
     "rate-limits",
     "usage",
-    "scheduler",
     "router",
+    "mcp",
+    "mcp-server",
+    "statusline",
     "acp",
     "agent-client-protocol",
     "cli"
   ],
+  "homepage": "https://rockaneroll.github.io/poolguyswag/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rockaneroll/poolguyswag.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rockaneroll/poolguyswag/issues"
+  },
+  "author": "rockaneroll (https://github.com/rockaneroll)",
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
@@ -30,7 +45,8 @@
     "ROADMAP.md"
   ],
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "prepublishOnly": "npm test"
   },
   "engines": {
     "node": ">=22"

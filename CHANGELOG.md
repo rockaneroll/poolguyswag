@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `pgs watch`: a live panel with bars, reset countdowns and the current route.
+- `pgs statusline`: one line for Claude Code's status bar, served from a
+  30-second cache.
+- `pgs mcp`: a stdio MCP server with three read-only tools, `pgs_budget`,
+  `pgs_plan` and `pgs_pools`.
+- Live quota for OpenRouter and GitHub Copilot. Gemini CLI and Cursor are
+  detected, without their quota.
+- A website with the real router in the browser.
 - `pgs statusline` keeps the 5-hour and weekly plan limits Claude Code passes
   to it. When `/usage` returns no plan limits, `budget`, `plan`, `exec`,
   `watch`, `statusline` and `mcp` use them, marked as reported and with their
@@ -16,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The pool ids `openrouter`, `copilot`, `gemini` and `cursor` are built in now.
+  A config file with a manual pool of that name is rejected: rename the pool.
+  Every default route except `image` now ends with these four pools.
+- The package describes itself by what it does, and links to its website,
+  source and issue tracker.
+- The roadmap lists only what is still to come.
 - pgs now needs Node.js 22 or newer. Node 20 reached its end of life on
   2026-04-30 and is no longer tested. `.nvmrc` pins Node 26.15.1 for
   development, the version CI also uses.
@@ -46,6 +60,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   missing file went unnoticed; now the server stops with an error.
 - `pgs mcp --demo` no longer reads config files unless `--config` is given,
   like the other commands.
+
+### Security
+
+- A secret from the environment is masked whole when it contains a status word
+  such as `CALM`, or when it starts with another, shorter secret.
 
 ## [0.1.1] - 2026-12-14
 

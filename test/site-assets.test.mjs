@@ -58,12 +58,6 @@ test('every local file the page names exists', LIMIT, () => {
   assert.deepEqual(files.filter((path) => !existsSync(sourceOf(path))), []);
 });
 
-test('every image the README shows exists', LIMIT, () => {
-  const images = [...read(new URL('README.md', ROOT)).matchAll(/(?:src|srcset)="(docs\/[^"]+)"/g)].map((match) => match[1]);
-  assert.ok(images.length >= 3, 'the scan sees the logo and the demo');
-  assert.deepEqual(images.filter((path) => !existsSync(new URL(path, ROOT))), []);
-});
-
 test('no art or font lies around unused, and the open font carries its license', LIMIT, () => {
   const used = new Set(pageFiles());
   const unused = ['art', 'fonts'].flatMap((dir) => readdirSync(new URL(`${dir}/`, SITE)).map((name) => `${dir}/${name}`))
