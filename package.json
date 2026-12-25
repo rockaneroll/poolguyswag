@@ -33,6 +33,6 @@
     "test": "node --test"
   },
   "engines": {
-    "node": ">=20.3"
+    "node": ">=22"
   }
 }
