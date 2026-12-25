@@ -8,7 +8,7 @@
  *
  * Only those numbers and the time they were reported are stored.
  */
-import { isNum, toMs, unixSecondsToIso } from './model.mjs';
+import { isNum, toIso, toMs, unixSecondsToIso } from './model.mjs';
 import { cacheFile, readPrivateJson, writePrivateJson } from './statusline.mjs';
 
 const MINUTE_MS = 60_000;
@@ -70,16 +70,22 @@ export function saveClaudeLimits(file, payload, nowMs) {
 
 /**
  * @returns {{ at: number, session?: object, week?: object }|null} Entries as
- *   buildClaudePools() takes them; `at` is when the oldest one was reported.
+ *   buildClaudePools() takes them; `at` is when the oldest one was reported, and
+ *   a newer one has its own `readAt`.
  */
 export function readClaudeLimits(file, now) {
   const nowMs = toMs(now);
   const recent = Object.entries(storedWindows(file, nowMs)).filter(([, window]) => nowMs - window.at <= MAX_AGE_MS);
   const { five_hour: session, seven_day: week } = Object.fromEntries(recent);
   if (!session && !week) return null;
-  const entry = (window) => ({ usedPercent: window.used_percentage, resetsAt: unixSecondsToIso(window.resets_at) });
+  const at = Math.min(session?.at ?? Infinity, week?.at ?? Infinity);
+  const entry = (window) => ({
+    usedPercent: window.used_percentage,
+    resetsAt: unixSecondsToIso(window.resets_at),
+    ...(window.at > at ? { readAt: toIso(window.at) } : {}),
+  });
   return {
-    at: Math.min(session?.at ?? Infinity, week?.at ?? Infinity),
+    at,
     ...(session ? { session: entry(session) } : {}),
     ...(week ? { week: entry(week) } : {}),
   };

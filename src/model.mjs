@@ -66,6 +66,8 @@ export const SHORT_WINDOW_MS = 5 * HOUR_MS;
  * @property {number} [remaining]    Amount left, in `unit` (a balance).
  * @property {string} [unit]         ISO 4217 code ("USD") or a lowercase unit ("credits").
  * @property {string} [resetsAt]     RFC 3339 instant when the window resets.
+ * @property {string} [readAt]       When this number was reported, if that differs from the pool's `checkedAt`.
+ * @property {import('./pace.mjs').Pace} [pace]  How fast the window is being used (pace.mjs).
  * @property {string} [resetsRaw]    Provider prose we could not turn into `resetsAt`.
  *
  * A short-window meter at 0% with no reset time means the window has not started.

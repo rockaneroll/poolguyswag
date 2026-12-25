@@ -20,6 +20,7 @@ import { helpFor } from './help.mjs';
 import { runMcpServer } from './mcp.mjs';
 import { COMPLEXITIES, STATUSES, TASK_TYPES, toIso, withStatus } from './model.mjs';
 import { collectPools } from './probes/index.mjs';
+import { historyFile, trackPace } from './history.mjs';
 import { redact, redactDeep, sanitizeError, secretsFromEnv } from './redact.mjs';
 import { colorEnabled, renderBudget, renderPlan } from './render.mjs';
 import { RouterError, plan } from './router.mjs';
@@ -87,8 +88,12 @@ Exit codes: 0 ok · 1 error · 2 usage error · 3 no eligible pool (plan, exec)
 Try it:     ${NAME} budget --demo
 `;
 
-/** What the probes get: the injected I/O plus the plan limits statusline stored. */
-const probeDeps = (ctx) => ({ ...ctx.deps, claudeLimits: (now) => readClaudeLimits(limitsFile(ctx), now) });
+/** What the probes get: the injected I/O, the plan limits statusline stored, and earlier readings for the pace. */
+const probeDeps = (ctx) => ({
+  ...ctx.deps,
+  claudeLimits: (now) => readClaudeLimits(limitsFile(ctx), now),
+  trackPace: ctx.deps?.trackPace ?? ((pools, now) => trackPace(historyFile(ctx), pools, now)),
+});
 
 /** The config a command runs with; --demo ignores config files unless --config is given. */
 const readConfig = (flags, ctx) => (flags.demo === true && !flags.config

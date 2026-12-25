@@ -53,6 +53,7 @@ function windowMeter(id, window, entry) {
   const meter = { id, label: windowLabel(window), window, usedPercent: entry.usedPercent };
   if (entry.resetsAt) meter.resetsAt = entry.resetsAt;
   else if (entry.resetsRaw) meter.resetsRaw = entry.resetsRaw;
+  if (entry.readAt) meter.readAt = entry.readAt;
   return meter;
 }
 

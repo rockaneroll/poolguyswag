@@ -51,6 +51,7 @@ export const sealedDeps = (overrides = {}) => ({
   fetch: forbidden('use the network'),
   env: {},
   now: () => new Date(NOW),
+  trackPace: (pools) => pools, // reads and writes the cache folder unless a test asks for it
   ...overrides,
 });
 

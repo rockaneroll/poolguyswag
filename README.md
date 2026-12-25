@@ -276,6 +276,16 @@ pgs budget --acp            # ACP "Quotas and Limits" snapshot (Draft, unstable)
 pgs budget --acp --jsonrpc  # the same, wrapped as a quota/status_update notification
 ```
 
+Below the table, `PACE` says how fast each window is being used. "70% used" can
+mean the last 12 minutes or the last 4 hours, so a line reads, for example,
+`Claude plan, 5h window: +45% in the last 12m; at this pace it is full in 8m,
+before it resets in 1h12m`. It compares with an earlier reading of the same
+window. Without one that is old enough to compare with, it uses the average
+since the window started and says so;
+with too little to go on, it says nothing. The pace never changes the choice of
+pool: `plan` and `exec` add a warning when the chosen pool would be full within
+5 hours. `--demo` has no history, so it shows no pace.
+
 ### plan
 
 Picks the pool for a task and explains why. Nothing is executed.
@@ -501,6 +511,7 @@ ignored unless `--config` is given.
   "probeTimeoutMs": 15000,
   "allowPayg": false,
   "allowReserve": false,
+  "history": true,
   "pools": [
     {
       "id": "claude-api",
@@ -547,6 +558,8 @@ ignored unless `--config` is given.
   (ISO 4217 code or a lowercase unit), `expiresAt`, `canRun`, `complexTasks`,
   `command`, `note` and `url` are optional. A percentage is computed only when you give both
   `balance` and `granted`.
+- `history` (default `true`): keep earlier quota readings on this machine, so
+  that `budget` can tell how fast a window is being used.
 - `kind` defaults to `credits`: a prepaid balance that tasks may use. Set
   `kind: "payg"` on a metered pool, or the pay-as-you-go lock does not cover it.
 - A pool with `expiresAt` and a known balance is part of `@expiring` once it
@@ -739,6 +752,15 @@ Be aware of what this is and is not:
   refused. The commands it starts inherit your environment, as from a shell,
   except that `ANTHROPIC_API_KEY` is removed for the Claude plan.
 - **Read-only probes.** Reset credits are never redeemed.
+- **Quota history.** To work out the pace, pgs keeps earlier readings of your
+  quota windows: pool and window ids, percentages, reset times and when they
+  were read. No account, task or balance is stored; after you sign in to another
+  account in the same folder, or switch it with a variable such as `GH_TOKEN`,
+  the first paces can mix the two (in a monthly window for about 6 days, or
+  since the last reading if that is longer); delete the cache folder to start
+  afresh. A window's readings go when it
+  resets. They sit in the same private folder as the statusline cache below;
+  `"history": false` in the config turns this off.
 - **Statusline cache.** `pgs statusline` keeps its last printed line (labels,
   percentages, amounts, times; plain and colored) per workspace and config,
   and the Claude plan limits it was given (percentages and times), in
