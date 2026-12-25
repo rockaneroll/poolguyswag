@@ -55,6 +55,7 @@ export function manualPool(entry, now = new Date()) {
     source: 'config',
     meters: hasNumbers ? [meter] : [],
     expiresAt: toIso(entry.expiresAt),
+    complexTasks: entry.complexTasks,
     command: entry.command,
     note: entry.note,
   });

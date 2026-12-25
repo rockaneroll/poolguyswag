@@ -14,16 +14,19 @@
  *      then they rank after every normal pool.
  *   4. A heavy task (complex, or any bulk job) is blocked from a pool whose
  *      short window (<= 5h) is at or above `shortWindowBlockHeavy`.
- *   5. Expiring first: a pool with a hard expiry and a usable balance takes
- *      the "@expiring" slot of the route (ahead of the whole route when the
- *      route has no such slot), soonest expiry first.
+ *   5. Expiring first: a pool with a usable balance that expires for good
+ *      within `expiringWithinDays` takes the "@expiring" slot of the route
+ *      (ahead of the whole route when the route has no such slot), soonest
+ *      expiry first. A complex task only goes there when the pool is strong
+ *      enough: it runs on the CLI of a plan, or says `complexTasks: true`.
+ *      Pools marked `complexTasks: false` never get a complex task.
  *   6. Otherwise the configured route order; ties go to the lower usage.
  *   7. Tight quota changes the pool, never the model: no weaker model is
  *      ever suggested.
  */
 import {
   COMPLEXITIES, DEFAULT_THRESHOLDS, ROUTE_EXPIRING, TASK_TYPES,
-  balanceOf, deriveStatus, formatCountdown, isExpired, isHeavyTask, isNum, isShortWindow, maxUsedPercent, toIso, toMs,
+  balanceOf, deriveStatus, formatCountdown, isExpired, isHeavyTask, expiresWithin, isNum, isShortWindow, maxUsedPercent, toIso, toMs,
 } from './model.mjs';
 import { buildArgv, formatCommand } from './command.mjs';
 import { withEdits } from './edits.mjs';
@@ -40,6 +43,9 @@ export class RouterError extends Error {
     this.code = code;
   }
 }
+
+// Credits of these providers run on the same CLI as the plans, so they suit complex tasks unless the config says no.
+const PLAN_PROVIDERS = ['claude', 'codex'];
 
 const metersOf = (pool) => pool.meters ?? [];
 const usedOf = (meter) => (isNum(meter.usedPercent) ? meter.usedPercent : -1);
@@ -88,11 +94,15 @@ function assess(pool, ctx) {
   const usable = probe.ok === true && status !== 'EXHAUSTED' && status !== 'UNKNOWN';
   const balance = balanceOf(pool);
   const tooLow = isSpendable(pool) && balance !== undefined && balance < t.minCreditBalance;
+  const tooWeak = ctx.complex && pool.complexTasks === false;
   if (pool.kind === 'payg' && !ctx.paygAllowed) {
-    return skip('pay as you go — never used unless --allow-payg', { paygOnly: usable && !tooLow });
+    return skip('pay as you go — never used unless --allow-payg', { paygOnly: usable && !tooLow && !tooWeak });
   }
   if (pool.reserve && !ctx.reserveAllowed) {
-    return skip('reserve (emergency reset credits) — never used unless --allow-reserve', { reserveOnly: usable });
+    return skip('reserve (emergency reset credits) — never used unless --allow-reserve', { reserveOnly: usable && !tooWeak });
+  }
+  if (tooWeak && status !== 'EXHAUSTED' && !tooLow) {
+    return skip('not for complex tasks ("complexTasks": false in your config)', { tooWeak });
   }
   if (!probe.ok) return unknown(`probe failed (${probe.error ?? 'unknown error'})`);
   if (status === 'UNKNOWN') return unknown('no usage data');
@@ -112,30 +122,49 @@ function assess(pool, ctx) {
   return { pool, status, verdict: pool.reserve ? 'reserve' : 'eligible' };
 }
 
-/** Rule 5: the expiry instant of a pool worth burning first, else undefined. */
+/** Rule 5: the `expiry` of credits that lapse; `waits` says why they do not go first, when they do not. */
 function hardExpiry(pool, ctx) {
   const expiry = toMs(pool.expiresAt);
   const balance = balanceOf(pool);
-  const worthIt = balance !== undefined && balance >= ctx.thresholds.minCreditBalance;
-  return !pool.reserve && expiry !== undefined && expiry > ctx.now && worthIt ? expiry : undefined;
+  if (pool.reserve || expiry === undefined || expiry <= ctx.now) return {};
+  if (balance === undefined) return pool.kind === 'credits' ? { expiry, waits: 'balance unknown, so it does not go first' } : {};
+  if (balance < ctx.thresholds.minCreditBalance) return {};
+  const days = ctx.thresholds.expiringWithinDays;
+  const isPlan = pool.kind === 'subscription';
+  if (!expiresWithin(pool, days, ctx.now)) return isPlan ? {} : { expiry, waits: `not within ${days}d of expiry yet, so it does not go first` };
+  const strong = pool.complexTasks ?? (isPlan || PLAN_PROVIDERS.includes(pool.provider));
+  if (ctx.complex && !strong) {
+    return { expiry, waits: 'complex tasks go to the plans first ("complexTasks": true on this pool changes that)' };
+  }
+  return { expiry };
 }
 
 /**
  * Rules 5–6: order the eligible pools. A pool named in the route sits at its
  * index; an expiring pool that is not named takes the "@expiring" slot (index
  * -1, ahead of everything, when the route has none); the rest follow the
- * route. Ties: sooner expiry, then lower max usedPercent, then display order.
+ * route: plans, then credits, then pay as you go. Credits that have to wait come
+ * right after the last plan, and after credits that the route names: prepaid
+ * money goes before metered money where the route allows.
+ * Ties: sooner expiry, then lower max usedPercent, then display order.
  */
 function rank(entries, ctx) {
   const { route } = ctx;
   const slot = route.indexOf(ROUTE_EXPIRING);
   entries.forEach((entry, order) => {
     const listed = route.indexOf(entry.pool.id);
-    const expiry = hardExpiry(entry.pool, ctx);
+    const { expiry, waits } = hardExpiry(entry.pool, ctx);
     if (listed !== -1) Object.assign(entry, { via: 'route', rank: listed, order });
-    else if (expiry !== undefined) Object.assign(entry, { via: 'expiring', rank: slot, expiry, order });
-    else Object.assign(entry, { via: 'unlisted', rank: route.length, order });
+    else if (expiry !== undefined && !waits) Object.assign(entry, { via: 'expiring', rank: slot, expiry, order });
+    else {
+      const { kind } = entry.pool;
+      const last = route.length + (kind === 'payg' ? 2 : kind === 'subscription' ? 0 : 1);
+      Object.assign(entry, { via: 'unlisted', rank: waits && kind !== 'payg' ? undefined : last, expiry, waits, order });
+    }
   });
+  const ahead = ({ pool, via }) => pool.kind === 'subscription' || (pool.kind !== 'payg' && via === 'route');
+  const lastPlan = Math.max(slot, ...entries.filter(ahead).map((entry) => entry.rank ?? slot));
+  for (const entry of entries) entry.rank ??= lastPlan + 0.5;
   const load = (entry) => maxUsedPercent(entry.pool) ?? Infinity;
   const soonest = (entry) => entry.expiry ?? Infinity;
   return entries.sort((a, b) => a.rank - b.rank || soonest(a) - soonest(b) || load(a) - load(b) || a.order - b.order);
@@ -160,7 +189,7 @@ function explain(entry, ctx, chosen) {
       ? `route: first pool with room on the ${ctx.type} route (${ctx.route.map((id) => (id === '@expiring' || ctx.knownIds?.has(id) || /^[a-z0-9][a-z0-9._-]{0,63}$/.test(id) ? id : '(invalid entry not shown)')).join(' → ')}) — ${usage}`
       : `next on the ${ctx.type} route — ${usage}`;
   }
-  return `${chosen ? 'off-route fallback: ' : ''}not on the ${ctx.type} route, but can run ${ctx.type} tasks — ${usage}`;
+  return `${chosen ? 'off-route fallback: ' : ''}not on the ${ctx.type} route, but can run ${ctx.type} tasks — ${usage}${entry.waits ? `; ${entry.waits}` : ''}`;
 }
 
 /** No pool is usable: say when the first one frees up, and what else is possible. */
@@ -181,6 +210,8 @@ function waitAdvice(assessed, ctx) {
   if (reserve) parts.push(`emergency option: --allow-reserve (${reserve.pool.label}: ${describePool(reserve.pool, ctx.now)})`);
   const blocked = assessed.find((entry) => entry.blocked);
   if (blocked) parts.push(`to run above the heavy-task line anyway, name the pool: --pool ${blocked.pool.id}`);
+  const weak = assessed.find((entry) => entry.tooWeak);
+  if (weak) parts.push(`to use a pool marked "complexTasks": false anyway, name it: --pool ${weak.pool.id}`);
   return { recommendation: parts.join('; '), waitUntil: next ? toIso(next.readyAt) : undefined };
 }
 
@@ -222,6 +253,7 @@ export function plan(input = {}) {
   const ctx = {
     type,
     heavy: isHeavyTask(type, complexity),
+    complex: complexity === 'complex',
     thresholds: { ...DEFAULT_THRESHOLDS, ...config.thresholds },
     now: toMs(input.now) ?? Date.now(),
     paygAllowed: input.allowPayg === true || config.allowPayg === true,
@@ -233,7 +265,7 @@ export function plan(input = {}) {
 
   const assessed = pools.map((pool) => assess(pool, ctx));
   const tier = (verdict) => assessed.filter((entry) => entry.verdict === verdict);
-  const ranked = [...rank(tier('eligible'), ctx), ...tier('reserve'), ...tier('unknown')];
+  const ranked = [...rank(tier('eligible'), ctx), ...tier('reserve'), ...rank(tier('unknown'), ctx)];
   const reasons = [];
   const warnings = [];
   let chosen = ranked[0];

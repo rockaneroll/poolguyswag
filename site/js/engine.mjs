@@ -245,8 +245,10 @@ export function createEngine(core) {
     }
 
     if (s.pools.apiCredits) {
-      // Use-it-or-lose-it API credits declared by hand: the pool to burn first.
+      // Use-it-or-lose-it API credits declared by hand.
       const expiresIn = s.apiExpiresDays > 0 ? s.apiExpiresDays * DAY : EXPIRES_TODAY_OFFSET;
+      // The last day that counts as expiring: the head start would push it out.
+      const lastDay = s.apiExpiresDays === DEFAULT_CONFIG.thresholds.expiringWithinDays;
       pools.push(
         manualPool(
           {
@@ -257,7 +259,7 @@ export function createEngine(core) {
             balance: s.apiLeft,
             granted: API_CREDITS_GRANTED,
             unit: 'USD',
-            expiresAt: iso(expiresIn),
+            expiresAt: iso(lastDay ? expiresIn - SLACK : expiresIn),
             note: 'Monthly API credits, no rollover',
           },
           now,

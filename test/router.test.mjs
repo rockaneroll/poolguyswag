@@ -55,7 +55,7 @@ test('tight quota switches the pool, never the model', () => {
 });
 
 test('expiring first: hard-expiry credits beat renewing pools, soonest expiry first', () => {
-  const pools = [claudePlan(), codex(), credits('late', 50, 20 * DAY), credits('soon', 50, 5 * DAY)];
+  const pools = [claudePlan(), codex(), credits('late', 50, 10 * DAY), credits('soon', 50, 5 * DAY)];
   const decision = decide(pools);
   assert.deepEqual(chain(decision), ['soon', 'late', 'claude-plan', 'codex']);
   assert.match(decision.reasons[0], /^expiring first: soon has \$50\.00 left and expires in 5d \(hard expiry, no rollover\)/);

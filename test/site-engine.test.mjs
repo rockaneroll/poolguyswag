@@ -306,3 +306,10 @@ test('normalizeUsedInput: whole percent clamped to 0..100', () => {
   assert.equal(normalizeUsedInput(101), 100);
   assert.equal(normalizeUsedInput(55.6), 56);
 });
+
+test('the credits go first at 14 days on the slider, not at 15', () => {
+  const at = (apiExpiresDays) => engine.run({ ...DEFAULT_STATE, complexity: 'normal', apiExpiresDays }, NOW);
+  assert.equal(at(14).decision.chosen.poolId, 'claude-api');
+  assert.notEqual(at(15).decision.chosen.poolId, 'claude-api');
+  assert.match(at(15).planText.replace(/\s+/g, ' '), /expires in 15d; not within 14d of expiry yet, so it does not go first/);
+});

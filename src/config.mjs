@@ -43,7 +43,7 @@ export const DEFAULT_CONFIG = deepFreeze({
   /**
    * Manual pools the tool cannot probe, typically expiring API credits:
    * { id, label, provider, kind: "credits", balance, granted, unit: "USD",
-   *   expiresAt, canRun, command, note, url }
+   *   expiresAt, canRun, complexTasks, command, note, url }
    */
   pools: [],
 
@@ -61,7 +61,7 @@ export const DEFAULT_CONFIG = deepFreeze({
 
   /**
    * Preference order per task type. Entries are pool ids; "@expiring" stands
-   * for every eligible pool with a hard expiry (use-it-or-lose-it credits),
+   * for use-it-or-lose-it credits that expire within `expiringWithinDays`,
    * soonest expiry first. DeepSeek and OpenRouter are pay as you go: they keep
    * their place here but count only when `allowPayg` is on.
    *   code / research: burn expiring credits, then the Claude plan, Codex, DeepSeek

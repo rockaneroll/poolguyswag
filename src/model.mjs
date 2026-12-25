@@ -37,7 +37,7 @@ export const BUILTIN_POOL_IDS = Object.freeze({
   CURSOR: 'cursor',
 });
 
-/** Route placeholder: "every eligible pool with a hard expiry, soonest first". */
+/** Route placeholder: "credits close to a hard expiry, soonest first" (router rule 5). */
 export const ROUTE_EXPIRING = '@expiring';
 
 export const DEFAULT_THRESHOLDS = Object.freeze({
@@ -91,6 +91,7 @@ export const SHORT_WINDOW_MS = 5 * HOUR_MS;
  * @property {string} [expiresAt]    Hard expiry of the whole pool (no rollover).
  * @property {boolean} [reserve]     Emergency reserve (reset credits): never routed to by default.
  * @property {string[]} canRun       Task types it can serve; empty = informational only.
+ * @property {boolean} [complexTasks] Strong enough for complex tasks? Absent = not stated.
  * @property {string} [command]      Command template containing "{task}".
  * @property {string} [url]          Where the user can inspect this pool's usage.
  * @property {'available'|'exhausted'|'unavailable'} [state]
