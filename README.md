@@ -308,7 +308,8 @@ Skipped
 
 Options: `--type code|review|research|bulk|image` (default `code`),
 `--complexity complex|normal` (default `normal`), `--pool <id>`,
-`--allow-payg`, `--allow-reserve`, `--json`, `--show-task`. Exit code 3 means no
+`--allow-payg`, `--allow-reserve`, `--allow-edits` (see [exec](#exec)),
+`--json`, `--show-task`. Exit code 3 means no
 pool has room; the output then says how long to wait. By default the task text
 and command arguments are not printed (only the pool, the command name and the
 task length); `--show-task` prints them, still with best-effort masking.
@@ -320,6 +321,7 @@ Plans, then runs the chosen command. It is a dry run unless you pass `--yes`.
 ```sh
 pgs exec "refactor the auth module and add tests" --complexity complex        # dry run
 pgs exec "refactor the auth module and add tests" --complexity complex --yes  # really run
+pgs exec "refactor the auth module and add tests" --complexity complex --yes --allow-edits  # and let it edit files
 ```
 
 Without `--yes` (or with `-n, --dry-run`) it prints the decision and
@@ -333,6 +335,39 @@ plan. With `--demo`, `--yes` is ignored and nothing runs.
 the one you approved. A command defined in a project-local
 `poolguyswag.config.json` is only run with `--yes --trust-project-config`, and
 the plan shows where each non-built-in command came from.
+
+**Editing files.** `exec` starts a one-shot run with nobody there to approve
+anything, so a CLI that asks before it edits a file refuses instead. pgs does
+not loosen that on its own. `--allow-edits` adds the CLI's own option, for that
+one run:
+
+| Built-in command | Edits without the flag | `--allow-edits` adds | Also allowed by that option |
+| --- | --- | --- | --- |
+| `claude -p` | No, unless your settings allow it | `--permission-mode acceptEdits` | `mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp` and `sed` in the folder. Other commands, such as tests, still need an allow rule. |
+| `codex exec` | Depends on your config and on whether you trust the folder; read-only when neither is set | `--sandbox workspace-write` | Commands inside the sandbox, and writing in the temp folders. Network stays off unless your config turns it on. |
+| `gemini -p` | No, unless your settings allow it | `--approval-mode auto_edit` | Fetching web pages. |
+| `copilot -p` | No, unless a saved approval or a variable such as `COPILOT_ALLOW_ALL` allows it | `--allow-tool=write` | Writing in the system temp folder. |
+
+This follows each vendor's documentation and source as of December 2026.
+
+- For `claude`, `codex` and `gemini` the option replaces the default mode in
+  your settings for that run, whether yours is stricter or looser. For `copilot`
+  it adds one allow rule.
+- Your deny rules still apply in `claude`, `gemini` and `copilot`. In `codex`
+  the option also replaces your permission profile (`default_permissions`),
+  including its deny rules. If you use one, leave the flag out and put the
+  command you want in `commands.codex`.
+- `gemini` stops with an error in a folder it does not trust. `codex` still
+  refuses edits in a project you marked as untrusted, unless your config sets
+  `approval_policy`.
+- `claude`, `codex` and `gemini` protect some files in the folder, such as their
+  own settings; edits there are refused even with the flag. `claude` and `codex`
+  also protect `.git`, so `codex` cannot commit.
+- Any other command is never changed, and neither is a `command` you set on a
+  pool: put the options you want in the template. A `commands` entry that repeats
+  the built-in text counts as built in. `aider` edits files, and commits them,
+  without this flag. For `agent`, check its own documentation.
+- An exit code of 0 does not prove that files changed, so check `git diff`.
 
 ```sh
 node bin/poolguyswag.mjs exec "refactor the auth module and add tests" --type code --complexity complex --demo --no-color
@@ -363,6 +398,7 @@ Skipped
     task moved (resets in 1h12m)
   - DeepSeek (deepseek): pay as you go — never used unless --allow-payg
 
+note: claude may refuse to edit files in this run, because nobody is there to approve; --allow-edits lets it
 warning: --yes would refuse to run — ANTHROPIC_API_KEY is not set, so claude would bill your subscription instead of Claude API credits — export the key, or choose another pool with --pool
 dry run: nothing executed (pass --yes to run)
 ```
@@ -697,7 +733,8 @@ Be aware of what this is and is not:
   Files are `0600` in a `0700` folder on macOS and Linux; delete the folder
   to reset.
 - **Safe exec.** A dry run by default; with `--yes` the command is spawned
-  without a shell.
+  without a shell. It gets no extra permission to edit files unless you also
+  pass `--allow-edits`.
 
 ## Contributing
 
