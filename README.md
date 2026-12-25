@@ -13,7 +13,7 @@
 credit pool in one ACP-shaped view and routes each task to the right pool.**
 
 [![test](https://github.com/rockaneroll/poolguyswag/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/rockaneroll/poolguyswag/actions/workflows/test.yml)
-![Node.js >= 20.3](https://img.shields.io/badge/Node.js-%3E%3D_20.3-339933)
+![Node.js >= 22](https://img.shields.io/badge/Node.js-%3E%3D_22-339933)
 ![Zero Dependencies](https://img.shields.io/badge/Zero-Dependencies-2ea44f)
 [![Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue)](LICENSE)
 [![ACP Quota Draft](https://img.shields.io/badge/ACP-Quota_Draft-8A2BE2)](https://agentclientprotocol.com/rfds/quotas-and-limits)

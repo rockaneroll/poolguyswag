@@ -9,7 +9,7 @@ npm test
 ```
 
 The tests use `node:test` and need no dependencies, no network and no real
-CLIs. Please test on Node 20, 22, 24 and 26.
+CLIs. Please test on Node 22, 24 and 26.
 
 ## Rules
 
@@ -28,7 +28,7 @@ Keep commits small, with descriptive messages.
 
 ## Pull request checklist
 
-- [ ] `npm test` passes on Node 20, 22, 24 and 26
+- [ ] `npm test` passes on Node 22, 24 and 26
 - [ ] No new dependencies
 - [ ] Tests added or updated, and none removed
 - [ ] All files are at most 350 lines

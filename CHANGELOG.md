@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- pgs now needs Node.js 22 or newer. Node 20 reached its end of life on
+  2026-04-30 and is no longer tested. `.nvmrc` pins Node 26.15.1 for
+  development, the version CI also uses.
 - `--demo` sample data now shows four pools: Claude Max plan, Codex Plus,
   DeepSeek and Claude API credits. The Opus weekly, Codex credits and Codex
   reset credits sample pools are gone from `--demo` output; reserve-pool
