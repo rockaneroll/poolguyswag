@@ -120,8 +120,9 @@ should run, and why:
 - **Zero-token live probes.** Usage is read by asking the CLIs you already
   use, plus one balance or key request each for DeepSeek and OpenRouter. None
   of them is a model call.
-- **Expiring credits first.** Credits with a hard expiry and a usable balance
-  are spent before pools that renew.
+- **Expiring credits first, when it matters.** Credits that expire for good
+  within 14 days are spent before pools that renew. A complex task is not
+  pushed to a pool that may be too weak for it.
 - **Pay as you go stays locked.** A metered balance is shown, but no task goes
   to it until you pass `--allow-payg`.
 - **Switch pool, not model.** When quota is tight the task moves to another
@@ -236,13 +237,18 @@ Applied in order; every decision lists its reasons with the live numbers.
 4. **Heavy tasks avoid hot short windows.** A task is heavy when it is
    `complex` or of type `bulk`. A pool whose 5-hour window is at or above 70%
    used is blocked for heavy tasks; normal tasks may use it until 100%.
-5. **Expiring first.** Credits with a hard expiry and a usable balance go
-   before pools that renew; the soonest expiry first.
+5. **Expiring first, close to the date.** Credits with a usable balance that
+   expire for good within 14 days (`expiringWithinDays`) go before pools that
+   renew; the soonest expiry first. Credits that expire later wait behind your
+   plans, but still go before pay-as-you-go pools that come later on the route.
+   A `complex` task goes to expiring credits first only when they run on the
+   same CLI as a plan (`provider` is `claude` or `codex`) or the pool says
+   `"complexTasks": true`; other credits wait in the same way.
 6. **Then the route** for the task type; ties go to the pool with lower usage.
 7. **Change the pool, never the model.** When quota is tight the task moves to
    another pool, or waits. A weaker model is never suggested.
 
-Default routes (`@expiring` = every eligible pool with a hard expiry):
+Default routes (`@expiring` = the credits that rule 5 puts first):
 
 | Task type | Preference order |
 | --- | --- |
@@ -538,13 +544,21 @@ ignored unless `--config` is given.
   `label`, `provider` (`claude`, `codex`, `deepseek`, `openrouter`, `copilot`,
   `gemini`, `cursor`, `manual`), `kind`
   (`credits`, `payg`, `subscription`, `reserve`), `balance`, `granted`, `unit`
-  (ISO 4217 code or a lowercase unit), `expiresAt`, `canRun`, `command`, `note`
-  and `url` are optional. A percentage is computed only when you give both
+  (ISO 4217 code or a lowercase unit), `expiresAt`, `canRun`, `complexTasks`,
+  `command`, `note` and `url` are optional. A percentage is computed only when you give both
   `balance` and `granted`.
 - `kind` defaults to `credits`: a prepaid balance that tasks may use. Set
   `kind: "payg"` on a metered pool, or the pay-as-you-go lock does not cover it.
-- A pool with `expiresAt` is part of `@expiring`. A pool that is not named on a
-  route is still considered, after the pools that are.
+- A pool with `expiresAt` and a known balance is part of `@expiring` once it
+  expires within `expiringWithinDays`, unless the route names it: a named pool
+  keeps its place. A pool that is not named on a route is still considered,
+  after the pools that are: plans, then credits, then pay as you go. Credits with an
+  `expiresAt` that have to wait come after your plans that have room, and before
+  every pay-as-you-go pool that the route does not put earlier than those.
+- `complexTasks` says whether a pool is strong enough for `complex` tasks.
+  `true`: it may go first while it is expiring. `false`: it never gets one,
+  unless you name it with `--pool`. Left out: a complex task goes to your plans
+  first, except for expiring credits of provider `claude` or `codex`.
 - `commands`: `{task}` must be its own word; it is replaced by the task as a
   single argument. Credentials are read from the environment, never from the
   command line. The `deepseek` template is an example: use the CLI you have.

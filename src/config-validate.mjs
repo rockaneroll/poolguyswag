@@ -21,7 +21,7 @@ export class ConfigError extends Error {
 const TOP_LEVEL_KEYS = ['thresholds', 'pools', 'probes', 'probeTimeoutMs', 'allowPayg', 'allowReserve', 'routes', 'commands'];
 const THRESHOLD_KEYS = ['warm', 'tight', 'shortWindowBlockHeavy', 'expiringWithinDays', 'minCreditBalance'];
 const PROBE_KEYS = ['claude', 'codex', 'deepseek', 'openrouter', 'copilot', 'gemini', 'cursor'];
-const POOL_KEYS = ['id', 'label', 'provider', 'kind', 'balance', 'granted', 'unit', 'expiresAt', 'canRun', 'command', 'note', 'url'];
+const POOL_KEYS = ['id', 'label', 'provider', 'kind', 'balance', 'granted', 'unit', 'expiresAt', 'canRun', 'complexTasks', 'command', 'note', 'url'];
 
 const POOL_ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 /** ACP units: an ISO 4217 code (three uppercase letters) or a lowercase unit. */
@@ -181,6 +181,7 @@ export function validateConfig(config) {
       fail(`${path}.expiresAt`, `expected an ISO 8601 date such as "2027-01-31T00:00:00Z", got ${show(pool.expiresAt)}`);
     }
     taskTypes(`${path}.canRun`, pool.canRun);
+    boolean(`${path}.complexTasks`, pool.complexTasks);
     if (pool.command !== undefined) command(`${path}.command`, pool.command);
     string(`${path}.note`, pool.note);
     if (string(`${path}.url`, pool.url) && !/^https?:\/\/\S+$/.test(pool.url)) {

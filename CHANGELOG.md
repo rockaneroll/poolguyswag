@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   files to the built-in `claude`, `codex`, `gemini` and `copilot` commands.
   Without it, `exec` says that a one-shot run may refuse to edit files. Nothing
   is allowed by default.
+- `complexTasks` on a manual pool: says whether it is strong enough for complex
+  tasks. `false` keeps them away from it.
 - `pgs watch`: a live panel with bars, reset countdowns and the current route.
 - `pgs statusline`: one line for Claude Code's status bar, served from a
   30-second cache.
@@ -37,6 +39,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--pool`, until you pass `--allow-payg` or set `allowPayg`. Before, `bulk`
   tasks went to DeepSeek first. When every other pool is full, `plan` names the
   locked pool as an option. The "burn first" tips leave locked pools out.
+- Expiring credits go first only within `expiringWithinDays` of their end date
+  (14 by default). Until then they wait behind the plans. Before, any end date,
+  however far, put them first.
+- A complex task goes to the plans before expiring credits, unless those run on
+  Claude Code or Codex, or are marked `"complexTasks": true`.
+- Pools that the route does not name are ordered by kind: plans, then prepaid
+  credits, then pay as you go. Before, the least used one came first. Pools
+  close to their end date still go first. Among pools whose quota is unknown,
+  the route decides too.
 - The pool ids `openrouter`, `copilot`, `gemini` and `cursor` are built in now.
   A config file with a manual pool of that name is rejected: rename the pool.
   Every default route except `image` now ends with these four pools.
