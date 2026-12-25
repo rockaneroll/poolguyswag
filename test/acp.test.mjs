@@ -18,7 +18,7 @@ test('snapshot is exactly { pools, _meta }: no timestamp outside _meta', () => {
   assert.deepEqual(Object.keys(demo), ['pools', '_meta']);
   assert.deepEqual(demo._meta, {
     poolguyswag: {
-      version: '0.1.1',
+      version: '0.2.0',
       spec: 'ACP RFD Quotas and Limits (Draft, unstable)',
       specUrl: 'https://agentclientprotocol.com/rfds/quotas-and-limits',
       generatedAt: '2026-12-13T15:00:00.000Z',

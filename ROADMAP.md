@@ -61,5 +61,3 @@ Also planned for manual pools: monthly auto-renewing grants and spend caps.
 - The default `deepseek` command template is only an example; point it at the
   DeepSeek-capable CLI you actually use, for example DeepSeek Harness (`dsh`).
   poolguyswag does not start or detect `dsh` itself.
-- The package is not on the npm registry yet; it runs with
-  `npx github:rockaneroll/poolguyswag` or from a checkout.

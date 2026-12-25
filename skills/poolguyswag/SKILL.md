@@ -14,18 +14,16 @@ node bin/poolguyswag.mjs plan "<task>" --type <code|review|research|bulk|image> 
 
 ## Running the CLI
 
-poolguyswag is not on the npm registry yet; it runs from a checkout of its
-repository. `node bin/poolguyswag.mjs` in this file is relative to the root of
-that checkout. Your working directory is usually another project, so use one
-of these instead:
+`node bin/poolguyswag.mjs` in this file is relative to the root of poolguyswag
+itself, a checkout or an installed package. Your working directory is usually
+another project, so use one of these instead:
 
-- the absolute path to the checkout:
-  `node /path/to/poolguyswag/bin/poolguyswag.mjs plan ...`
-- `pgs plan ...`, once `npm link` has been run in the checkout (it puts `pgs`
-  on `PATH`).
+- `pgs plan ...`, when `pgs` is on `PATH` (a global install, or `npm link` in a
+  checkout);
+- the absolute path: `node /path/to/poolguyswag/bin/poolguyswag.mjs plan ...`.
 
-If `pgs` is not on `PATH` and you do not know where the checkout is, ask the
-user. Do not fetch poolguyswag from the npm registry.
+If `pgs` is not on `PATH` and you do not know where poolguyswag is, ask the
+user. Do not install it or fetch it from the npm registry yourself.
 
 ## Reading the decision
 
