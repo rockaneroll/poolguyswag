@@ -125,11 +125,11 @@ function figures(meter, unit, bare) {
  * Decision free text is masked and goes through safeText; the chosen pool's
  * label comes from the masked view whenever the pool is on screen.
  * @param {{ pools?: import('./model.mjs').Pool[], decision?: object|null, now?: Date|number|string,
- *   width?: number, color?: boolean, demo?: boolean, mask?: (value: any) => any, thresholds?: object,
+ *   width?: number, color?: boolean, demo?: boolean, mask?: (value: any) => any, thresholds?: object, allowPayg?: boolean,
  *   intervalS?: number, fetchedAt?: Date|number|string, error?: string }} [options]
  * @returns {string[]}
  */
-export function renderWatchFrame({ pools = [], decision, now = Date.now(), width = 80, color = false, demo = false, mask = (value) => value, thresholds, intervalS = DEFAULT_INTERVAL_S, fetchedAt, error } = {}) {
+export function renderWatchFrame({ pools = [], decision, now = Date.now(), width = 80, color = false, demo = false, mask = (value) => value, thresholds, allowPayg = false, intervalS = DEFAULT_INTERVAL_S, fetchedAt, error } = {}) {
   const view = safeDeep(mask(pools));
   const paint = painter(color);
   const pad = (text, size, ...tones) => paint(text, ...tones) + ' '.repeat(Math.max(0, size - [...text].length));
@@ -208,10 +208,10 @@ export function renderWatchFrame({ pools = [], decision, now = Date.now(), width
     if (decision?.recommendation) lines.push(...wrap(safe(mask(String(decision.recommendation))), Math.max(w, 20), '       '));
   }
 
-  // Credit about to lapse: every expiring pool is listed, reserve pools never are.
+  // Credit about to lapse: every expiring pool is listed, except the ones the router may not use.
   const expiring = pools
     .map((pool, i) => ({ pool, shown: view[i] ?? {} }))
-    .filter(({ pool }, i) => !pool.reserve && statuses[i] === 'EXPIRING');
+    .filter(({ pool }, i) => !pool.reserve && (allowPayg || pool.kind !== 'payg') && statuses[i] === 'EXPIRING');
   const soonest = expiring.reduce((best, item) => (toMs(best?.pool.expiresAt) <= toMs(item.pool.expiresAt) ? best : item), undefined);
   for (const item of expiring) {
     const { pool, shown } = item;

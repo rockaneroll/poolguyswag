@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `--allow-payg` for `plan` and `exec`, `allowPayg` in the config and
+  `allow_payg` in the `pgs_plan` MCP tool: let pay-as-you-go pools be selected.
 - `pgs watch`: a live panel with bars, reset countdowns and the current route.
 - `pgs statusline`: one line for Claude Code's status bar, served from a
   30-second cache.
@@ -24,6 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Pay-as-you-go pools are locked by default. DeepSeek, OpenRouter and manual
+  pools of kind `payg` are still shown, but no task goes to them, not even with
+  `--pool`, until you pass `--allow-payg` or set `allowPayg`. Before, `bulk`
+  tasks went to DeepSeek first. When every other pool is full, `plan` names the
+  locked pool as an option. The "burn first" tips leave locked pools out.
+- When no pool has room, `pgs_plan` now also returns the advice: how long to
+  wait and what else is possible.
 - The pool ids `openrouter`, `copilot`, `gemini` and `cursor` are built in now.
   A config file with a manual pool of that name is rejected: rename the pool.
   Every default route except `image` now ends with these four pools.

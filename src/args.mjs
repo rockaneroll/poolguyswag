@@ -28,7 +28,7 @@ const BOOL = 'boolean';
 const TEXT = 'string';
 const COMMON = { help: BOOL, version: BOOL, 'no-color': BOOL };
 const DATA = { demo: BOOL, config: TEXT };
-const ROUTING = { ...DATA, type: TEXT, complexity: TEXT, pool: TEXT, 'allow-reserve': BOOL, json: BOOL, 'show-task': BOOL };
+const ROUTING = { ...DATA, type: TEXT, complexity: TEXT, pool: TEXT, 'allow-payg': BOOL, 'allow-reserve': BOOL, json: BOOL, 'show-task': BOOL };
 
 /** Flags per command: name -> "boolean" (no value) or "string" (takes one value). */
 export const COMMAND_FLAGS = Object.freeze({

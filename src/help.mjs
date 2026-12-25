@@ -11,7 +11,9 @@ const DATA = `  --demo               built-in sample data: probes nothing, runs 
 
 const ROUTING = `  --type <code|review|research|bulk|image>   task type (default: code)
   --complexity <complex|normal>              default: normal; complex = heavy
-  --pool <id>          use this pool; an explicit choice always wins
+  --pool <id>          use this pool, even when tight; a pay-as-you-go or
+                       reserve pool also needs its --allow flag
+  --allow-payg         let pay-as-you-go pools be selected (this spends money)
   --allow-reserve      let emergency reserve credits be selected
   --json               print the decision as JSON
   --show-task          print the task text and command arguments (masked,

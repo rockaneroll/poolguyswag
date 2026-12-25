@@ -59,10 +59,10 @@ function emptyMessage(pool) {
  * The budget table: POOL | METER | USED | LEFT | RESETS/EXPIRES | STATUS.
  * Percentages sit under their USED / LEFT headers; unknown values show "—".
  * @param {import('./model.mjs').Pool[]} pools
- * @param {{ thresholds?: object, now?: Date|number|string, color?: boolean, demo?: boolean, mask?: (value: any) => any }} [options]
+ * @param {{ thresholds?: object, allowPayg?: boolean, now?: Date|number|string, color?: boolean, demo?: boolean, mask?: (value: any) => any }} [options]
  * @returns {string}
  */
-export function renderBudget(pools = [], { thresholds, now = Date.now(), color = false, demo = false, mask = (value) => value } = {}) {
+export function renderBudget(pools = [], { thresholds, allowPayg = false, now = Date.now(), color = false, demo = false, mask = (value) => value } = {}) {
   // Raw pools drive every computation; the masked view supplies display text only.
   const view = safeDeep(mask(pools));
   const paint = painter(color);
@@ -79,7 +79,8 @@ export function renderBudget(pools = [], { thresholds, now = Date.now(), color =
     const badge = paint(status, ...BADGE[status]);
     const expiry = describeExpiry(pool, now)?.replace(/^(expires in \S+).*$/, '$1');
     const meters = pool.meters ?? [];
-    if (status === 'EXPIRING' && !pool.reserve && !(toMs(burn?.expiresAt) <= toMs(pool.expiresAt))) {
+    const locked = pool.reserve || (pool.kind === 'payg' && !allowPayg);
+    if (status === 'EXPIRING' && !locked && !(toMs(burn?.expiresAt) <= toMs(pool.expiresAt))) {
       burn = pool;
       burnView = shown;
     }

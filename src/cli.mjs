@@ -54,7 +54,9 @@ Commands
 Routing options
   --type <code|review|research|bulk|image>   task type (default: code)
   --complexity <complex|normal>              default: normal; complex = heavy
-  --pool <id>          use this pool; an explicit choice always wins
+  --pool <id>          use this pool, even when tight; a pay-as-you-go or
+                       reserve pool also needs its --allow flag
+  --allow-payg         let pay-as-you-go pools be selected (this spends money)
   --allow-reserve      let emergency reserve credits be selected
   --json               print the decision as JSON
   --show-task          print the task text and command arguments (masked,
@@ -110,7 +112,7 @@ async function budget(flags, _positionals, ctx) {
     const shownPools = disclosePools(withStatus(pools, options), { showTask: flags['show-task'] === true });
     ctx.json({ version: VERSION, generatedAt: toIso(now), ...(demo ? { demo: true } : {}), pools: shownPools });
   } else {
-    ctx.out(renderBudget(pools, { ...options, demo, color: ctx.color, mask: ctx.mask }));
+    ctx.out(renderBudget(pools, { ...options, allowPayg: config.allowPayg, demo, color: ctx.color, mask: ctx.mask }));
   }
   return EXIT.OK;
 }
@@ -136,7 +138,7 @@ const route = (run) => async (flags, positionals, ctx) => {
   if (!COMPLEXITIES.includes(complexity)) throw new UsageError(`--complexity must be one of: ${COMPLEXITIES.join(', ')}`, command);
 
   const { config, pools, now, demo, path, origin } = await loadPools(flags, ctx);
-  const decision = plan({ task, type, complexity, pool: flags.pool, pools, config, now, allowReserve: flags['allow-reserve'] === true });
+  const decision = plan({ task, type, complexity, pool: flags.pool, pools, config, now, allowPayg: flags['allow-payg'] === true, allowReserve: flags['allow-reserve'] === true });
   // Demo pools are not the user's pools: with --demo nothing is ever executed.
   const dryRun = !run || !flags.yes || flags['dry-run'] === true || demo;
   const trust = commandTrust(decision, { pools, config, origin, path, cwd: ctx.cwd, home: ctx.home, trusted: flags[TRUST_FLAG] === true, live: !dryRun });
@@ -175,7 +177,7 @@ async function skill(flags, _positionals, ctx) {
   }
 }
 
-/** watch: a live panel. The route shown is what plan would pick, never the reserve. */
+/** watch: a live panel. The route shown is what plan would pick with this config, never the reserve. */
 async function watch(flags, _positionals, ctx) {
   const intervalS = parseInterval(flags.interval);
   const { type = 'code', complexity = 'normal' } = flags;

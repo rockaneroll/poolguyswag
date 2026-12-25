@@ -554,7 +554,8 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; }
   .flag { flex: 0 0 auto; flex-wrap: wrap; gap: 2px 0; font-size: 14px; line-height: 20px; }
   .flag > label:not(.pick), .line legend { flex: 0 0 100%; width: 100%; padding: 0; font-size: 12px; }
   .flag:has(select) { width: 112px; }
-  .line .flag:last-child { flex: 1; }
+  .line fieldset.flag { flex: 1; }
+  .line .allow { flex: 1 1 100%; }
   .line select, .line input[type="text"], .pick span { height: 44px; }
   .line select { width: 100%; }
   .pick { flex: 1; }

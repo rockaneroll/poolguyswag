@@ -78,6 +78,13 @@ test('run() returns the decision of a direct plan() call', () => {
   }
 });
 
+test('DeepSeek stays locked until --allow-payg is on', () => {
+  const locked = engine.run(stateWith({ type: 'bulk' }), NOW);
+  assert.notEqual(locked.decision.chosen.poolId, 'deepseek');
+  assert.match(locked.planText, /DeepSeek \(deepseek\): pay as you go — never used unless\s+--allow-payg/);
+  assert.equal(engine.run(stateWith({ type: 'bulk', allowPayg: true }), NOW).decision.chosen.poolId, 'deepseek');
+});
+
 test('without API credits a normal code task stays on the Claude plan', () => {
   const result = engine.run(stateWith({}, { apiCredits: false }), NOW);
 

@@ -100,6 +100,7 @@ function readPlaygroundState(form) {
     pools,
     type: fieldValue(form, 'type'),
     complexity: fieldValue(form, 'complexity'),
+    allowPayg: form.elements.namedItem('allowPayg')?.checked === true,
     task: fieldValue(form, 'task'),
   };
   for (const name of Object.keys(PG_NUMBER_FIELDS)) state[name] = fieldValue(form, name);
@@ -118,6 +119,8 @@ function writePlaygroundState(form, state) {
     const control = form.elements.namedItem(name);
     if (control) control.value = String(state[name]);
   }
+  const allow = form.elements.namedItem('allowPayg');
+  if (allow) allow.checked = state.allowPayg;
   const type = form.elements.namedItem('type');
   if (type) type.value = state.type;
   const task = form.elements.namedItem('task');

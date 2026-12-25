@@ -48,8 +48,10 @@ user. Do not fetch poolguyswag from the npm registry.
 
 ## Rules
 
-1. Never use reserve credits. Do not pass `--allow-reserve` unless the user
-   explicitly asks for it in this conversation.
+1. Never use reserve credits or a pay-as-you-go balance on your own. Do not
+   pass `--allow-payg` or `--allow-reserve` (`allow_payg` or `allow_reserve` in
+   the MCP tool) unless the user explicitly asks for it in this conversation.
+   When a plan names one of them as an option, tell the user and let them decide.
 2. Switch pool, not model. When quota is tight, move the task to another pool;
    never drop to a weaker model to save quota.
 3. Do not override the router with `--pool` unless the user names a pool.

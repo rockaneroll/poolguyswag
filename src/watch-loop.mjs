@@ -47,7 +47,7 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
     } catch {
       decision = null;
     }
-    const lines = renderWatchFrame({ thresholds, ...rest, pools, decision, now: at, width, color, demo, mask, intervalS, error: snapshot ? error : undefined });
+    const lines = renderWatchFrame({ thresholds, allowPayg: config?.allowPayg, ...rest, pools, decision, now: at, width, color, demo, mask, intervalS, error: snapshot ? error : undefined });
     // A failed first load has no earlier data to show, so do not claim "(showing last data)".
     if (!snapshot && error) return [...lines, clip(`! refresh failed: ${error} (no data yet)`, width)];
     return lines;

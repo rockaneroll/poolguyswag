@@ -40,6 +40,10 @@ Reports in these areas are especially welcome:
   removed when the Claude plan is probed or used by `exec`.
 - `exec` is a dry run by default. With `--yes`, the command is spawned without
   a shell.
+- No task goes to a pay-as-you-go or reserve pool unless you allow it
+  (`--allow-payg`, `--allow-reserve`, or the same setting in your config). This
+  goes by the pool's kind: a CLI that finds an API key in your environment, such
+  as `GEMINI_API_KEY`, may still charge per use.
 - Reset credits are never redeemed.
 - Masking of secrets is best effort. Please review output before sharing it.
 
