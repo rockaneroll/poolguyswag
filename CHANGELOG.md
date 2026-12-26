@@ -17,11 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `pgs handoff` lists more files by name only, because they usually hold
   secrets: `.dev.vars`, `auth.json`, `kubeconfig`, `local.settings.json`,
-  `_netrc`, `.s3cfg`, `.boto`, `.my.cnf`, `.databrickscfg`, `.terraformrc`,
-  `terraform.rc`, `key.properties`, `keystore.properties`, `signing.properties`,
-  `wp-config.php`, SSH host keys and service account files. Before, a change
-  in one of them was part of the diff, with only the secrets pgs recognised
-  masked.
+  `_netrc`, `.s3cfg`, `.boto`, `.my.cnf`, `.mylogin.cnf`, `.databrickscfg`,
+  `.terraformrc`, `terraform.rc`, `key.properties`, `keystore.properties`,
+  `signing.properties`, `wp-config.php`, SSH host keys and service account
+  files. Before, a change in one of them was part of the diff, with only the
+  secrets pgs recognised masked.
 
 ## [0.2.0] - 2026-12-25
 
