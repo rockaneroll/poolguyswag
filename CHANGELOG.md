@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-25
+
+### Security
+
+- With `--show-task`, the command line that `plan` and `exec` print hides
+  secrets as well as the task text does. Before, a secret in single quotes, such
+  as `password='...'`, or one with a single quote in it was masked in the task
+  but readable in the command line, also in the `command` field of `--json`.
+  Without `--show-task` neither is printed.
+
 ## [0.2.1] - 2026-12-25
 
 ### Changed

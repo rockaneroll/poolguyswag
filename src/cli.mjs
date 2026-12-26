@@ -157,7 +157,7 @@ const route = (run) => async (flags, positionals, ctx) => {
   const dryRun = !run || !flags.yes || flags['dry-run'] === true || demo;
   const trust = commandTrust(decision, { pools, config, origin, path, cwd: ctx.cwd, home: ctx.home, trusted: flags[TRUST_FLAG] === true, live: !dryRun });
   const showTask = flags['show-task'] === true;
-  const view = disclose(decision, { showTask });
+  const view = disclose(decision, { showTask, mask: ctx.mask });
   if (flags.json) ctx.json({ ...view, ...(trust.source ? { commandSource: trust.source } : {}), ...(demo ? { demo: true } : {}), ...(run ? { dryRun } : {}) });
   else ctx.out(renderPlan(view, { color: ctx.color, demo, showTask, mask: ctx.mask }));
   if (!flags.json) trust.lines.forEach((text) => ctx.out(safeText(ctx.mask(text))));

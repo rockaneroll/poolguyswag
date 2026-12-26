@@ -1,6 +1,5 @@
 import { basename } from 'node:path';
-
-
+import { formatCommand } from './command.mjs';
 
 /**
  * Format a user-supplied value for an error message without echoing
@@ -23,9 +22,10 @@ export function shownValue(value) {
  * @param {object} decision  A decision returned by plan().
  * @param {object} [options]
  * @param {boolean} [options.showTask]  Keep task, command and argv (default false).
+ * @param {(value: any) => any} [options.mask]  Hides secrets in the arguments of the shown command line.
  * @returns {object} A shallow copy of the decision.
  */
-export function disclose(decision, { showTask = false } = {}) {
+export function disclose(decision, { showTask = false, mask } = {}) {
   const { argv } = decision;
   let taskLength = 0;
   if (typeof decision.task === 'string') taskLength = decision.task.length;
@@ -38,6 +38,8 @@ export function disclose(decision, { showTask = false } = {}) {
     delete view.task;
     delete view.command;
     delete view.argv;
+  } else if (mask && Array.isArray(argv)) {
+    view.command = formatCommand(argv, mask);
   }
   return view;
 }

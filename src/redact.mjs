@@ -25,8 +25,9 @@ const SK_TOKEN_RE = /\bsk-[A-Za-z0-9_-]{6,}/g;
 const VENDOR_TOKEN_RE =
   /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|xox[bpas]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}\b|AIza[\w-]{35})/g;
 // The name is looked at once and then taken whole, so a long run of secret-like words stays cheap.
+// A value that is masked already is left alone, together with the quote behind it.
 const ASSIGNMENT_RE =
-  /(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*(?:api[_-]?key|token|secret|password))([A-Za-z0-9_-]+)["']?(\s*[=:]\s*)["']?[^\s"',;]{8,}["']?/gi;
+  /(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*(?:api[_-]?key|token|secret|password))([A-Za-z0-9_-]+)["']?(\s*[=:]\s*)["']?(?!<redacted>(?:[\s"',;]|$))[^\s"',;]{8,}["']?/gi;
 // Also matches a word without an address, which stays as it is: each word is then read only once.
 const EMAIL_RE = /[A-Za-z0-9._%+-]+(@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)?/g;
 const ANSI_RE = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;

@@ -33,7 +33,11 @@ export function shellQuote(word) {
   return SAFE_WORD_RE.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`;
 }
 
-/** argv -> one copy-pasteable command line. Display only: exec spawns the argv itself. */
-export function formatCommand(argv) {
-  return argv.map(shellQuote).join(' ');
+/**
+ * argv -> one copy-pasteable command line. Display only: exec spawns the argv itself.
+ * `mask` hides secrets in each argument before it is quoted: quoting rewrites a "'"
+ * inside an argument, and a secret around it would no longer be recognised.
+ */
+export function formatCommand(argv, mask = (word) => word) {
+  return argv.map((word) => shellQuote(mask(word))).join(' ');
 }

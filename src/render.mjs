@@ -133,7 +133,7 @@ export function renderBudget(pools = [], { thresholds, allowPayg = false, now = 
  * @returns {string}
  */
 export function renderPlan(decision, { color = false, demo = false, showTask = false, mask = (value) => value } = {}) {
-  decision = safeDeep(mask(disclose(decision, { showTask })));
+  decision = safeDeep(mask(disclose(decision, { showTask, mask })));
   const paint = painter(color);
   const { chosen } = decision;
   const head = [paint(`${NAME} plan`, 'bold'), decision.type, decision.heavy ? `${decision.complexity} (heavy)` : decision.complexity];
