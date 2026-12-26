@@ -12,12 +12,15 @@
 **See what is left in your coding-agent plans, and send each task to the right
 native CLI. No proxy. No config hacks.**
 
+[![npm version](https://img.shields.io/npm/v/poolguyswag?color=cb3837)](https://www.npmjs.com/package/poolguyswag)
 [![test](https://github.com/rockaneroll/poolguyswag/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/rockaneroll/poolguyswag/actions/workflows/test.yml)
 ![Node.js >= 22](https://img.shields.io/badge/Node.js-%3E%3D_22-339933)
 ![Zero Dependencies](https://img.shields.io/badge/Zero-Dependencies-2ea44f)
 [![Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue)](LICENSE)
 [![ACP Quota Draft](https://img.shields.io/badge/ACP-Quota_Draft-8A2BE2)](https://agentclientprotocol.com/rfds/quotas-and-limits)
 
+[Website](https://rockaneroll.github.io/poolguyswag/) ·
+[Install](#install) ·
 [Demo](#5-second-demo) ·
 [Why](#why-poolguyswag) ·
 [Providers](#provider-support-matrix) ·
@@ -62,14 +65,28 @@ npm install -g poolguyswag
 pgs skill --install claude
 ```
 
----
+## Install
+
+| To | Run |
+| --- | --- |
+| try it without installing | `npx poolguyswag@latest budget --demo` |
+| install `pgs` and `poolguyswag` | `npm install -g poolguyswag` |
+| see the installed version | `pgs --version` |
+| update | `npm install -g poolguyswag@latest` |
+| remove | `npm uninstall -g poolguyswag` |
+
+Needs Node.js 22 or newer. The [npm package](https://www.npmjs.com/package/poolguyswag)
+has no dependencies and no install scripts. Removing it leaves your config, the
+cached quota readings and an installed skill in place. In a checkout, `npm link`
+puts both commands on PATH, and `node bin/poolguyswag.mjs` always works.
+
+Tested on macOS and Linux. On Windows, a CLI that is installed as a `.cmd` file
+does not start yet: pgs starts commands without a shell.
 
 ## 5-second demo
 
-From a checkout, with nothing to install (there are no dependencies):
-
 ```sh
-node bin/poolguyswag.mjs budget --demo --no-color
+npx poolguyswag budget --demo --no-color
 ```
 
 ```text
@@ -93,12 +110,6 @@ Status badges: `CALM`, `WARM` (>= 50% used), `TIGHT` (>= 85%, or a window of
 5 hours or less at >= 70%), `EXHAUSTED`, `EXPIRING` (a balance that expires
 within 14 days), `UNKNOWN` (no data). A value the provider did not report is
 shown as `—`, never as 0.
-
-> **Install.** `npx poolguyswag <command>` runs it from npm, and
-> `npm install -g poolguyswag` puts `poolguyswag` and `pgs` on PATH. In a
-> checkout, `npm link` does the same, and `node bin/poolguyswag.mjs` always works.
-> Tested on macOS and Linux. On Windows, a CLI that is installed as a `.cmd` file
-> does not start yet: pgs starts commands without a shell.
 
 ## Why poolguyswag
 
@@ -139,35 +150,17 @@ on the [roadmap](ROADMAP.md).
 
 ### How it works
 
-```mermaid
-flowchart LR
-  subgraph S1["Probes & Config"]
-    A1["claude -p /usage"]
-    A2["codex app-server<br/>account/rateLimits/read"]
-    A3["DeepSeek balance API<br/>OpenRouter key API"]
-    A5["gh api<br/>Copilot quota"]
-    A4["poolguyswag.config.json<br/>manual pools"]
-  end
-  subgraph S2["Normalized Pools + ACP Snapshot"]
-    N["Normalized pools<br/>meters, expiry, status badge"]
-    Q["budget --acp<br/>ACP snapshot shape"]
-  end
-  subgraph S3["Rule Engine"]
-    R["Routing rules 1 to 7"]
-  end
-  subgraph S4["Plan / Safe Exec"]
-    P["plan<br/>decision, reasons, fallbacks"]
-    E["exec<br/>dry run unless --yes"]
-  end
-  A1 --> N
-  A2 --> N
-  A3 --> N
-  A4 --> N
-  A5 --> N
-  N --> Q
-  N --> R
-  R --> P
-  R --> E
+```text
+ read                        normalize         decide       act
+
+ claude -p "/usage" -----+
+ codex app-server -------+                                  plan
+ gh api (Copilot) -------+-> one list ---> routing -----+-> (advice)
+ DeepSeek balance API ---+   of pools      rules 1-7    |
+ OpenRouter key API -----+      |                       +-> exec
+ pools in your config ---+      v                           (dry run
+                             budget, also                   unless
+                             as ACP JSON                    --yes)
 ```
 
 Probes run in parallel, each under a timeout (15 s by default). A probe that
@@ -292,7 +285,7 @@ pool: `plan` and `exec` add a warning when the chosen pool would be full within
 Picks the pool for a task and explains why. Nothing is executed.
 
 ```sh
-node bin/poolguyswag.mjs plan "refactor the auth module and add tests" --type code --complexity complex --demo --no-color
+pgs plan "refactor the auth module and add tests" --type code --complexity complex --demo --no-color
 ```
 
 <details>
@@ -388,7 +381,7 @@ This follows each vendor's documentation and source as of December 2026.
 - An exit code of 0 does not prove that files changed, so check `git diff`.
 
 ```sh
-node bin/poolguyswag.mjs exec "refactor the auth module and add tests" --type code --complexity complex --demo --no-color
+pgs exec "refactor the auth module and add tests" --type code --complexity complex --demo --no-color
 ```
 
 <details>
@@ -624,7 +617,7 @@ Be aware of what this is and is not:
   too. Unknown values are omitted, never sent as 0.
 
 <details>
-<summary>Full output of <code>node bin/poolguyswag.mjs budget --acp --demo</code></summary>
+<summary>Full output of <code>pgs budget --acp --demo</code></summary>
 
 ```json
 {
