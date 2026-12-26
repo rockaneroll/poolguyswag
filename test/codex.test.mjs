@@ -95,7 +95,7 @@ test('probe speaks the read-only JSON-RPC exchange, then stops the server', asyn
   assert.equal(spawn.calls.length, 1);
   assert.deepEqual([command, args], ['codex', ['app-server']]);
   assert.deepEqual(spawn.sent, [
-    { id: 1, method: 'initialize', params: { clientInfo: { name: 'poolguyswag', version: '0.2.1' } } },
+    { id: 1, method: 'initialize', params: { clientInfo: { name: 'poolguyswag', version: '0.2.2' } } },
     { method: 'initialized' },
     { id: 2, method: 'account/rateLimits/read' },
   ]);
