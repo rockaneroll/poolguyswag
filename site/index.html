@@ -5,26 +5,27 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self'; script-src 'self' 'sha256-HO8e3uT8ziit0CfebfXb2rUaB2hslg2vugGQJ50lQB4='; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>poolguyswag (pgs): see what is left in your AI coding plans, route each task</title>
-  <meta name="description" content="pgs shows what is left in your coding-agent plans and sends each task to the right native CLI. No proxy. Zero dependencies. No telemetry, no account.">
+  <title>poolguyswag: Claude Code, Codex and Copilot quota in one CLI</title>
+  <meta name="description" content="pgs shows what is left in your Claude Code, Codex, Copilot, DeepSeek and OpenRouter quota, and picks the CLI for each task. No proxy, no telemetry.">
   <meta name="theme-color" content="#1257FF">
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
+  <meta name="google-site-verification" content="IdSkHS-9b7N7lb9-qcgqMcgo5fMuX03KRasIX_9ON8s">
   <link rel="canonical" href="https://rockaneroll.github.io/poolguyswag/">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="poolguyswag">
   <meta property="og:url" content="https://rockaneroll.github.io/poolguyswag/">
-  <meta property="og:title" content="poolguyswag (pgs): see what is left in your AI coding plans, route each task">
-  <meta property="og:description" content="pgs shows what is left in your coding-agent plans and sends each task to the right native CLI. No proxy. Zero dependencies. No telemetry, no account.">
+  <meta property="og:title" content="poolguyswag: Claude Code, Codex and Copilot quota in one CLI">
+  <meta property="og:description" content="pgs shows what is left in your Claude Code, Codex, Copilot, DeepSeek and OpenRouter quota, and picks the CLI for each task. No proxy, no telemetry.">
   <meta property="og:image" content="https://rockaneroll.github.io/poolguyswag/assets/social-preview.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta property="og:image:alt" content="poolguyswag. See what is left in your coding-agent plans, and send each task to the right native CLI. Five pool lanes filled to the percent left in sample plans: 26, 59, 88, 80, 80.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="poolguyswag (pgs): see what is left in your AI coding plans, route each task">
-  <meta name="twitter:description" content="pgs shows what is left in your coding-agent plans and sends each task to the right native CLI. No proxy. Zero dependencies. No telemetry, no account.">
+  <meta name="twitter:title" content="poolguyswag: Claude Code, Codex and Copilot quota in one CLI">
+  <meta name="twitter:description" content="pgs shows what is left in your Claude Code, Codex, Copilot, DeepSeek and OpenRouter quota, and picks the CLI for each task. No proxy, no telemetry.">
   <meta name="twitter:image" content="https://rockaneroll.github.io/poolguyswag/assets/social-preview.png">
   <meta name="twitter:image:alt" content="poolguyswag. See what is left in your coding-agent plans, and send each task to the right native CLI. Five pool lanes filled to the percent left in sample plans: 26, 59, 88, 80, 80.">
 
@@ -33,6 +34,110 @@
   <link rel="preload" href="./fonts/waterline.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles.css">
   <noscript><link rel="stylesheet" href="./still.css"></noscript>
+
+  <link rel="describedby" type="text/plain" href="./llms.txt" title="A plain-text summary of pgs">
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://rockaneroll.github.io/poolguyswag/#pgs",
+      "name": "poolguyswag",
+      "alternateName": "pgs",
+      "description": "pgs shows what is left in your Claude Code, Codex, Copilot, DeepSeek and OpenRouter quota, and picks the CLI for each task. No proxy, no telemetry.",
+      "url": "https://rockaneroll.github.io/poolguyswag/",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Linux",
+      "softwareVersion": "0.2.3",
+      "softwareRequirements": "Node.js 22 or newer",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": 0,
+        "priceCurrency": "USD"
+      },
+      "image": "https://rockaneroll.github.io/poolguyswag/assets/social-preview.png",
+      "downloadUrl": "https://www.npmjs.com/package/poolguyswag",
+      "releaseNotes": "https://github.com/rockaneroll/poolguyswag/releases/latest",
+      "author": {
+        "@type": "Person",
+        "name": "rockaneroll",
+        "url": "https://github.com/rockaneroll"
+      },
+      "sameAs": [
+        "https://github.com/rockaneroll/poolguyswag",
+        "https://www.npmjs.com/package/poolguyswag"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://rockaneroll.github.io/poolguyswag/#faq",
+      "url": "https://rockaneroll.github.io/poolguyswag/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is pgs?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "pgs is a free, open-source command-line tool that shows what is left in your AI coding plans and picks the one that should take the next task. It has no dependencies, needs Node 22 or newer, and is on npm as poolguyswag."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How is it different from a proxy or an LLM gateway?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A gateway sits between your tools and the model provider, so your prompts pass through it. pgs does not. It starts the native CLI, for example claude or codex, which signs in and talks to its provider itself. pgs opens no port and changes no agent settings."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which coding agents can it read?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It reads the quota of Claude Code, Codex and GitHub Copilot, a DeepSeek balance and an OpenRouter key limit. Gemini CLI and Cursor CLI are detected only, because their quota is not exposed locally. Any other plan or credit you declare in a config file."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does checking the quota use up tokens?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. pgs asks each tool or service for its usage numbers and sends no prompt to a model."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does it choose where a task runs?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Credits that expire within 14 days usually go first, then the order for that type of task. A pool that is used up is skipped, and a heavy task avoids a 5-hour window that is 70% used or more. When a pool has no room, pgs names another one or tells you to wait. It never suggests a weaker model."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can it spend money or start work by itself?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "pgs starts a task only when you type pgs exec with --yes, and it never moves one that is running. Pay-as-you-go pools are skipped unless you allow them. It cannot see how a CLI bills you, so an API key in your environment may still make that CLI charge per use."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can another agent ask pgs?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. pgs mcp is a read-only MCP server with three tools: pgs_budget, pgs_plan and pgs_pools. None of them runs a task. With --json, pgs plan and pgs budget also print JSON."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
 
   <script type="importmap">
 {
@@ -483,6 +588,23 @@ login works; the logout test still fails
         <div><dt>On disk</dt><dd>Quota readings for the pace, the last status line, and the Claude plan limits that Claude Code passes to it, in a private cache folder on your machine. No task text. <code>"history": false</code> in the config turns the readings off.</dd></div>
         <div><dt>License</dt><dd>Apache-2.0. <a class="tall" href="https://github.com/rockaneroll/poolguyswag" rel="noopener">Read the source</a> before you run it.</dd></div>
       </dl>
+      <div class="faq" id="faq">
+        <h2 class="display" data-fill="Short answers.">Short answers.</h2>
+        <div class="qa"><h3>What is pgs?</h3>
+          <p>pgs is a free, open-source command-line tool that shows what is left in your AI coding plans and picks the one that should take the next task. It has no dependencies, needs Node 22 or newer, and is on npm as <code>poolguyswag</code>.</p></div>
+        <div class="qa"><h3>How is it different from a proxy or an LLM gateway?</h3>
+          <p>A gateway sits between your tools and the model provider, so your prompts pass through it. pgs does not. It starts the native CLI, for example <code>claude</code> or <code>codex</code>, which signs in and talks to its provider itself. pgs opens no port and changes no agent settings.</p></div>
+        <div class="qa"><h3>Which coding agents can it read?</h3>
+          <p>It reads the quota of Claude Code, Codex and GitHub Copilot, a DeepSeek balance and an OpenRouter key limit. Gemini CLI and Cursor CLI are detected only, because their quota is not exposed locally. Any other plan or credit you declare in a config file.</p></div>
+        <div class="qa"><h3>Does checking the quota use up tokens?</h3>
+          <p>No. pgs asks each tool or service for its usage numbers and sends no prompt to a model.</p></div>
+        <div class="qa"><h3>How does it choose where a task runs?</h3>
+          <p>Credits that expire within 14 days usually go first, then the order for that type of task. A pool that is used up is skipped, and a heavy task avoids a 5-hour window that is 70% used or more. When a pool has no room, pgs names another one or tells you to wait. It never suggests a weaker model.</p></div>
+        <div class="qa"><h3>Can it spend money or start work by itself?</h3>
+          <p>pgs starts a task only when you type <code>pgs exec</code> with <code>--yes</code>, and it never moves one that is running. Pay-as-you-go pools are skipped unless you allow them. It cannot see how a CLI bills you, so an API key in your environment may still make that CLI charge per use.</p></div>
+        <div class="qa"><h3>Can another agent ask pgs?</h3>
+          <p>Yes. <code>pgs mcp</code> is a read-only MCP server with three tools: <code>pgs_budget</code>, <code>pgs_plan</code> and <code>pgs_pools</code>. None of them runs a task. With <code>--json</code>, <code>pgs plan</code> and <code>pgs budget</code> also print JSON.</p></div>
+      </div>
     </section>
 
     <section id="notify" class="depth notify" aria-labelledby="notify-title">
@@ -495,7 +617,7 @@ login works; the logout test still fails
       </div>
     </section>
 
-    <div class="wall" aria-hidden="true"><i>0.6</i><i>1.2</i><i>1.8</i><i>2.4</i><i>3.0</i><i>3.6</i><i>4.2</i><i>4.8</i><i>5.4</i><i>6.0</i><i>6.6</i><i>7.2</i><i>7.8</i><i>8.4</i><i>9.0</i><i>9.6</i><i>10.2</i><i>10.8</i></div>
+    <div class="wall" aria-hidden="true"><i>0.6</i><i>1.2</i><i>1.8</i><i>2.4</i><i>3.0</i><i>3.6</i><i>4.2</i><i>4.8</i><i>5.4</i><i>6.0</i><i>6.6</i><i>7.2</i><i>7.8</i><i>8.4</i><i>9.0</i><i>9.6</i><i>10.2</i><i>10.8</i><i>11.4</i><i>12.0</i><i>12.6</i><i>13.2</i><i>13.8</i></div>
   </main>
 
   <footer>

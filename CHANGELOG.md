@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The website has a section on the npm package: the version, and the commands to
   try, install, check, update and remove it, each with a copy button.
+- The website answers seven common questions, and gives search engines and
+  assistants the same facts as structured data, `llms.txt`, `sitemap.xml` and
+  `robots.txt`.
+
+### Changed
+
+- The website has a shorter title and description that name the tools pgs reads.
 
 ## [0.2.3] - 2026-12-26
 

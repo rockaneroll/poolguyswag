@@ -481,6 +481,15 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 0; bo
 .trust dl div { display: grid; grid-template-columns: var(--col5) 1fr; align-items: baseline; padding: 14px 0 12px; border-top: 2px solid #123080; }
 .trust dt { font: 400 50px/1 var(--display); }
 
+/* The answers, in the rows of the list above. */
+.faq { padding-top: 128px; }
+.faq h2 { margin-bottom: 56px; font-size: 100px; }
+.qa { display: grid; grid-template-columns: 2fr 3fr; gap: 0 40px; padding: 20px 0; border-top: 2px solid #123080; }
+.qa:last-child { border-bottom: 2px solid #123080; }
+.qa h3 { font-size: 18px; line-height: 25px; text-wrap: balance; }
+.qa p { max-width: 68ch; line-height: 25px; }
+.qa code { white-space: nowrap; }
+
 /* ---- the drain ----------------------------------------------------------- */
 .notify { min-height: 800px; padding-bottom: 96px; }
 .last { position: relative; display: grid; justify-items: start; gap: 28px; max-width: calc(var(--lane) * 2); }
@@ -528,7 +537,7 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; white-
   .trust dt { font-size: 25px; }
   .decision { gap: 0 24px; }
   .reasons ul, .fallbacks ol { gap: 24px; }
-  .slab h2, .package h2 { font-size: 75px; }
+  .slab h2, .package h2, .faq h2 { font-size: 75px; }
 }
 /* Upright tablet: figures and form stack, prose gets the full width. */
 @media (max-width: 1023px) {
@@ -691,7 +700,7 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; white-
   [role="tablist"] { grid-template-columns: repeat(4, 1fr); padding: 0; }
   [role="tab"] { padding: 0 0 0 20px; font-size: 25px; height: 60px; }
   .slab { min-height: 0; padding: 36px var(--right) 28px 20px; }
-  .slab h2, .package h2 { font-size: 50px; }
+  .slab h2, .package h2, .faq h2 { font-size: 50px; }
   [role="tabpanel"] { margin-top: 20px; }
   [role="tabpanel"] .copy { min-width: 112px; min-height: 48px; font-size: 16px; }
   .shown { font-size: 15px; }
@@ -708,6 +717,10 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; white-
   .path .still { right: var(--right); top: auto; bottom: 0; }
   .path figcaption { right: var(--right); top: auto; bottom: 52px; max-width: none; margin: 0; }
   .trust dl div { grid-template-columns: 1fr; gap: 4px; }
+  .faq { padding-top: 88px; }
+  .faq h2 { margin-bottom: 32px; }
+  .qa { grid-template-columns: 1fr; gap: 8px; }
+  .qa p { font-size: 15px; }
   .notify { min-height: 860px; }
   footer { display: block; padding: 24px 0 40px; }
   footer p:last-child { justify-content: flex-start; }
