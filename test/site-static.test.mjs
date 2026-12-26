@@ -11,6 +11,7 @@ const SELF = 'https://rockaneroll.github.io/poolguyswag/';
 const ANCHOR_OK = [
   /^https:\/\/github\.com\/rockaneroll\/poolguyswag(?:[/?#]|$)/,
   /^https:\/\/agentclientprotocol\.com(?:[/?#]|$)/,
+  /^https:\/\/www\.npmjs\.com\/package\/poolguyswag$/,
 ];
 
 /** @param {string} name path relative to site/ @returns {string} */
