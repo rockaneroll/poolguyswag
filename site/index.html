@@ -335,10 +335,10 @@
         <div class="skipped">
           <h4>Skipped</h4>
           <p><b>Claude Max plan</b> (claude-plan): blocked: 5h window 74% used (&gt;=70%) — heavy task moved (resets in 1h12m)</p>
-          <p><b>DeepSeek</b> (deepseek): pay as you go — never used unless --allow-payg</p>
+          <p><b>DeepSeek</b> (deepseek): pay as you go — never used unless <span class="whole">--allow-payg</span></p>
         </div>
       </div>
-      <p class="after">The pool switches. The model is never downgraded. <code>pgs exec</code> starts the native CLI itself, and is a dry run unless you add <code class="flagged">--yes</code>. Pay-as-you-go balances and reserve credits stay untouched unless you allow them.</p>
+      <p class="after">The pool switches. The model is never downgraded. <code>pgs exec</code> starts the native CLI itself, and is a dry run unless you add <code class="flagged">--yes</code>. For Claude API credits it needs <code>ANTHROPIC_API_KEY</code>. Pay-as-you-go and reserve pools are never chosen unless you allow them. pgs cannot see how a CLI bills you: an API key in your environment may make it charge per use.</p>
     </section>
 
     <section id="switch" class="depth switch" aria-labelledby="switch-title">
@@ -359,8 +359,8 @@
       <div class="relay">
         <div class="tell">
           <h3 class="prompt">pgs handoff <q>login works; the logout test still fails</q></h3>
-          <p>Another tool does not know the conversation. This sums up what the folder shows: your note, the branch, the latest commits, the changed files and the diff. Paste it into the next agent.</p>
-          <p>pgs cannot read the old conversation, so say in the note what is done and what is left. Files that usually hold secrets are listed by name only.</p>
+          <p>Another tool does not know the conversation. In a git repository, this sums up what the folder shows: your note, the branch, the latest commits, the changed files and the diff of files changed in place. Read it, then paste it into the next agent.</p>
+          <p>pgs cannot read the old conversation, so say in the note what is done and what is left. Files that usually hold secrets are listed by name only. In other files secrets are masked, which is best effort.</p>
         </div>
         <figure class="sheet">
           <pre tabindex="0" role="region" aria-label="Part of the output of pgs handoff in a sample folder"><code>## Note
@@ -386,7 +386,7 @@ login works; the logout test still fails
       <h3 class="prompt">pgs exec <q>finish the logout flow</q> <span>--handoff</span> <span>--allow-edits</span> <span>--yes</span></h3>
       <dl class="switches">
         <div><dt>--handoff</dt><dd>The summary goes along with the task, without the diff: the next agent works in the same folder and can look there.</dd></div>
-        <div><dt>--allow-edits</dt><dd>Adds the CLI's own option for editing files, for this one run. Without it a one-shot run may refuse to edit. Works with Claude, Codex, Gemini and Copilot.</dd></div>
+        <div><dt>--allow-edits</dt><dd>Adds the CLI's own option for editing files, for this one run. Without it a one-shot run may refuse to edit. Works with Claude, Codex, Gemini and Copilot. It can allow more than edits: in Claude also <code>rm</code> and <code>mv</code> in the folder, in Codex commands inside its sandbox.</dd></div>
         <div><dt>--yes</dt><dd>Really starts the CLI. Leave it out and you get a dry run.</dd></div>
       </dl>
     </section>
@@ -415,14 +415,14 @@ login works; the logout test still fails
           <div role="tabpanel" id="panel-skill" aria-labelledby="tab-skill" hidden>
             <p class="shown"><code>pgs skill <span>--install claude</span></code></p>
             <button class="copy" type="button" data-copy-text="pgs skill --install claude">Copy</button><span class="sr-status" aria-live="polite"></span>
-            <p class="note">For Claude Code. Needs <code>pgs</code> on your PATH first.</p>
+            <p class="note">For Claude Code. For Codex, <code class="whole">--install codex</code>. Needs <code>pgs</code> on your PATH first.</p>
           </div>
           <div role="tabpanel" id="panel-acp" aria-labelledby="tab-acp" hidden>
             <p class="shown"><code>pgs budget <span>--demo</span> <span>--acp</span> <span>--jsonrpc</span></code></p>
             <button class="copy" type="button" data-copy-text="pgs budget --demo --acp --jsonrpc">Copy</button><span class="sr-status" aria-live="polite"></span>
-            <p class="note">Quotas and Limits snapshot (draft) for <a href="https://agentclientprotocol.com" rel="noopener">Agent Client Protocol</a> clients.</p>
+            <p class="note">Prints the sample pools in the draft Quotas and Limits shape of the <a href="https://agentclientprotocol.com" rel="noopener">Agent Client Protocol</a>. Without <code>--demo</code> it prints your own. pgs is not an ACP server.</p>
           </div>
-          <p class="needs">Zero dependencies. Node 22 or newer.</p>
+          <p class="needs">Zero dependencies. Node 22 or newer. Tested on macOS and Linux.</p>
         </div>
       </div>
 
@@ -432,11 +432,11 @@ login works; the logout test still fails
           <li><h3 class="display">Try the sample</h3>
             <p>The npx command, on sample data.</p></li>
           <li><h3 class="display">See your real pools</h3>
-            <p>Install it, then run <code>pgs budget</code>. It reads Claude, Codex, GitHub Copilot, a DeepSeek balance, an OpenRouter key limit, and any credit pool you declare with an amount and an expiry date. Gemini CLI and Cursor CLI are detected; their quota is not exposed locally, so you enter it by hand.</p></li>
+            <p>Install it, then run <code>pgs budget</code>. It reads Claude, Codex, GitHub Copilot, a DeepSeek balance and an OpenRouter key limit. Any other plan or credit you declare in <code>~/.config/poolguyswag/<wbr>config.json</code>. Gemini CLI and Cursor CLI are detected; their quota is not exposed locally, so you enter it there too.</p></li>
           <li><h3 class="display">Route a task</h3>
             <p><code>pgs plan "refactor the auth module"</code> names the pool and says why. <code>pgs exec "refactor the auth module"</code> is the dry run.</p></li>
           <li><h3 class="display">Leave it running</h3>
-            <p><code>pgs watch</code> is a live panel, <code>pgs statusline</code> one line for a status bar. <code>pgs mcp</code> is a read-only MCP server with three tools.</p></li>
+            <p><code>pgs watch</code> is a live panel, <code>pgs statusline</code> one line for the status bar of Claude Code. <code>pgs mcp</code> is a read-only MCP server with three tools. You add the status line and the MCP server to your agent yourself: pgs changes no settings.</p></li>
         </ol>
       </div>
     </section>
@@ -457,6 +457,7 @@ login works; the logout test still fails
         <div><dt>Secrets</dt><dd>Masked in output. That is best effort, so keep secrets out of task text.</dd></div>
         <div><dt>Task text</dt><dd>Hidden from output unless you pass <code class="flagged">--show-task</code>.</dd></div>
         <div><dt>Telemetry</dt><dd>None. No account either.</dd></div>
+        <div><dt>On disk</dt><dd>Quota readings for the pace, the last status line, and the Claude plan limits that Claude Code passes to it, in a private cache folder on your machine. No task text. <code>"history": false</code> in the config turns the readings off.</dd></div>
         <div><dt>License</dt><dd>Apache-2.0. <a class="tall" href="https://github.com/rockaneroll/poolguyswag" rel="noopener">Read the source</a> before you run it.</dd></div>
       </dl>
     </section>
@@ -480,8 +481,8 @@ login works; the logout test still fails
       <span>poolguyswag</span>
     </a>
     <p>Apache-2.0.</p>
-    <p>Not affiliated with Anthropic, OpenAI or DeepSeek.</p>
-    <p><a href="https://github.com/rockaneroll/poolguyswag" rel="noopener">Source on GitHub</a></p>
+    <p>Not affiliated with Anthropic, OpenAI, GitHub, Google, Cursor, DeepSeek or OpenRouter.</p>
+    <p><a href="https://github.com/rockaneroll/poolguyswag" rel="noopener">GitHub</a> <a href="https://www.npmjs.com/package/poolguyswag" rel="noopener">npm</a> <a href="https://github.com/rockaneroll/poolguyswag/releases/latest" rel="noopener">Latest release</a></p>
   </footer>
 </body>
 </html>

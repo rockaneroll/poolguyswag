@@ -419,7 +419,7 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 0; bo
 [role="tab"] { height: 72px; padding: 0 var(--edge); border: 0; background: none; color: inherit; text-align: left; font: 400 50px/1 var(--display); cursor: pointer; }
 [role="tab"]:hover { background: var(--d3); }
 [role="tab"][aria-selected="true"] { background: var(--white); color: var(--d3); }
-.slab { position: relative; min-height: 352px; margin: 0 calc(var(--right) * -1) 0 calc(var(--edge) * -1); padding: 52px calc(var(--right) + var(--col5)) 0 var(--edge); background: var(--white); color: var(--d3); --fill: #9DBBFF; }
+.slab { position: relative; min-height: 352px; margin: 0 calc(var(--right) * -1) 0 calc(var(--edge) * -1); padding: 52px calc(var(--right) + var(--col5)) 24px var(--edge); background: var(--white); color: var(--d3); --fill: #9DBBFF; }
 .slab h2 { font-size: 100px; white-space: nowrap; }
 [role="tabpanel"] { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 24px; margin-top: 32px; }
 .shown { font-size: min(28px, 1.95vw); line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
@@ -427,6 +427,7 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 0; bo
 [role="tabpanel"] .copy { min-width: 128px; min-height: 60px; font-size: 18px; }
 [role="tabpanel"] .note { grid-column: 1 / -1; margin-top: 8px; }
 .needs { font-size: 14px; }
+.whole { white-space: nowrap; }
 /* On white the ring is deep blue: yellow or white would vanish there. */
 [role="tabpanel"]:focus-visible, .slab :focus-visible { outline-color: var(--d2); box-shadow: none; }
 [role="tab"]:focus-visible { outline-color: var(--float); outline-offset: -6px; box-shadow: none; }
@@ -442,6 +443,8 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 0; bo
 .steps { padding-top: 24px; margin-right: var(--col5); }
 .steps li { display: grid; grid-template-columns: 2fr 3fr; gap: 0 40px; align-items: start; min-height: 96px; padding: 24px 0; }
 .steps h3 { font-size: 50px; line-height: .92; }
+/* A file path must not push the column wider than a small phone. */
+.steps p { overflow-wrap: anywhere; }
 
 /* ---- trust: the claim as a picture, then as a list ------------------------- */
 .trust > h2.display { text-wrap: balance; }
@@ -466,8 +469,8 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 0; bo
 footer { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; padding: 28px 0; background: #000; font-size: 14px; }
 footer > * { padding: 0 8px 0 var(--edge); }
 footer p:nth-of-type(2) { grid-column: span 2; }
-footer p:last-child { padding-right: var(--right); text-align: right; }
-footer p a { display: inline-flex; align-items: center; min-height: 44px; }
+footer p:last-child { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 20px; padding-right: var(--right); }
+footer p a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
 @media (max-width: 1279px) {
   .depth > h2.display { font-size: 75px; }
   .waste { --sum: 400px; }
@@ -682,7 +685,7 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; }
   .trust dl div { grid-template-columns: 1fr; gap: 4px; }
   .notify { min-height: 860px; }
   footer { display: block; padding: 24px 0 40px; }
-  footer p:last-child { text-align: left; }
+  footer p:last-child { justify-content: flex-start; }
 }
 /* The narrowest phones: no room for the wall, and the route takes two lines. */
 @media (max-width: 389px) {

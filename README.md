@@ -97,6 +97,8 @@ shown as `—`, never as 0.
 > **Install.** `npx poolguyswag <command>` runs it from npm, and
 > `npm install -g poolguyswag` puts `poolguyswag` and `pgs` on PATH. In a
 > checkout, `npm link` does the same, and `node bin/poolguyswag.mjs` always works.
+> Tested on macOS and Linux. On Windows, a CLI that is installed as a `.cmd` file
+> does not start yet: pgs starts commands without a shell.
 
 ## Why poolguyswag
 
@@ -814,14 +816,18 @@ npm test    # node:test, no dependencies, no network, no real CLIs
 
 Keep it dependency-free, and keep every sample in this README equal to real
 `--demo` output (a test checks that). See [ROADMAP.md](ROADMAP.md) for what is
-planned.
+planned, the [changelog](https://github.com/rockaneroll/poolguyswag/blob/main/CHANGELOG.md)
+for what changed, and the
+[security policy](https://github.com/rockaneroll/poolguyswag/blob/main/SECURITY.md)
+to report a vulnerability.
 
 ## Disclaimer
 
 A personal-use tool. It is not affiliated with, endorsed by or supported by
-Anthropic, OpenAI, DeepSeek, xAI, Google, Meta or Zed. It only reads your own
-usage through the tools and keys you already have; respect each provider's
-terms of service. Provided as is, with no warranty of any kind.
+Anthropic, OpenAI, DeepSeek, xAI, Google, Meta or Zed, nor by GitHub, Cursor or
+OpenRouter. It only reads your own usage through the tools and keys you already
+have; respect each provider's terms of service. Provided as is, with no warranty
+of any kind.
 
 ## License
 

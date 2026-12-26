@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The website shows the pace of a quota window, `pgs handoff` and
   `--allow-edits`.
+- The website links to the npm package and the latest release, and says what pgs
+  keeps on your machine.
+
+### Changed
+
+- The website and the README are more exact about limits: pgs cannot see how a CLI
+  bills you, `--allow-edits` can allow more than edits, masking in a handoff is
+  best effort, and a CLI installed as a `.cmd` file does not start on Windows.
 
 ### Security
 
