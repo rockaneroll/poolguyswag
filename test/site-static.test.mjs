@@ -42,15 +42,15 @@ function isExternal(url) {
   return /^(?:https?:|\/\/)/i.test(url);
 }
 
-const NPX_PREFIX = 'npx github:rockaneroll/poolguyswag ';
-const COMMAND_PREFIXES = [NPX_PREFIX, 'git clone https://github.com/rockaneroll/poolguyswag', 'pgs '];
+const NPX_PREFIX = 'npx poolguyswag ';
+const COMMAND_PREFIXES = [NPX_PREFIX, 'npm install -g poolguyswag && ', 'pgs '];
 const SUBCOMMANDS = new Set(['budget', 'plan', 'exec', 'skill', 'help']);
 const FLAGS = new Set([
   '--demo', '--json', '--acp', '--jsonrpc', '--type', '--complexity', '--show-task',
   '--yes', '--dry-run', '--install', '--print', '--pool', '--allow-reserve',
 ]);
 const TAG_RE = /<\/?[a-z][a-z0-9-]*\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi;
-const INSTALL_COMMAND = 'npx github:rockaneroll/poolguyswag budget --demo';
+const INSTALL_COMMAND = 'npx poolguyswag budget --demo';
 /** A non-blank quoted task at the very start of a subcommand's arguments. */
 const QUOTED_TASK_RE = /^(?:"[^"]*\S[^"]*"|'[^']*\S[^']*')(?=\s|$)/;
 /** The only argument forms "skill" accepts, at the very start of its arguments. */
@@ -135,7 +135,7 @@ test('index.html has every section, the install command and a copy button', () =
     const hits = html.match(new RegExp(`\\sid\\s*=\\s*["']${id}["']`, 'g')) ?? [];
     assert.equal(hits.length, 1, `exactly one element with id="${id}"`);
   }
-  assert.ok(html.includes('npx github:rockaneroll/poolguyswag'), 'install command is on the page');
+  assert.ok(html.includes('npx poolguyswag'), 'install command is on the page');
   const buttons = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/gi) ?? [];
   assert.ok(buttons.some((button) => /copy/i.test(button)), 'a copy button exists');
 
@@ -194,12 +194,12 @@ test('the command validator enforces task, skill and jsonrpc argument rules', ()
     INSTALL_COMMAND,
     'pgs plan "refactor the auth module" --complexity complex',
     "pgs exec 'fix the bug' --yes",
-    'npx github:rockaneroll/poolguyswag plan "refactor the auth module" --demo',
+    'npx poolguyswag plan "refactor the auth module" --demo',
     'pgs skill --install claude',
     'pgs skill --install codex',
     'pgs skill --print',
     'pgs budget --demo --acp --jsonrpc',
-    'git clone https://github.com/rockaneroll/poolguyswag && cd poolguyswag && npm link && pgs budget --demo',
+    'npm install -g poolguyswag && pgs budget --demo',
   ];
   for (const command of ok) assert.deepEqual(commandProblems(command), [], command);
 

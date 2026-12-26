@@ -52,12 +52,12 @@ Codex --------+   +--------------------+   +--> expiring API credits
 
 ```bash
 # Every pool in one view, on demo data, nothing to install
-npx github:rockaneroll/poolguyswag budget --demo
+npx poolguyswag budget --demo
 # Ask which pool should take a complex task
-npx github:rockaneroll/poolguyswag plan --demo "refactor auth across 40 files" \
+npx poolguyswag plan --demo "refactor auth across 40 files" \
   --type code --complexity complex
-# The skill calls pgs, so put pgs on PATH from a checkout first
-git clone https://github.com/rockaneroll/poolguyswag && cd poolguyswag && npm link
+# The skill calls pgs, so put pgs on PATH first
+npm install -g poolguyswag
 # Claude Code now asks pgs plan --json before heavy work
 pgs skill --install claude
 ```
@@ -94,11 +94,9 @@ Status badges: `CALM`, `WARM` (>= 50% used), `TIGHT` (>= 85%, or a window of
 within 14 days), `UNKNOWN` (no data). A value the provider did not report is
 shown as `—`, never as 0.
 
-> **Install.** Run it from GitHub with `npx github:rockaneroll/poolguyswag <command>`,
-> or from a checkout: `npm link` puts `poolguyswag` and `pgs` on PATH, and
-> `node bin/poolguyswag.mjs` always works. Once 0.2.0 is on npm,
-> `npx poolguyswag budget --demo` runs it, and `npm install -g poolguyswag` puts
-> both commands on PATH.
+> **Install.** `npx poolguyswag <command>` runs it from npm, and
+> `npm install -g poolguyswag` puts `poolguyswag` and `pgs` on PATH. In a
+> checkout, `npm link` does the same, and `node bin/poolguyswag.mjs` always works.
 
 ## Why poolguyswag
 
