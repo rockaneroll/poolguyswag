@@ -345,7 +345,7 @@
       <div class="hatch" id="install-tabs">
         <div role="tablist" aria-label="Install method">
           <button type="button" role="tab" id="tab-npx" data-heading="Start with npx." aria-controls="panel-npx" aria-selected="true" tabindex="0">npx</button>
-          <button type="button" role="tab" id="tab-clone" data-heading="Clone and link." aria-controls="panel-clone" aria-selected="false" tabindex="-1">clone</button>
+          <button type="button" role="tab" id="tab-global" data-heading="Install it." aria-controls="panel-global" aria-selected="false" tabindex="-1">install</button>
           <button type="button" role="tab" id="tab-skill" data-heading="Add the skill." aria-controls="panel-skill" aria-selected="false" tabindex="-1">skill</button>
           <button type="button" role="tab" id="tab-acp" data-heading="Speak ACP." aria-controls="panel-acp" aria-selected="false" tabindex="-1">ACP</button>
         </div>
@@ -355,12 +355,12 @@
           <div role="tabpanel" id="panel-npx" aria-labelledby="tab-npx">
             <p class="shown"><code>npx poolguyswag budget <span>--demo</span></code></p>
             <button class="copy" type="button" data-copy-text="npx poolguyswag budget --demo">Copy</button><span class="sr-status" aria-live="polite"></span>
-            <p class="note">Runs without a clone and prints the sample pools in one table.</p>
+            <p class="note">Runs without a global install and prints the sample pools in one table.</p>
           </div>
-          <div role="tabpanel" id="panel-clone" aria-labelledby="tab-clone" hidden>
-            <p class="shown"><code><span>git clone https://github.com/rockaneroll/<wbr>poolguyswag &amp;&amp;</span> <span>cd poolguyswag &amp;&amp;</span> <span>npm link &amp;&amp;</span> <span>pgs budget --demo</span></code></p>
-            <button class="copy" type="button" data-copy-text="git clone https://github.com/rockaneroll/poolguyswag &amp;&amp; cd poolguyswag &amp;&amp; npm link &amp;&amp; pgs budget --demo">Copy</button><span class="sr-status" aria-live="polite"></span>
-            <p class="note"><code>npm link</code> puts <code>pgs</code> on your PATH.</p>
+          <div role="tabpanel" id="panel-global" aria-labelledby="tab-global" hidden>
+            <p class="shown"><code><span>npm install -g poolguyswag &amp;&amp;</span> <span>pgs budget --demo</span></code></p>
+            <button class="copy" type="button" data-copy-text="npm install -g poolguyswag &amp;&amp; pgs budget --demo">Copy</button><span class="sr-status" aria-live="polite"></span>
+            <p class="note">Puts <code>pgs</code> and <code>poolguyswag</code> on your PATH.</p>
           </div>
           <div role="tabpanel" id="panel-skill" aria-labelledby="tab-skill" hidden>
             <p class="shown"><code>pgs skill <span>--install claude</span></code></p>
@@ -382,7 +382,7 @@
           <li><h3 class="display">Try the sample</h3>
             <p>The npx command, on sample data.</p></li>
           <li><h3 class="display">See your real pools</h3>
-            <p>Clone, link, then <code>pgs budget</code>. It reads Claude, Codex, GitHub Copilot, a DeepSeek balance, an OpenRouter key limit, and any credit pool you declare with an amount and an expiry date. Gemini CLI and Cursor CLI are detected; their quota is not exposed locally, so you enter it by hand.</p></li>
+            <p>Install it, then run <code>pgs budget</code>. It reads Claude, Codex, GitHub Copilot, a DeepSeek balance, an OpenRouter key limit, and any credit pool you declare with an amount and an expiry date. Gemini CLI and Cursor CLI are detected; their quota is not exposed locally, so you enter it by hand.</p></li>
           <li><h3 class="display">Route a task</h3>
             <p><code>pgs plan "refactor the auth module"</code> names the pool and says why. <code>pgs exec "refactor the auth module"</code> is the dry run.</p></li>
           <li><h3 class="display">Leave it running</h3>

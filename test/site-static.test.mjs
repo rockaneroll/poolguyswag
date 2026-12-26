@@ -43,7 +43,7 @@ function isExternal(url) {
 }
 
 const NPX_PREFIX = 'npx poolguyswag ';
-const COMMAND_PREFIXES = [NPX_PREFIX, 'git clone https://github.com/rockaneroll/poolguyswag', 'pgs '];
+const COMMAND_PREFIXES = [NPX_PREFIX, 'npm install -g poolguyswag && ', 'pgs '];
 const SUBCOMMANDS = new Set(['budget', 'plan', 'exec', 'skill', 'help']);
 const FLAGS = new Set([
   '--demo', '--json', '--acp', '--jsonrpc', '--type', '--complexity', '--show-task',
@@ -199,7 +199,7 @@ test('the command validator enforces task, skill and jsonrpc argument rules', ()
     'pgs skill --install codex',
     'pgs skill --print',
     'pgs budget --demo --acp --jsonrpc',
-    'git clone https://github.com/rockaneroll/poolguyswag && cd poolguyswag && npm link && pgs budget --demo',
+    'npm install -g poolguyswag && pgs budget --demo',
   ];
   for (const command of ok) assert.deepEqual(commandProblems(command), [], command);
 
