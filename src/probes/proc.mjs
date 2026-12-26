@@ -8,7 +8,8 @@ import { constants } from 'node:fs';
 import { access, stat } from 'node:fs/promises';
 import { delimiter, join } from 'node:path';
 
-const MAX_OUTPUT_CHARS = 1024 * 1024;
+/** Output beyond this is dropped. */
+export const MAX_OUTPUT_CHARS = 1024 * 1024;
 
 export class TimeoutError extends Error {
   constructor(message) {
@@ -101,14 +102,14 @@ export function onLines(stream, onLine) {
  * is capped, and the child is killed hard when the timeout fires.
  * @param {string} command
  * @param {string[]} args
- * @param {{ spawn?: Function, env?: Record<string, string|undefined>, timeoutMs?: number }} [options]
+ * @param {{ spawn?: Function, cwd?: string, env?: Record<string, string|undefined>, timeoutMs?: number }} [options]
  * @returns {Promise<{ code: number|null, signal: string|null, stdout: string, stderr: string }>}
  */
-export function runCommand(command, args, { spawn = nodeSpawn, env, timeoutMs = 15_000, signal } = {}) {
+export function runCommand(command, args, { spawn = nodeSpawn, cwd, env, timeoutMs = 15_000, signal } = {}) {
   return new Promise((resolve, reject) => {
     let child;
     try {
-      child = spawn(command, args, { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+      child = spawn(command, args, { ...(cwd ? { cwd } : {}), env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     } catch (error) {
       reject(error);
       return;
@@ -130,6 +131,10 @@ export function runCommand(command, args, { spawn = nodeSpawn, env, timeoutMs = 
     };
     const timer = setTimeout(() => {
       stopChild(child, true);
+      // A program the child started may still hold these pipes open, and with them this process.
+      child.stdout?.destroy?.();
+      child.stderr?.destroy?.();
+      child.unref?.();
       settle(reject, new TimeoutError(`${command} timed out after ${seconds(timeoutMs)}`));
     }, timeoutMs);
     if (signal?.aborted) onAbort();

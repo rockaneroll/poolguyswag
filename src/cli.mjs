@@ -16,6 +16,7 @@ import { limitsFile, readClaudeLimits, saveClaudeLimits } from './claude-limits.
 import { disclose, disclosePools, shownValue } from './disclose.mjs';
 import { editNotice } from './edits.mjs';
 import { execute } from './exec.mjs';
+import { HandoffError, readWork, renderHandoff, withHandoff } from './handoff.mjs';
 import { helpFor } from './help.mjs';
 import { runMcpServer } from './mcp.mjs';
 import { COMPLEXITIES, STATUSES, TASK_TYPES, toIso, withStatus } from './model.mjs';
@@ -45,6 +46,8 @@ Commands
                 [--trust-project-config]
                                         plan, then run the command; a dry run
                                         unless --yes is given
+  handoff ["<note>"]                    sum up the unfinished work in this folder
+                                        for the next agent
   watch [--interval <s>] [--demo]       live panel: bars, resets, route (q quits)
   statusline [--demo]                   one line for Claude Code's status bar
   skill [--print | --install claude|codex [--dest <dir>] [--force]]
@@ -62,6 +65,7 @@ Routing options
   --allow-reserve      let emergency reserve credits be selected
   --allow-edits        let the built-in claude, codex, gemini or copilot
                        command change files without asking
+  --handoff            add a summary of the unfinished work to the task
   --json               print the decision as JSON
   --show-task          print the task text and command arguments (masked,
                        best effort)
@@ -139,7 +143,7 @@ function unexpectedPool(decision, expected) {
 /** plan and exec share everything up to the decision. */
 const route = (run) => async (flags, positionals, ctx) => {
   const command = run ? 'exec' : 'plan';
-  const task = positionals.join(' ').trim();
+  let task = positionals.join(' ').trim();
   const { type = 'code', complexity = 'normal' } = flags;
   if (!task) throw new UsageError(`missing task: ${NAME} ${command} "<task>"`, command);
   if (!TASK_TYPES.includes(type)) throw new UsageError(`--type must be one of: ${TASK_TYPES.join(', ')}`, command);
@@ -147,6 +151,7 @@ const route = (run) => async (flags, positionals, ctx) => {
 
   const { config, pools, now, demo, path, origin } = await loadPools(flags, ctx);
   const allowEdits = flags['allow-edits'] === true;
+  if (flags.handoff) task = await withHandoff(task, { cwd: ctx.cwd, env: ctx.env, mask: ctx.mask });
   const decision = plan({ task, type, complexity, pool: flags.pool, pools, config, now, allowPayg: flags['allow-payg'] === true, allowReserve: flags['allow-reserve'] === true, allowEdits });
   // Demo pools are not the user's pools: with --demo nothing is ever executed.
   const dryRun = !run || !flags.yes || flags['dry-run'] === true || demo;
@@ -171,6 +176,14 @@ const route = (run) => async (flags, positionals, ctx) => {
   const result = await execute(decision, { pools, yes: true, dryRun, spawn: ctx.spawn, env: ctx.env, log, childStdout, showTask });
   return result.exitCode;
 };
+
+/** handoff: sum up the unfinished work in this folder for the next agent. */
+async function handoff(_flags, positionals, ctx) {
+  const note = positionals.join(' ').trim().split('\n').map((line) => ctx.mask(line)).join('\n');
+  // Masked line by line already. ctx.out masks the text as a whole, which can swallow line ends.
+  ctx.stdout.write(`${renderHandoff(await readWork({ cwd: ctx.cwd, env: ctx.env, mask: ctx.mask }), { note })}\n`);
+  return EXIT.OK;
+}
 
 async function skill(flags, _positionals, ctx) {
   if (flags.install === undefined) {
@@ -267,7 +280,7 @@ async function mcp(flags, _positionals, ctx) {
   return EXIT.OK;
 }
 
-const COMMANDS = { budget, plan: route(false), exec: route(true), watch, statusline, skill, mcp };
+const COMMANDS = { budget, plan: route(false), exec: route(true), handoff, watch, statusline, skill, mcp };
 
 /**
  * Run the CLI.
@@ -311,7 +324,7 @@ export async function main(argv = process.argv.slice(2), io = {}) {
     return await COMMANDS[command](flags, positionals, ctx);
   } catch (error) {
     const usage = error instanceof UsageError || error instanceof RouterError;
-    const expected = usage || error instanceof ConfigError || error?.code === 'EEXIST';
+    const expected = usage || error instanceof ConfigError || error?.code === 'EEXIST' || error instanceof HandoffError;
     ctx.err(`${NAME}: ${expected ? redact(error.message, { secrets }) : sanitizeError(error, { secrets, maxLength: 300 })}`);
     if (usage) ctx.err(`Run "${NAME} --help" for usage.`);
     return usage ? EXIT.USAGE : EXIT.ERROR;

@@ -25,7 +25,7 @@ const SK_TOKEN_RE = /\bsk-[A-Za-z0-9_-]{6,}/g;
 const VENDOR_TOKEN_RE =
   /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|xox[bpas]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}\b|AIza[\w-]{35})/g;
 const ASSIGNMENT_RE =
-  /\b([A-Za-z0-9_-]*(?:api[_-]?key|token|secret|password)[A-Za-z0-9_-]*)["']?(\s*[=:]\s*)["']?[^\s"',;]{8,}["']?/gi;
+  /(?<![A-Za-z0-9_-])([A-Za-z0-9_-]*(?:api[_-]?key|token|secret|password)[A-Za-z0-9_-]*)["']?(\s*[=:]\s*)["']?[^\s"',;]{8,}["']?/gi;
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 const ANSI_RE = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
 const CONTROL_RE = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
@@ -33,6 +33,8 @@ const SECRET_NAME_RE = /KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/i;
 
 /** Secrets shorter than this are not masked literally: too many false hits. */
 const MIN_SECRET_LENGTH = 6;
+/** Lines of a secret with several lines are masked on their own from this length on. */
+const MIN_SECRET_LINE = 16;
 
 function safeHome() {
   try {
@@ -108,7 +110,8 @@ export function redactDeep(value, options) {
 export function secretsFromEnv(env = {}) {
   return Object.entries(env ?? {})
     .filter(([name, value]) => SECRET_NAME_RE.test(name) && typeof value === 'string')
-    .map(([, value]) => value.trim())
+    .flatMap(([, value]) => [value, ...(/\n/.test(value.trim()) ? value.split('\n').filter((line) => line.trim().length >= MIN_SECRET_LINE) : [])])
+    .map((value) => value.trim())
     .filter((value) => value.length >= MIN_SECRET_LENGTH);
 }
 

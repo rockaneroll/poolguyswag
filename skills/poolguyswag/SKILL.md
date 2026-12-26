@@ -47,6 +47,19 @@ user. Do not install it or fetch it from the npm registry yourself.
   `claude`, `codex`, `gemini` and `copilot` commands change files without
   asking. Add it to `exec` only when the user agrees to that for this task.
 
+## Handing the work over
+
+When unfinished work moves to another pool, the next agent does not see this
+conversation. Before you switch, write a note with what is done, what is left,
+what you tried that did not work, and which files matter. Then either:
+
+- `node bin/poolguyswag.mjs handoff "<note>"` prints a summary (note, branch,
+  changed files, diff) for the user to paste; or
+- `node bin/poolguyswag.mjs exec "<task and note>" --handoff ...` adds the
+  summary, without the diff, to the task. The agreement rules above still apply.
+
+Keep secrets out of the note.
+
 ## Rules
 
 1. Never use reserve credits or a pay-as-you-go balance on your own. Do not
