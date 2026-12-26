@@ -136,7 +136,8 @@ Options
   mcp: `Usage: ${NAME} mcp [--demo] [--config <path>]
 
 Run a zero-dependency MCP server on stdio (JSON-RPC 2.0 over stdin/stdout).
-It exposes three read-only tools: pgs_budget, pgs_plan and pgs_pools.
+It exposes three read-only tools: pgs_budget, pgs_plan and pgs_pools. Like
+budget, they keep quota readings in the cache folder (config: "history").
 
 Options
   --demo               built-in sample data by default: probes nothing

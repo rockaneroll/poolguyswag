@@ -264,7 +264,8 @@ until you allow pay as you go (rule 3).
 
 `pgs` is the short alias of `poolguyswag`. Common options: `--demo`,
 `--config <path>`, `--no-color` (also `NO_COLOR`, or when not a terminal),
-`-h, --help`, `-V, --version`. `pgs help <command>` shows one command's help.
+`-h, --help`, `-V, --version`. `handoff` and `skill` take no `--demo` or
+`--config`. `pgs help <command>` shows one command's help.
 Exit codes: 0 ok, 1 error, 2 usage error, 3 no eligible pool (`plan`, `exec`).
 
 ### budget
@@ -349,9 +350,9 @@ Claude subscription pool it removes `ANTHROPIC_API_KEY` from the child's
 environment, because with that key set `claude` bills the API instead of your
 plan. With `--demo`, `--yes` is ignored and nothing runs.
 `--expect <id>` refuses to run when the plan now chooses a different pool than
-the one you approved. A command defined in a project-local
-`poolguyswag.config.json` is only run with `--yes --trust-project-config`, and
-the plan shows where each non-built-in command came from.
+the one you approved. With a project-local `poolguyswag.config.json`, nothing
+runs without `--yes --trust-project-config`, not even a built-in command. The
+plan names the config file in use as the source of the command.
 
 **Editing files.** `exec` starts a one-shot run with nobody there to approve
 anything, so a CLI that asks before it edits a file refuses instead. pgs does
@@ -496,8 +497,9 @@ pgs mcp --demo                 # the same tools on sample data
 
 Three read-only tools for any MCP client: `pgs_budget`, `pgs_plan` and
 `pgs_pools`. No task is executed through them, and task text and command
-arguments are left out of the answers. With `pgs` on PATH, add it to your agent
-yourself:
+arguments are left out of the answers. Like `budget`, they keep quota readings in
+the cache folder, unless `"history"` is `false`. With `pgs` on PATH, add it to
+your agent yourself:
 
 ```sh
 claude mcp add pgs -- pgs mcp
