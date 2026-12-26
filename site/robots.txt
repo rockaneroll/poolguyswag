@@ -1,0 +1,6 @@
+# Everything here may be crawled. Crawlers only read the robots.txt at the root
+# of a host, so under a subfolder this file is a statement, not a rule.
+User-agent: *
+Allow: /
+
+Sitemap: https://rockaneroll.github.io/poolguyswag/sitemap.xml

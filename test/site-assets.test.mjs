@@ -73,7 +73,7 @@ test('the dev server sends fonts, images and scripts with their own type', LIMIT
   try {
     await once(server, 'listening');
     const { port } = server.address();
-    const want = { woff2: 'font/woff2', svg: 'image/svg+xml', png: 'image/png', css: 'text/css', mjs: 'text/javascript' };
+    const want = { woff2: 'font/woff2', svg: 'image/svg+xml', png: 'image/png', css: 'text/css', mjs: 'text/javascript', txt: 'text/plain' };
     for (const path of pageFiles()) {
       const kind = path.split('.').pop();
       assert.ok(want[kind], `${path} has a known type`);
