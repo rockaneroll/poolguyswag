@@ -64,6 +64,7 @@
         <li><a href="#waste">Waste</a></li>
         <li><a href="#demo">Commands</a></li>
         <li><a href="#install">Install</a></li>
+        <li><a href="#npm">npm</a></li>
         <li><a href="#trust">Trust</a></li>
         <li><a href="https://github.com/rockaneroll/poolguyswag" rel="noopener">GitHub</a></li>
       </ul>
@@ -82,6 +83,7 @@
           <button class="copy" type="button" data-copy-target="install-cmd">Copy</button>
           <span class="sr-status" aria-live="polite"></span>
         </div>
+        <p class="on-npm"><a href="#npm">On npm, version 0.2.3</a></p>
       </div>
       <div id="hero-floor" class="floor">
         <p class="tags" aria-hidden="true"><span>5h</span><span>7d</span><span>5h</span><span>7d</span><span class="yellow">API</span><span class="pair">Claude</span><span class="pair">Codex</span><span class="yellow">credits</span></p>
@@ -438,6 +440,27 @@ login works; the logout test still fails
           <li><h3 class="display">Leave it running</h3>
             <p><code>pgs watch</code> is a live panel, <code>pgs statusline</code> one line for the status bar of Claude Code. <code>pgs mcp</code> is a read-only MCP server with three tools. You add the status line and the MCP server to your agent yourself: pgs changes no settings.</p></li>
         </ol>
+        <div class="package" id="npm">
+          <h2 class="display" data-fill="The npm package.">The npm package.</h2>
+          <p>One package, two names for the same command: <code>pgs</code> and <code>poolguyswag</code>. It has no dependencies and runs no install scripts.</p>
+          <a class="act" href="https://www.npmjs.com/package/poolguyswag" rel="noopener">Open poolguyswag on npm</a>
+          <dl>
+            <div><dt>Version</dt><dd>0.2.3 <a class="tall" href="https://github.com/rockaneroll/poolguyswag/releases/latest" rel="noopener">What changed</a></dd></div>
+            <div><dt>Try</dt><dd><code>npx poolguyswag@latest budget <span class="flagged">--demo</span></code>
+              <button class="copy" type="button" aria-label="Copy the command: Try" data-copy-text="npx poolguyswag@latest budget --demo">Copy</button><span class="sr-status" aria-live="polite"></span>
+              <p>Sample data, without a global install.</p></dd></div>
+            <div><dt>Install</dt><dd><code>npm install -g poolguyswag</code>
+              <button class="copy" type="button" aria-label="Copy the command: Install" data-copy-text="npm install -g poolguyswag">Copy</button><span class="sr-status" aria-live="polite"></span>
+              <p>Needs Node 22 or newer.</p></dd></div>
+            <div><dt>Check</dt><dd><code>pgs --version</code>
+              <button class="copy" type="button" aria-label="Copy the command: Check" data-copy-text="pgs --version">Copy</button><span class="sr-status" aria-live="polite"></span></dd></div>
+            <div><dt>Update</dt><dd><code>npm install -g poolguyswag@latest</code>
+              <button class="copy" type="button" aria-label="Copy the command: Update" data-copy-text="npm install -g poolguyswag@latest">Copy</button><span class="sr-status" aria-live="polite"></span></dd></div>
+            <div><dt>Remove</dt><dd><code>npm uninstall -g poolguyswag</code>
+              <button class="copy" type="button" aria-label="Copy the command: Remove" data-copy-text="npm uninstall -g poolguyswag">Copy</button><span class="sr-status" aria-live="polite"></span>
+              <p>Your config, the cached quota readings and an installed skill stay.</p></dd></div>
+          </dl>
+        </div>
       </div>
     </section>
 

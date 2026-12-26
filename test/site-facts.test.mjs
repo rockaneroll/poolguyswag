@@ -43,3 +43,31 @@ test('the website promises no more about billing than pgs can hold', () => {
   assert.doesNotMatch(PAGE, /stay untouched/);
   assert.match(PAGE, /pgs cannot see how a CLI bills you: an API key in your environment may make it charge per use\./);
 });
+
+test('the website shows the npm package as it is', () => {
+  const { name, version, engines, bin, scripts, ...rest } = JSON.parse(read('package.json'));
+  const block = /<div class="package" id="npm">[^]*?<\/dl>/.exec(HTML)[0];
+  const text = words(block);
+  // A release changes the version on the page too.
+  assert.ok(text.includes(`Version${version} `), `the npm section has to show ${version}`);
+  assert.ok(PAGE.includes(`On npm, version ${version} `), `the first screen has to show ${version}`);
+  assert.ok(block.includes(`href="https://www.npmjs.com/package/${name}"`));
+  assert.ok(text.includes(`Needs Node ${/\d+/.exec(engines.node)[0]} or newer.`));
+  assert.ok(text.includes('no dependencies and runs no install scripts'));
+  assert.deepEqual(Object.keys(rest).filter((key) => /^(optional|peer|bundled?)?dependencies$/i.test(key)), []);
+  assert.deepEqual(Object.keys(scripts).filter((script) => /^(pre|post)?install$|^prepare$/.test(script)), []);
+  for (const command of Object.keys(bin)) assert.ok(block.includes(`<code>${command}</code>`), command);
+  // What is shown is what Copy copies, and the README has the same commands.
+  const rows = [...block.matchAll(/<dt>(\w+)<\/dt><dd><code>(.+?)<\/code>\s*<button[^>]* data-copy-text="([^"]+)"/g)];
+  assert.deepEqual(rows.map(([, label, shown]) => [label, words(shown)]), [
+    ['Try', `npx ${name}@latest budget --demo`],
+    ['Install', `npm install -g ${name}`],
+    ['Check', 'pgs --version'],
+    ['Update', `npm install -g ${name}@latest`],
+    ['Remove', `npm uninstall -g ${name}`],
+  ]);
+  for (const [, label, shown, copied] of rows) {
+    assert.equal(copied, words(shown), label);
+    assert.ok(read('README.md').includes(`\`${copied}\``), label);
+  }
+});
