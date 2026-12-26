@@ -18,9 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The website and the README are more exact about limits: pgs cannot see how a CLI
-  bills you, `--allow-edits` can allow more than edits, masking in a handoff is
-  best effort, and a CLI installed as a `.cmd` file does not start on Windows.
+- The website is more exact about limits: pgs cannot see how a CLI bills you,
+  `--allow-edits` can allow more than edits, and masking in a handoff is best
+  effort.
+- The README says that a CLI installed as a `.cmd` file does not start on Windows,
+  and links to the changelog and the security policy.
 
 ### Security
 
