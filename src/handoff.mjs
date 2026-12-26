@@ -24,24 +24,36 @@ const MAX_NAME_CHARS = 200;
 const MAX_RAW_LINE_CHARS = 2_000;
 const MAX_RAW_CHARS = 50_000;
 
-/** The end of a backup copy's name. */
-const BACKUP = '([.~_-](bak|backup|old|orig|save)|~)?';
 /** Any folder or file on the path counts. Too many is the safe side: they are still listed by name. */
 const PRIVATE_FILE = new RegExp(`(^|/)(${[
   '(\\.(env|dev\\.vars|npmrc|pypirc|pgpass|dockercfg|s3cfg|boto|databrickscfg|terraformrc|my(login)?\\.cnf)|[._]netrc)[^/]*', '\\.(aws|docker|gnupg|kube|ssh)', '[^/]*id_(rsa|dsa|ecdsa|ed25519)[^/]*',
-  '[^/]*\\.(env|pem|key|p8|p12|pfx|ppk|jks|keystore|kdbx|tfvars|tfstate)([.~_-][^/]*)?',
+  '[^/]*\\.(env|pem|key|p8|p12|pfx|ppk|jks|keystore|kdbx|tfvars|tfstate)([.~_ -][^/]*)?',
   '[^/]*(secret|credential|passw(or)?d|passphrase|vault[_-]?pass|(api|private|access|signing|deploy|ssh|master|encryption|auth|client)[ _-]?key)[^/]*',
-  '[^/]*creds([^a-z/][^/]*)?', `[^/]*tokens?((\\.(txt|json|ya?ml|toml|ini|cfg|conf|csv))?${BACKUP})$`,
-  // Names that are only private as a whole: `kubeconfig.go` and `auth.mjs` are source code.
-  `(auth\\.json|local\\.settings\\.json|(key|keystore|signing)\\.properties|terraform\\.rc|wp-config\\.php|[^/]*service[ _-]?account[^/]*\\.json)${BACKUP}$`,
-  `[^/]*kubeconfig([_-][^/.]*)?(\\.(ya?ml|json|conf))?${BACKUP}$`, 'ssh_host_[^/]*key[^/]*',
+  '[^/]*creds([^a-z/][^/]*)?', '[^/]*tokens?(\\.(txt|json|ya?ml|toml|ini|cfg|conf|csv))?$',
+  'wp-config\\.php([.~_ -][^/]*)?', 'ssh_host_[^/]*key[^/]*',
 ].join('|')})(/|$)`, 'i');
+/**
+ * File names that are private whatever comes after them, such as `kubeconfig.prod`, unless it is
+ * source code, a template or a text about it: `kubeconfig.go`. Tested on the last part of the path.
+ */
+const PRIVATE_NAME = /^(auth\.json|local\.settings\.json|(key|keystore|signing)\.properties|terraform\.rc|(?=.*service[ _-]?account).*\.json|.*tokens?\.(txt|json|ya?ml|toml|ini|cfg|conf|csv)|.*kubeconfig)([.~_ -].*)?$/is;
+const SOURCE_FILE = /\.([cm]?[jt]sx?|go|py|rb|rs|java|kt|scala|swift|dart|cs|c|cc|h|hpp|cpp|php|sh|bash|bats|ps1|lua|nix|tf|proto|vue|svelte|mdx?|rst|adoc|html|css|svg|snap|tpl|j2|hbs|example|sample|template)$/i;
+/** What editors and file managers put before the name of a copy: `#auth.json#`, `.auth.json.swp`, `Copy of auth.json`, `old-auth.json`. */
+const COPY_START = /(^|\/)(\.?#|\._|\.(?=[^/]*\.sw[a-p]$)|copy (\(\d+\) )?of |(bak|backup|old|orig|copy)[._ -])/gi;
+/** And after it, before or after the extension: `auth.bak.json`, `auth (copy).json`, `auth-20261225T1010.json`, `token.1`. */
+const COPY_MARK = /([.~_ -]{1,3}((bak|backup|old|orig|save|copy)\d*|tmp|sw[a-p]|\d[\dtz:]*)|[.~_ -]{0,3}\([^()/]*\))(?=[.~#_ /(-]|$)/gi;
+/** Only marks at the end of a name or its extension go, so `auth-2-key` does not turn into `auth-key`. A path has no NUL of its own. */
+const LAST_MARKS = /\0+(?=[.~#/]|$)/g;
+const COPY_END = /[~#]{1,3}(?=\/|$)/g;
 /** A key's header, or a line of nothing but base64: the header may be outside the hunk. Lines like ===== are not keys. */
 const KEY_TEXT = /PRIVATE KEY|^[ +-][ \t]*(?=[+/=]*[A-Za-z0-9])[A-Za-z0-9+/=]{60,}[ \t\r]*$/m;
 const TERMINAL_CODE = /(\u001b\[|\u009b)[0-9:;?]*[ -/]*[@-~]|\u001b[ -/]*[0-~]/g;
 
-/** True for files that usually hold secrets, by name (.env, *.pem, "credentials" and the like). */
-export const isPrivateFile = (path) => PRIVATE_FILE.test(path);
+/** True for files that usually hold secrets, by name (.env, *.pem, "credentials" and the like), and for copies of them. */
+export const isPrivateFile = (path) => [path, path.replace(COPY_START, '$1').replace(COPY_MARK, '\0').replace(LAST_MARKS, '').replace(COPY_END, '')].some((name) => {
+  const last = name.slice(name.lastIndexOf('/') + 1);
+  return PRIVATE_FILE.test(name) || (PRIVATE_NAME.test(last) && !SOURCE_FILE.test(last));
+});
 
 const isPrivate = ({ path, from }) => isPrivateFile(path) || (from !== undefined && isPrivateFile(from));
 const isTracked = ({ code }) => code !== '??';

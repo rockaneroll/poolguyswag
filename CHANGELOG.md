@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The website shows the pace of a quota window, `pgs handoff` and
   `--allow-edits`.
 
+### Security
+
+- `pgs handoff` lists copies of files that usually hold secrets by name only
+  when the copy has a usual mark: `auth.json.1`, `auth (copy).json`,
+  `auth.bak.json`, `#auth.json#`, and also `kubeconfig.prod`. Before, a change in one of them was part of the diff, with
+  only the secrets pgs recognised masked.
+
 ## [0.2.2] - 2026-12-25
 
 ### Security

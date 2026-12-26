@@ -46,6 +46,42 @@ test('private file names of cloud tools, servers and app projects', () => {
   for (const name of ['src/kubeconfig.go', 'pkg/kubeconfig/load.go', 'kubeconfig_test.go', 'kubeconfig-loader.ts', 'src/auth.mjs', 'auth.json.ts', 'oauth.json', 'settings.json', '.vscode/settings.json', 'gradle.properties', 'monkey.properties', 'service-account.md', 'src/service_account.py', 'wp-config-sample.php', 'src/dev.vars.ts', 'netrc.go', 'robot.txt']) assert.equal(isPrivateFile(name), false, name);
 });
 
+test('copies of private files are private too, with the marks that editors, file managers and people use', () => {
+  for (const name of ['auth.json.1', 'auth.json.bak1', 'auth.json.bak~', 'auth.json~', 'auth.bak.json', 'auth.json copy', 'auth copy.json', 'auth copy 2.json', 'auth - Copy.json', 'auth (1).json', 'auth.json (1)', 'Copy of auth.json', 'old-auth.json', 'auth.json.2026-12-25', 'auth.json.20261225T1010', 'auth-old.json', '.codex/auth.json.prod', 'kubeconfig copy', 'kubeconfig.prod', 'kubeconfig.bak.yaml', 'kubeconfig.1', 'infra/kubeconfig.prod.yaml', 'local.settings copy.json', 'key copy.properties', 'terraform.rc.2', 'service-account.json.1', 'wp-config copy.php', 'wp-config.bak.php', 'wp-config.php.save.1', 'token.1', 'token copy.txt', 'tokens.txt.2', 'server.key copy', 'server.pem (1)',
+    '#auth.json#', '#.env#', '#server.pem#', '.#kubeconfig', 'a/#tokens.txt#', '.auth.json.swp', '.token.swp', '._auth.json', 'auth.json.~1~', 'auth.json.tmp', 'token~', 'server.key~',
+    'auth (copy).json', 'auth (another copy).json', 'auth (3rd copy).json', 'auth(1).json', 'tokens (copy).txt', 'token (copy 2)', 'wp-config (copy).php', 'Copy (2) of auth.json',
+    'auth-20261225T1010.json', 'auth_20261225T101010Z.json', 'auth-2026-12-25T10-10-10.json', 'auth.2026-12-25.bak.json', 'auth.bak1.json', 'token copy2',
+    'sub/#auth.json#', 'sub/.#auth.json', '.#auth.json', 'sub/Copy of auth.json', 'sub/.auth.json.swp', 'bak-auth.json', 'backup-auth.json', 'orig-auth.json', 'copy-auth.json',
+    'auth-backup.json', 'auth.orig.json', 'auth-save.json', 'auth.tmp.json', '.ssh~/config', 'a.1/auth (1).json', 'token.txt.prod', 'wp-config.php.prod', 'server.key foo',
+    // The name as it is counts too: without its first word it would say nothing.
+    'bak.env', 'old.key', 'copy.pem', 'old.env/.x']) assert.ok(isPrivateFile(name), name);
+  for (const name of ['src/auth.copy.mjs', 'auth.old.mjs', 'auth.json.md', 'src/kubeconfig.bak.go', 'kubeconfig.test.ts', 'docs/kubeconfig.md', 'src/tokens-2.mjs', 'tokens.json.d.ts', 'design/tokens.css', 'copy of notes.txt', 'config.1.json', 'package.json.bak', 'src/copy.mjs', 'oauth copy.json', 'CHANGELOG.old', 'v1.2/notes-3.txt', 'src/backup/list.mjs',
+    'src/auth-2-key.ts', 'modules/eks/kubeconfig.tf', 'templates/kubeconfig.tpl', 'docs/kubeconfig.adoc', 'auth.json.example', 'tokens.json.snap', 'app/(auth)/page.tsx', '#notes.txt#', 'notes (copy).txt']) assert.equal(isPrivateFile(name), false, name);
+});
+
+test('the contents of a copied private file stay out', async (t) => {
+  const secret = 'plain-words-nobody-masks';
+  const names = ['auth.json.1', 'auth copy.json', 'kubeconfig.prod', '#auth.json#', 'auth (copy).json', 'auth-20261225T1010.json'];
+  const cwd = repo(t, { ...Object.fromEntries(names.map((name) => [name, 'old\n'])), 'a.txt': 'one\n' });
+  for (const name of [...names, 'a.txt']) write(cwd, name, name === 'a.txt' ? 'two\n' : `${secret}\n`);
+  const { stdout } = await handoff(cwd);
+  assert.match(stdout, /\+two/);
+  assert.doesNotMatch(stdout, new RegExp(secret));
+  for (const name of names) assert.ok(stdout.includes(`${name}  [may hold secrets, contents not shown]\n`), name);
+});
+
+test('a very long path is judged quickly, whatever it repeats', () => {
+  const parts = ['serviceaccount', 'service account.json', '.json-', '- ', '-1', '.1', '~', '#', '(', '(1)', 'kubeconfig.', 'token.txt-', 'copy of ', '.swp', '.pem.', '/.'];
+  let slowest = 0;
+  for (const head of parts) for (const tail of parts) for (const end of ['x', '/']) {
+    const path = head.repeat(Math.ceil(2048 / head.length)) + tail.repeat(Math.ceil(2048 / tail.length)) + end;
+    const started = performance.now();
+    isPrivateFile(path);
+    slowest = Math.max(slowest, performance.now() - started);
+  }
+  assert.ok(slowest < 100, `${slowest} ms`);
+});
+
 test('keys, emails and environment values in other files are masked', async (t) => {
   const cwd = repo(t);
   const key = fakeKey('handoff');
