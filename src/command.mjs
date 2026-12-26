@@ -8,6 +8,8 @@
  * arguments, point the template at a small wrapper script.
  */
 
+import { maskAsPrinted } from './redact.mjs';
+
 export const TASK_PLACEHOLDER = '{task}';
 
 /**
@@ -45,10 +47,10 @@ export function formatCommand(argv) {
  * such as "Bearer <token>" into several arguments.
  */
 export function maskArgv(argv, mask) {
-  let shown = [];
+  const shown = [];
   let run = [];
   const flush = () => {
-    if (run.length > 0) shown = shown.concat(mask(run.join(' ')).split(' '));
+    if (run.length > 0) for (const word of mask(run.join(' ')).split(' ')) shown.push(word);
     run = [];
   };
   for (const word of argv.map(String)) {
@@ -57,7 +59,7 @@ export function maskArgv(argv, mask) {
       continue;
     }
     flush();
-    shown.push(mask(word));
+    shown.push(maskAsPrinted(word, mask));
   }
   flush();
   return shown;

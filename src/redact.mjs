@@ -24,7 +24,7 @@ const AUTH_SCHEME_RE =
   /\b(?:[Bb][Ee][Aa][Rr][Ee][Rr]|[Bb][Aa][Ss][Ii][Cc](?=\s+[a-z]*[A-Z0-9._~+/=-]))\s+(?=([A-Za-z0-9._~+/=-]{4,}))/g;
 /** Tokens that start with "sk-", GitHub tokens, Slack tokens, AWS access key ids and Google API keys. */
 const TOKEN_RE =
-  /\b(?:sk-[A-Za-z0-9_-]{6,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|xox[bpas]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}\b|AIza[\w-]{35})/g;
+  /\b(?:sk-[A-Za-z0-9_-]{6,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|xox[bpas]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}\b|AIza[\w-]{35,})/g;
 // The name is looked at once and then taken whole, so a long run of secret-like words stays cheap.
 const SECRET_PAIR_RE =
   /(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*(?:api[_-]?key|token|secret|password))[A-Za-z0-9_-]+["']?\s*[=:]\s*/gi;
@@ -171,6 +171,21 @@ export function redactDeep(value, options) {
   if (value === null || typeof value !== 'object') return value;
   if (typeof value.toJSON === 'function') return redactDeep(value.toJSON(), options);
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, redactDeep(item, options)]));
+}
+
+const BREAKS = '\t\n\v\f\r\u2028\u2029';
+
+/**
+ * Mask a text as it is masked when it is printed. There a line break is shown as
+ * the two characters "\\n", so a value goes on behind it. With this, JSON and the
+ * command line hide the same as the printed task. The line breaks that are left stay.
+ * @param {string} text
+ * @param {(text: string) => string} mask
+ * @returns {string}
+ */
+export function maskAsPrinted(text, mask) {
+  const marked = mask(text).replace(/[\t-\r\u2028\u2029]/g, (ch) => `\uE001${String.fromCharCode(0xe010 + BREAKS.indexOf(ch))}`);
+  return mask(marked).replace(/\uE001([\uE010-\uE016])/g, (_, ch) => BREAKS[ch.charCodeAt(0) - 0xe010]);
 }
 
 /**

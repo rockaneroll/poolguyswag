@@ -46,6 +46,32 @@ test('a command template with very many words is still shown', () => {
   assert.equal(maskArgv(Array(300_000).fill('a'), mask).length, 300_000);
 });
 
+test('masking takes time in line with the length', () => {
+  for (const unit of ['token:', `AIza${'b'.repeat(35)}`, 'AIza-', "token='", 'Bearer ', ['a', 'b.co '].join('@')]) {
+    const text = unit.repeat(Math.ceil(300_000 / unit.length));
+    const start = performance.now();
+    mask(text);
+    const ms = performance.now() - start;
+    assert.ok(ms < 2000, `${unit}: ${ms} ms`);
+  }
+});
+
+test('a task with several lines hides the same in the task line, the command line and --json', async (t) => {
+  const short = ['hunt', 'er2'].join('');
+  const tasks = [`A_TOKEN='${VALUE}'\nB_PASSWORD=${short}`, `fix login, password: ${short}\nThen restart`, `password: ${short}\r\n\tThen restart`, `say hi\n\tpassword: ${VALUE}\nbye now`];
+  const flags = ['--show-task', '--config', writeConfig(t, { command: 'runner {task}' })];
+  for (const task of tasks) {
+    const spawn = spawnPrinting({ code: 0 });
+    const printed = (await runCli(['exec', task, '--yes', ...flags], { spawn })).stdout;
+    const { stdout } = await runCli(['plan', task, '--json', ...flags]);
+    for (const text of [printed, stdout]) assert.ok(text.includes('<redacted>') && !text.includes(short) && !text.includes(VALUE), text);
+    assert.deepEqual(spawn.calls[0].args, [task], 'the command itself gets the real task');
+    assert.equal(JSON.parse(stdout).argv[1], JSON.parse(stdout).task);
+  }
+  const plain = 'first line\n\tsecond line\r\nthird';
+  assert.equal(JSON.parse((await runCli(['plan', plain, '--json', ...flags])).stdout).task, plain, 'line breaks stay');
+});
+
 test('the shown command line keeps its quotes in pairs', () => {
   const tasks = [`log in with password="${VALUE}".`, `password='${VALUE}', then stop`, `{"password":"${VALUE}"}`, `it's token: ${['a', 'b.co'].join('@')}`, `password='${VALUE}`, `say "it's" api_key: '${VALUE}'`];
   const words = [...tasks.map((task) => [task]), ...[`${VALUE}'`, ...tasks].map((task) => ['password:', task])];
@@ -67,6 +93,10 @@ test('masking a second time changes nothing, and a value is hidden to its end', 
     [`password='hunter2go''${VALUE}' x`]: "password='<redacted>' x",
     [`password="hunter2go"$${VALUE} x`]: 'password="<redacted> x',
     [`password="${VALUE}, x"`]: 'password="<redacted>, x"',
+    [`password=${VALUE}; ls`]: 'password=<redacted>; ls',
+    [`say "password=${VALUE}!" x`]: 'say "password=<redacted>" x',
+    [`<a t="password=${VALUE}?"> x`]: '<a t="password=<redacted>"> x',
+    [`AIza-sk-${'Zq7'.repeat(12)}`]: '<redacted>',
     ["password='!!!!!!!!!!' x"]: "password='<redacted>' x",
     [`secret: password='${VALUE}'`]: "secret: <redacted>'",
     [`secret: a.password="'${VALUE}`]: 'secret: <redacted>',
@@ -134,6 +164,8 @@ test('pgs_budget hides a secret in a pool url that the url parser would encode',
   assert.equal(await urlOf(`https://example.com/${secret}?x=1`), 'https://example.com/<redacted>');
   assert.equal(await urlOf('https://example.com/a b?x=1'), 'https://example.com/a%20b', 'any other url stays encoded');
   for (const url of ['https://example.com/100%', 'https://example.com/caf%E9/a%zz']) assert.equal(await urlOf(url), url, 'not UTF-8');
+  secret = 'gr\u00fc\u00dfe-0123456789';
+  assert.equal(await urlOf(`https://example.com/${secret}/a`), 'https://example.com/<redacted>/a', 'not ASCII');
   secret = '{abc}|0123456789';
   assert.equal(await urlOf(`https://example.com/%E9${secret}`), 'https://example.com/%E9<redacted>', 'right behind a byte that is not UTF-8');
   secret = 'Zq7/Kp+Wx93==';
