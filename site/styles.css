@@ -804,6 +804,6 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; }
   .pick span { border: 1px solid; }
   .pick input:checked + span, [role="tab"][aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   /* Words on the pictures keep the colours of the picture. */
-  #pg-route, .end, .task-board, .reading { forced-color-adjust: none; }
+  #pg-route, .end, .task-board, .reading, .track { forced-color-adjust: none; }
   input[type="range"] { appearance: auto; -webkit-appearance: auto; }
 }
