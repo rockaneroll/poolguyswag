@@ -24,12 +24,17 @@ const MAX_NAME_CHARS = 200;
 const MAX_RAW_LINE_CHARS = 2_000;
 const MAX_RAW_CHARS = 50_000;
 
+/** The end of a backup copy's name. */
+const BACKUP = '([.~_-](bak|backup|old|orig|save)|~)?';
 /** Any folder or file on the path counts. Too many is the safe side: they are still listed by name. */
 const PRIVATE_FILE = new RegExp(`(^|/)(${[
-  '\\.(env|npmrc|pypirc|netrc|pgpass|dockercfg)[^/]*', '\\.(aws|docker|gnupg|kube|ssh)', '[^/]*id_(rsa|dsa|ecdsa|ed25519)[^/]*',
+  '(\\.(env|dev\\.vars|npmrc|pypirc|pgpass|dockercfg|s3cfg|boto|databrickscfg|terraformrc|my(login)?\\.cnf)|[._]netrc)[^/]*', '\\.(aws|docker|gnupg|kube|ssh)', '[^/]*id_(rsa|dsa|ecdsa|ed25519)[^/]*',
   '[^/]*\\.(env|pem|key|p8|p12|pfx|ppk|jks|keystore|kdbx|tfvars|tfstate)([.~_-][^/]*)?',
   '[^/]*(secret|credential|passw(or)?d|passphrase|vault[_-]?pass|(api|private|access|signing|deploy|ssh|master|encryption|auth|client)[ _-]?key)[^/]*',
-  '[^/]*creds([^a-z/][^/]*)?', '[^/]*tokens?((\\.(txt|json|ya?ml|toml|ini|cfg|conf|csv))?([.~_-](bak|backup|old|orig|save)|~)?)$',
+  '[^/]*creds([^a-z/][^/]*)?', `[^/]*tokens?((\\.(txt|json|ya?ml|toml|ini|cfg|conf|csv))?${BACKUP})$`,
+  // Names that are only private as a whole: `kubeconfig.go` and `auth.mjs` are source code.
+  `(auth\\.json|local\\.settings\\.json|(key|keystore|signing)\\.properties|terraform\\.rc|wp-config\\.php|[^/]*service[ _-]?account[^/]*\\.json)${BACKUP}$`,
+  `[^/]*kubeconfig([_-][^/.]*)?(\\.(ya?ml|json|conf))?${BACKUP}$`, 'ssh_host_[^/]*key[^/]*',
 ].join('|')})(/|$)`, 'i');
 /** A key's header, or a line of nothing but base64: the header may be outside the hunk. Lines like ===== are not keys. */
 const KEY_TEXT = /PRIVATE KEY|^[ +-][ \t]*(?=[+/=]*[A-Za-z0-9])[A-Za-z0-9+/=]{60,}[ \t\r]*$/m;

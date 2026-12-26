@@ -9,7 +9,7 @@ import { fakeKey, spawnPrinting } from './helpers.mjs';
 
 test('contents of files that usually hold secrets stay out, also after a rename', async (t) => {
   const secret = 'plain-words-nobody-masks';
-  const names = ['.env', 'app/.env.local', 'deploy.pem', 'config/credentials.json', '.npmrc', 'id_rsa'];
+  const names = ['.env', 'app/.env.local', 'deploy.pem', 'config/credentials.json', '.npmrc', 'id_rsa', '.dev.vars', 'kubeconfig', 'auth.json'];
   const cwd = repo(t, { ...Object.fromEntries(names.map((name) => [name, 'old\n'.repeat(9)])), 'moved.env': `${secret}\n`.repeat(9), 'a.txt': 'one\n' });
   for (const name of names) write(cwd, name, `${'old\n'.repeat(9)}${secret}\n`);
   renameSync(join(cwd, 'moved.env'), join(cwd, 'harmless.txt'));
@@ -39,6 +39,11 @@ test('a private file shows nothing under a new name, whatever the git settings',
 test('private file names', () => {
   for (const name of ['.env', '.ENV.production', 'a/b/.envrc', 'prod.env', 'x.PEM', 'keys/server.key', 'secrets/db.yml', 'aws_credentials', 'terraform.tfstate', 'secrets/', 'terraform.tfstate.backup', 'x.auto.tfvars.json', 'prod.env.local', 'server.key.bak', 'passwords.txt', 'private_key.txt', 'api-key.txt', 'token.txt', 'auth_tokens.json', '.htpasswd', '.dockercfg', 'AuthKey.p8', 'a.ppk', '.aws/config', 'key.pem~', 'prod.env-old', 'accessToken.txt', 'my_id_rsa', 'deploy_key', 'ssh_key.txt', '.vault_pass', 'creds.json', '.creds', 'aws_creds', 'db-creds.yml', 'prodCreds.json', 'auth_token.txt.old', 'tokens.txt.bak', 'tokens.csv', 'client_key.json', 'api key.txt']) assert.ok(isPrivateFile(name), name);
   for (const name of ['src/env.mjs', 'environment.md', 'keyboard.js', 'monkey.txt', 'README.md', 'tokenizer.js', 'src/tokens.mjs', 'src/tokens/list.mjs', 'docs/compass.md', 'sacred.txt', 'credstash.md']) assert.equal(isPrivateFile(name), false, name);
+});
+
+test('private file names of cloud tools, servers and app projects', () => {
+  for (const name of ['.dev.vars', 'worker/.dev.vars.staging', '_netrc', '.s3cfg', '.boto', '.my.cnf', '.mylogin.cnf', '.databrickscfg', '.terraformrc', 'terraform.rc', 'kubeconfig', 'infra/kubeconfig.yaml', 'prod.kubeconfig', 'kubeconfig-prod', 'my_kubeconfig.yml.bak', '.codex/auth.json', 'auth.json.old', 'api/local.settings.json', 'ssh_host_rsa_key', 'etc/ssh_host_ed25519_key.pub', 'android/key.properties', 'keystore.properties', 'signing.properties', 'service-account.json', 'gcp/serviceAccount.prod.json', 'my-service_account.json~', 'wp-config.php']) assert.ok(isPrivateFile(name), name);
+  for (const name of ['src/kubeconfig.go', 'pkg/kubeconfig/load.go', 'kubeconfig_test.go', 'kubeconfig-loader.ts', 'src/auth.mjs', 'auth.json.ts', 'oauth.json', 'settings.json', '.vscode/settings.json', 'gradle.properties', 'monkey.properties', 'service-account.md', 'src/service_account.py', 'wp-config-sample.php', 'src/dev.vars.ts', 'netrc.go', 'robot.txt']) assert.equal(isPrivateFile(name), false, name);
 });
 
 test('keys, emails and environment values in other files are masked', async (t) => {
