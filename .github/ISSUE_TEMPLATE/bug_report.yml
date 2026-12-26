@@ -19,7 +19,7 @@ body:
     id: pgs-version
     attributes:
       label: pgs version
-      placeholder: 0.2.0
+      placeholder: 0.2.1
   - type: input
     id: node-version
     attributes:
