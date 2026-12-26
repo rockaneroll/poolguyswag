@@ -352,7 +352,7 @@
         <p class="ticks" aria-hidden="true"><span>now</span> <span>full</span> <span>resets</span></p>
         <figcaption>
           <p class="pace-line">Claude Max plan, 5h window: +39% in the last 12m; at this pace it is full in 8m, before it resets in 1h12m</p>
-          <p>An example of the pace line. <code>pgs budget</code> prints one for each window once it has something to compare. <code>pgs plan</code> and <code>pgs exec</code> warn when the pool they chose would be full within 5 hours. The choice stays the same, and nothing switches by itself.</p>
+          <p>An example of the pace line. <code>pgs budget</code> prints one for each window in use, once there is enough to go on. <code>pgs plan</code> and <code>pgs exec</code> warn when the pool they chose would be full within 5 hours. The choice stays the same, and nothing switches by itself.</p>
         </figcaption>
       </figure>
 
@@ -363,7 +363,7 @@
           <p>pgs cannot read the old conversation, so say in the note what is done and what is left. Files that usually hold secrets are listed by name only.</p>
         </div>
         <figure class="sheet">
-          <pre tabindex="0" role="region" aria-label="Part of the output of pgs handoff in a sample folder">## Note
+          <pre tabindex="0" role="region" aria-label="Part of the output of pgs handoff in a sample folder"><code>## Note
 
 login works; the logout test still fails
 
@@ -378,7 +378,7 @@ login works; the logout test still fails
 
      export function logout() {
        session.end();
-<ins>    +  cookies.clear("sid");</ins>     }</pre>
+<ins>    +  cookies.clear("sid");</ins>     }</code></pre>
           <figcaption>Shortened, from a sample folder.</figcaption>
         </figure>
       </div>

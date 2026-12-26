@@ -399,6 +399,7 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 0; bo
 .relay { display: grid; grid-template-columns: 2fr 3fr; gap: 0 40px; margin-top: 104px; }
 .tell p { margin-top: 24px; }
 .sheet pre { padding: 28px var(--edge); overflow-x: auto; background: var(--white); color: var(--d3); font-size: 16px; line-height: 24px; }
+.sheet code { display: block; width: max-content; min-width: 100%; }
 .sheet ins { display: block; margin: 0 calc(var(--edge) * -1); padding: 0 var(--edge); background: var(--float); color: var(--d5); text-decoration: none; }
 .sheet figcaption { margin-top: 8px; font-size: 14px; color: #B9CCFF; }
 .sheet pre:focus-visible { outline-color: var(--float); box-shadow: none; }
@@ -409,7 +410,7 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 0; bo
 .switches dd { margin-top: 12px; }
 /* The white part runs in from the left, a step at a time, as it comes into view. */
 @supports (animation-timeline: view()) {
-  .track { animation: runs-dry steps(18) both; animation-timeline: view(); animation-range: entry 40% cover 45%; }
+  .track { animation: runs-dry steps(18) both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
   @keyframes runs-dry { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 }
 
@@ -651,6 +652,7 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; }
   .reasons ul, .fallbacks ol { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0; }
   .fallbacks, .decision .skipped, .reasons { font-size: 15px; }
   .after { margin-top: 40px; font-size: 15px; }
+  .switch { padding-top: 0; }
   .track { height: 96px; }
   .track p { font-size: 25px; padding-left: 8px; }
   /* The white part is too narrow here for a word of its own. */
