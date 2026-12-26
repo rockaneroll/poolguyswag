@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-26
+
 ### Added
 
 - The website shows the pace of a quota window, `pgs handoff` and
@@ -16,16 +18,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The website and the README are more exact about limits: pgs cannot see how a CLI
-  bills you, `--allow-edits` can allow more than edits, masking in a handoff is
-  best effort, and a CLI installed as a `.cmd` file does not start on Windows.
+- The website is more exact about limits: pgs cannot see how a CLI bills you,
+  `--allow-edits` can allow more than edits, and masking in a handoff is best
+  effort.
+- The README says that a CLI installed as a `.cmd` file does not start on Windows,
+  and links to the changelog and the security policy.
 
 ### Security
 
 - `pgs handoff` lists copies of files that usually hold secrets by name only
   when the copy has a usual mark: `auth.json.1`, `auth (copy).json`,
-  `auth.bak.json`, `#auth.json#`, and also `kubeconfig.prod`. Before, a change in one of them was part of the diff, with
-  only the secrets pgs recognised masked.
+  `auth.bak.json`, `#auth.json#`, and also `kubeconfig.prod`. Before, a change in
+  one of them was part of the diff, with only the secrets pgs recognised masked.
 
 ## [0.2.2] - 2026-12-25
 

@@ -160,7 +160,7 @@ test('bin budget --demo: an 80-column table without ANSI, with live countdowns',
 
 test('bin budget --demo --json / --acp / --acp --jsonrpc', (t) => {
   const json = JSON.parse(runBin(t, ['budget', '--demo', '--json']).stdout);
-  assert.deepEqual([json.version, json.demo, json.pools.length], ['0.2.2', true, 4]);
+  assert.deepEqual([json.version, json.demo, json.pools.length], ['0.2.3', true, 4]);
   assert.deepEqual(json.pools.map((p) => p.status), ['TIGHT', 'CALM', 'CALM', 'EXPIRING']);
 
   const acp = JSON.parse(runBin(t, ['budget', '--demo', '--acp']).stdout);
