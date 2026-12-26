@@ -488,6 +488,7 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 0; bo
 .qa:last-child { border-bottom: 2px solid #123080; }
 .qa h3 { font-size: 18px; line-height: 25px; text-wrap: balance; }
 .qa p { max-width: 68ch; line-height: 25px; }
+.qa code { white-space: nowrap; }
 
 /* ---- the drain ----------------------------------------------------------- */
 .notify { min-height: 800px; padding-bottom: 96px; }

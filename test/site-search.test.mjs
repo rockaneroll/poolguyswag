@@ -121,7 +121,7 @@ test('llms.txt has the usual form and states the package as it is', () => {
   assert.deepEqual([...listed.matchAll(/^- `pgs (\w+)/gm)].map(([, name]) => name).sort(), Object.keys(COMMAND_HELP).sort());
   for (const target of Object.keys(SKILL_TARGETS)) assert.ok(listed.includes(`--install ${target}`), target);
   // The hosts pgs asks itself, and links to nothing but the project.
-  const hosts = LLMS.match(/`(?:[a-z0-9-]+\.)+[a-z]{2,}`/g).map((host) => host.slice(1, -1));
+  const hosts = LLMS.match(/`(?:[a-z0-9-]+\.)+[a-z]{2,}`/g).map((host) => host.slice(1, -1)).filter((name) => !/\.(?:json|md|mjs|txt)$/.test(name));
   assert.deepEqual(hosts, [DEEPSEEK_BALANCE_URL, OPENROUTER_KEY_URL].map((url) => new URL(url).host));
   for (const [, url] of LLMS.matchAll(/\]\((.+?)\)/g)) {
     const file = url.startsWith(`${REPO}/blob/main/`) && url.slice(`${REPO}/blob/main/`.length);
