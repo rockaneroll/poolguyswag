@@ -341,6 +341,56 @@
       <p class="after">The pool switches. The model is never downgraded. <code>pgs exec</code> starts the native CLI itself, and is a dry run unless you add <code class="flagged">--yes</code>. Pay-as-you-go balances and reserve credits stay untouched unless you allow them.</p>
     </section>
 
+    <section id="switch" class="depth switch" aria-labelledby="switch-title">
+      <h2 id="switch-title" class="display" data-fill="Full before it resets.">Full before it resets.</h2>
+
+      <figure class="pace">
+        <div class="track" aria-hidden="true">
+          <p class="left"><b>8m</b></p>
+          <p class="dry-for"><b>1h 4m dry</b></p>
+        </div>
+        <p class="ticks" aria-hidden="true"><span>now</span> <span>full</span> <span>resets</span></p>
+        <figcaption>
+          <p class="pace-line">Claude Max plan, 5h window: +39% in the last 12m; at this pace it is full in 8m, before it resets in 1h12m</p>
+          <p>An example of the pace line. <code>pgs budget</code> prints one for each window in use, once there is enough to go on. <code>pgs plan</code> and <code>pgs exec</code> warn when the pool they chose would be full within 5 hours. The choice stays the same, and nothing switches by itself.</p>
+        </figcaption>
+      </figure>
+
+      <div class="relay">
+        <div class="tell">
+          <h3 class="prompt">pgs handoff <q>login works; the logout test still fails</q></h3>
+          <p>Another tool does not know the conversation. This sums up what the folder shows: your note, the branch, the latest commits, the changed files and the diff. Paste it into the next agent.</p>
+          <p>pgs cannot read the old conversation, so say in the note what is done and what is left. Files that usually hold secrets are listed by name only.</p>
+        </div>
+        <figure class="sheet">
+          <pre tabindex="0" role="region" aria-label="Part of the output of pgs handoff in a sample folder"><code>## Note
+
+login works; the logout test still fails
+
+## State of the folder
+
+    ## fix-logout
+     M src/auth.js
+    ?? .env  [may hold secrets, contents not shown]
+    ?? test/logout.test.js
+
+## Diff
+
+     export function logout() {
+       session.end();
+<ins>    +  cookies.clear("sid");</ins>     }</code></pre>
+          <figcaption>Shortened, from a sample folder.</figcaption>
+        </figure>
+      </div>
+
+      <h3 class="prompt">pgs exec <q>finish the logout flow</q> <span>--handoff</span> <span>--allow-edits</span> <span>--yes</span></h3>
+      <dl class="switches">
+        <div><dt>--handoff</dt><dd>The summary goes along with the task, without the diff: the next agent works in the same folder and can look there.</dd></div>
+        <div><dt>--allow-edits</dt><dd>Adds the CLI's own option for editing files, for this one run. Without it a one-shot run may refuse to edit. Works with Claude, Codex, Gemini and Copilot.</dd></div>
+        <div><dt>--yes</dt><dd>Really starts the CLI. Leave it out and you get a dry run.</dd></div>
+      </dl>
+    </section>
+
     <section id="install" class="depth install" aria-labelledby="install-title">
       <div class="hatch" id="install-tabs">
         <div role="tablist" aria-label="Install method">

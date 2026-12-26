@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The website shows the pace of a quota window, `pgs handoff` and
+  `--allow-edits`.
+
 ## [0.2.2] - 2026-12-25
 
 ### Security

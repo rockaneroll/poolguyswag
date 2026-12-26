@@ -124,6 +124,7 @@ main { position: relative; }
 .playground { --ground: var(--d1); --fill: #7FA5FF; padding-bottom: 0; }
 .waste { --ground: var(--d2); --fill: #3F70F0; padding-bottom: 0; }
 .demo { --ground: var(--d3); --fill: #5F87F0; padding-top: 56px; }
+.switch { --ground: var(--d3); --fill: #5F87F0; padding-top: 0; }
 .install { --ground: var(--d4); --fill: #4A78EE; }
 .trust { --ground: var(--d5); --fill: #3B69E0; }
 .notify { --ground: var(--d6); --fill: #3B69E0; }
@@ -141,7 +142,7 @@ main { position: relative; }
 /* Letters are built from squares: a size is a multiple of 25px, where every
    square is a whole number of pixels, and thin strokes stay thin on dark. */
 .depth .display, .depth legend, .loss h2, .sum, .trust dt, .end, .wall i, [role="tab"], .answer .is-use dd,
-.fallbacks b, .skipped b, .demo td { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+.fallbacks b, .skipped b, .demo td, .track p, .switches dt { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 .depth > h2.display { font-size: 100px; }
 
 /* The same line, moving: js/edges.mjs lifts it in steps of 8px. */
@@ -383,6 +384,36 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 0; bo
 .decision .skipped p > b:first-child { font: 400 50px/1 var(--display); margin: 8px 0; color: var(--white); text-decoration: line-through; text-decoration-thickness: 4px; }
 .after { margin-top: 56px; font-size: 18px; max-width: 96ch; }
 
+/* ---- the switch: time to scale, a sheet of paper, three flags -------------- */
+.pace { margin-top: 48px; }
+/* 72 minutes across: 8 of them wet, the rest dry. */
+.track { display: grid; grid-template-columns: calc(100% * 8 / 72) 1fr; height: 144px; margin: 0 calc(var(--right) * -1) 0 calc(var(--edge) * -1); padding-right: var(--right); }
+.track p { display: flex; align-items: center; padding-left: var(--edge); font: 400 50px/1 var(--display); white-space: nowrap; }
+.track b { font-weight: 400; }
+.left { background: var(--white); color: var(--d3); }
+.dry-for { background: conic-gradient(var(--d1) 25%, transparent 0 50%, var(--d1) 0 75%, transparent 0) 0 0 / 8px 8px; }
+.dry-for b { padding: 8px 16px; background: var(--ground); }
+.ticks { display: grid; grid-template-columns: calc((100% + var(--edge)) * 8 / 72 - var(--edge)) 1fr auto; padding-top: 8px; font-size: 16px; color: #B9CCFF; }
+.pace figcaption { display: grid; grid-template-columns: 3fr 2fr; gap: 0 40px; margin-top: 40px; }
+.pace-line { font-size: 28px; line-height: 36px; font-weight: 700; }
+.relay { display: grid; grid-template-columns: 2fr 3fr; gap: 0 40px; margin-top: 104px; }
+.tell p { margin-top: 24px; }
+.sheet pre { padding: 28px var(--edge); overflow-x: auto; background: var(--white); color: var(--d3); font-size: 16px; line-height: 24px; }
+.sheet code { display: block; width: max-content; min-width: 100%; }
+.sheet ins { display: block; margin: 0 calc(var(--edge) * -1); padding: 0 var(--edge); background: var(--float); color: var(--d5); text-decoration: none; }
+.sheet figcaption { margin-top: 8px; font-size: 14px; color: #B9CCFF; }
+.sheet pre:focus-visible { outline-color: var(--float); box-shadow: none; }
+.switch > .prompt { margin-top: 104px; }
+.switches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; margin-top: 32px; }
+.switches div { padding-top: 16px; border-top: 2px solid var(--d1); }
+.switches dt { font: 400 50px/1 var(--display); white-space: nowrap; }
+.switches dd { margin-top: 12px; }
+/* The white part runs in from the left, a step at a time, as it comes into view. */
+@supports (animation-timeline: view()) {
+  .track { animation: runs-dry steps(18) both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  @keyframes runs-dry { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+}
+
 /* ---- install: a white deck, and the ladder that hangs from it ------------- */
 [role="tablist"] { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0 calc(var(--right) * -1) 0 calc(var(--edge) * -1); padding-right: var(--strip); }
 [role="tab"] { height: 72px; padding: 0 var(--edge); border: 0; background: none; color: inherit; text-align: left; font: 400 50px/1 var(--display); cursor: pointer; }
@@ -520,6 +551,8 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; }
   [role="tabpanel"] { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   [role="tabpanel"] .copy { justify-self: start; }
   .shown { font-size: min(17px, 2.15vw); }
+  .pace figcaption, .relay, .switches { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .pace-line { font-size: 20px; line-height: 28px; }
   .steps { margin-right: 176px; }
   .steps li { grid-template-columns: 1fr; gap: 8px; min-height: 96px; padding-bottom: 24px; }
   .trust dl div { grid-template-columns: 190px 1fr; }
@@ -619,6 +652,16 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; }
   .reasons ul, .fallbacks ol { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0; }
   .fallbacks, .decision .skipped, .reasons { font-size: 15px; }
   .after { margin-top: 40px; font-size: 15px; }
+  .switch { padding-top: 0; }
+  .track { height: 96px; }
+  .track p { font-size: 25px; padding-left: 8px; }
+  /* The white part is too narrow here for a word of its own. */
+  .ticks span:first-child { visibility: hidden; }
+  .pace-line { font-size: 16px; line-height: 24px; }
+  .relay, .switch > .prompt { margin-top: 72px; }
+  .switch p, .switches dd { font-size: 15px; }
+  .sheet pre { padding: 20px; font-size: 13px; line-height: 20px; }
+  .switches dt { font-size: 25px; }
   [role="tablist"] { grid-template-columns: repeat(4, 1fr); padding: 0; }
   [role="tab"] { padding: 0 0 0 20px; font-size: 25px; height: 60px; }
   .slab { min-height: 0; padding: 36px var(--right) 28px 20px; }
@@ -761,6 +804,6 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; }
   .pick span { border: 1px solid; }
   .pick input:checked + span, [role="tab"][aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   /* Words on the pictures keep the colours of the picture. */
-  #pg-route, .end, .task-board, .reading { forced-color-adjust: none; }
+  #pg-route, .end, .task-board, .reading, .track { forced-color-adjust: none; }
   input[type="range"] { appearance: auto; -webkit-appearance: auto; }
 }
