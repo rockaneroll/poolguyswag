@@ -53,17 +53,17 @@ test('the README also reads well on npm, which shows the copy in the package', (
   assert.equal('dependencies' in pkg, false);
 });
 
-test('the README and the roadmap know every provider and command that exists', () => {
-  const readme = read('README.md');
-  const example = JSON.parse(/<summary>Example <code>poolguyswag\.config\.json<\/code><\/summary>\s+```json\n([\s\S]*?)```/.exec(readme)[1]);
+test('the docs and the roadmap know every provider and command that exists', () => {
+  const config = read('docs/configuration.md');
+  const example = JSON.parse(/<summary>Example <code>poolguyswag\.config\.json<\/code><\/summary>\s+```json\n([\s\S]*?)```/.exec(config)[1]);
   assert.deepEqual(Object.keys(example.probes).sort(), Object.keys(DEFAULT_CONFIG.probes).sort());
-  for (const command of Object.keys(COMMAND_HELP)) assert.match(readme, new RegExp(`^### ${command}$`, 'm'));
-  const reserved = /cannot reuse a built-in id\s+\(([^)]*)\)/.exec(readme)[1].match(/[a-z-]+/g);
+  for (const command of Object.keys(COMMAND_HELP)) assert.match(read('docs/commands.md'), new RegExp(`^## ${command}$`, 'm'));
+  const reserved = /cannot reuse a built-in id\s+\(([^)]*)\)/.exec(config)[1].match(/[a-z-]+/g);
   assert.deepEqual(reserved, Object.values(BUILTIN_POOL_IDS));
-  const providers = /`provider` \(([^)]*)\)/.exec(readme)[1].match(/[a-z-]+/g);
+  const providers = /`provider` \(([^)]*)\)/.exec(config)[1].match(/[a-z-]+/g);
   assert.deepEqual(providers, [...PROVIDERS]);
   for (const [type, route] of Object.entries(DEFAULT_CONFIG.routes)) {
-    const row = readme.split('\n').find((line) => line.startsWith('| ') && line.split('|')[1].includes(`\`${type}\``));
+    const row = read('docs/routing.md').split('\n').find((line) => line.startsWith('| ') && line.split('|')[1].includes(`\`${type}\``));
     assert.deepEqual(row.split('|')[2].match(/@?[a-z-]+/g).filter((word) => word !== 'only'), [...route], type);
   }
   const today = /^## Native live probes$\s+([\s\S]*?manual pool)/m.exec(read('ROADMAP.md'))[1];
@@ -110,14 +110,16 @@ test('repository links and install commands all name the current owner', () => {
   }
 });
 
-test('README samples are the real --demo output', async () => {
-  const readme = read('README.md');
-  const sameAsReadme = (text) => {
-    for (const line of text.trimEnd().split('\n').slice(1)) assert.ok(readme.includes(line), `README is missing: ${line}`);
+test('README and docs samples are the real --demo output', async () => {
+  // The whole output is one block on the page; only the clock time may differ.
+  const plain = (text) => text.trimEnd().replace(/checked \d\d:\d\d/, 'checked HH:MM');
+  const same = (page, text) => {
+    const blocks = [...read(page).matchAll(/^```text\n([^]*?)^```$/gm)].map(([, block]) => plain(block));
+    assert.ok(text.length > 0 && blocks.includes(plain(text)), `${page} is missing:\n${text}`);
   };
-  sameAsReadme((await runCli(['budget', '--demo', '--no-color'])).stdout);
-  sameAsReadme((await runCli(['plan', 'refactor the auth module and add tests', '--type', 'code', '--complexity', 'complex', '--demo', '--no-color'])).stdout);
-  sameAsReadme((await runCli(['exec', 'refactor the auth module and add tests', '--type', 'code', '--complexity', 'complex', '--demo', '--no-color'])).stdout);
+  same('README.md', (await runCli(['budget', '--demo', '--no-color'])).stdout);
+  same('docs/commands.md', (await runCli(['plan', 'refactor the auth module and add tests', '--type', 'code', '--complexity', 'complex', '--demo', '--no-color'])).stdout);
+  same('docs/commands.md', (await runCli(['exec', 'refactor the auth module and add tests', '--type', 'code', '--complexity', 'complex', '--demo', '--no-color'])).stdout);
 });
 
 test('every source and test file stays small', () => {
