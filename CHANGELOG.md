@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The website has a shorter title and description that name the tools pgs reads.
+- The README is short. The full reference is now in `docs/`: commands, providers,
+  routing, configuration, the ACP snapshot and privacy.
 
 ## [0.2.3] - 2026-12-26
 

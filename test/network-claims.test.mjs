@@ -16,6 +16,7 @@ const KEY_NAMES = [...new Set(SOURCES.flatMap((file) => read(file).match(/\b[A-Z
 /** The part of each page that says what leaves the machine. */
 const CLAIMS = {
   'README.md': /^## Privacy & Security$[\s\S]*?(?=^## )/m,
+  'docs/privacy.md': /^# Privacy and security$[\s\S]*/m,
   'SECURITY.md': /^## Design summary$[\s\S]*?(?=^## )/m,
   'site/index.html': /<section id="trust"[\s\S]*?<\/dl>/,
   'site/llms.txt': /^### How it differs[\s\S]*?(?=^### How it picks)/m,

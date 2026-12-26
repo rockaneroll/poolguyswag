@@ -67,7 +67,13 @@ pgs sends no prompt to a model to read any of these.
 
 ## Links
 
-- [README](https://github.com/rockaneroll/poolguyswag/blob/main/README.md): full documentation, with every option and the config file
+- [README](https://github.com/rockaneroll/poolguyswag/blob/main/README.md): the overview, with install, providers and routing
+- [Commands](https://github.com/rockaneroll/poolguyswag/blob/main/docs/commands.md): every command, its options and sample output
+- [Providers](https://github.com/rockaneroll/poolguyswag/blob/main/docs/providers.md): how each quota is read, and how to declare a pool
+- [Routing rules](https://github.com/rockaneroll/poolguyswag/blob/main/docs/routing.md): the exact rules and the default order for each task type
+- [Configuration](https://github.com/rockaneroll/poolguyswag/blob/main/docs/configuration.md): the config file, with an example
+- [ACP snapshot](https://github.com/rockaneroll/poolguyswag/blob/main/docs/acp.md): the JSON that `pgs budget --acp` prints
+- [Privacy and security](https://github.com/rockaneroll/poolguyswag/blob/main/docs/privacy.md): what pgs requests, starts, prints and keeps
 - [Website](https://rockaneroll.github.io/poolguyswag/): the short version, with a playground on sample data
 - [npm package](https://www.npmjs.com/package/poolguyswag): the published version
 - [Source code](https://github.com/rockaneroll/poolguyswag): Apache-2.0

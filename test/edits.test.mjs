@@ -180,9 +180,9 @@ test('the help pages list the flag, and the agent skill asks for the user\'s agr
   assert.match(skill, /`--allow-edits`[^`]*(`[^`]*`[^`]*)*Add it to `exec` only when the user agrees/);
 });
 
-test('the README names the option of each command', () => {
-  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+test('the docs name the option of each command', () => {
+  const page = readFileSync(join(ROOT, 'docs', 'commands.md'), 'utf8');
   for (const option of ['--permission-mode acceptEdits', '--sandbox workspace-write', '--approval-mode auto_edit', '--allow-tool=write']) {
-    assert.ok(readme.includes(`\`${option}\``), option);
+    assert.ok(page.includes(`\`${option}\``), option);
   }
 });
