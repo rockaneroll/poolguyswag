@@ -98,14 +98,25 @@ function validateArgs(schema, rawArgs) {
   return out;
 }
 
+// Each run of %XX is decoded on its own: one that is not UTF-8 must not keep the others encoded.
+function decodeUrl(url) {
+  return url.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
+    try {
+      return decodeURIComponent(run);
+    } catch {
+      return run.replace(/%[0-7][0-9a-f]/gi, decodeURIComponent);
+    }
+  });
+}
+
 // The parser percent-encodes some characters. A secret with one of them is only recognised in the decoded form.
 function publicUrl(url, redactOpts) {
   if (typeof url !== 'string') return url;
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
-    const shown = `${parsed.origin}${parsed.pathname}`;
-    const decoded = decodeURI(shown);
+    const shown = redact(`${parsed.origin}${parsed.pathname}`, redactOpts);
+    const decoded = decodeUrl(shown);
     const masked = redact(decoded, redactOpts);
     return masked === decoded ? shown : masked;
   } catch {

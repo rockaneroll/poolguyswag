@@ -85,8 +85,8 @@ test('--show-task masks a secret with a single quote in it, or in single quotes,
   const file = writeConfig(t, 'runner --go {task}');
   const cases = [
     [`it's ${quoted} now`, { MY_SECRET: quoted }, `it's <redacted> now`],
-    [`use password='${ADJ}' now`, {}, 'use password=<redacted> now'],
-    [`say "it's" api_key: '${ADJ}'`, {}, `say "it's" api_key: <redacted>`],
+    [`use password='${ADJ}' now`, {}, `use password='<redacted>' now`],
+    [`say "it's" api_key: '${ADJ}'`, {}, `say "it's" api_key: '<redacted>'`],
     [quoted, { MY_SECRET: quoted }, '<redacted>'],
   ];
   for (const [task, env, shown] of cases) {

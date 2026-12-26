@@ -45,10 +45,10 @@ export function formatCommand(argv) {
  * such as "Bearer <token>" into several arguments.
  */
 export function maskArgv(argv, mask) {
-  const shown = [];
+  let shown = [];
   let run = [];
   const flush = () => {
-    if (run.length > 0) shown.push(...mask(run.join(' ')).split(' '));
+    if (run.length > 0) shown = shown.concat(mask(run.join(' ')).split(' '));
     run = [];
   };
   for (const word of argv.map(String)) {

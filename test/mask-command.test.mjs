@@ -42,49 +42,72 @@ test('a secret that a command template splits into several arguments is hidden w
   }
 });
 
+test('a command template with very many words is still shown', () => {
+  assert.equal(maskArgv(Array(300_000).fill('a'), mask).length, 300_000);
+});
+
 test('the shown command line keeps its quotes in pairs', () => {
   const tasks = [`log in with password="${VALUE}".`, `password='${VALUE}', then stop`, `{"password":"${VALUE}"}`, `it's token: ${['a', 'b.co'].join('@')}`, `password='${VALUE}`, `say "it's" api_key: '${VALUE}'`];
-  for (const task of tasks) {
-    for (const words of [[], ['password:']]) {
-      const line = mask(formatCommand(maskArgv(['printf', '%s\\n', ...words, task, '--tail'], mask)));
-      assert.ok(!line.includes(VALUE), line);
-      const printed = execFileSync('/bin/sh', ['-c', line.replaceAll('<redacted>', 'X')], { encoding: 'utf8' });
-      assert.ok(printed.endsWith('\n--tail\n'), `${line} -> ${printed}`);
-    }
+  const words = [...tasks.map((task) => [task]), ...[`${VALUE}'`, ...tasks].map((task) => ['password:', task])];
+  for (const some of words) {
+    const line = mask(formatCommand(maskArgv(['printf', '%s\\n', ...some, '--tail'], mask)));
+    assert.ok(!line.includes(VALUE), line);
+    const printed = execFileSync('/bin/sh', ['-c', line.replaceAll('<redacted>', 'X')], { encoding: 'utf8' });
+    assert.ok(printed.endsWith('\n--tail\n'), `${line} -> ${printed}`);
   }
 });
 
 test('masking a second time changes nothing, and a value is hidden to its end', () => {
   const cases = {
-    [`password="${VALUE}".`]: 'password=<redacted>.',
-    [`password='${VALUE}' x`]: 'password=<redacted> x',
-    [`password='${VALUE}'${VALUE}`]: 'password=<redacted>',
+    [`password="${VALUE}".`]: 'password="<redacted>".',
+    [`password='${VALUE}' x`]: "password='<redacted>' x",
+    [`password='${VALUE}'${VALUE}`]: "password='<redacted>",
+    [`password='hunter2go'\\''${VALUE}' x`]: "password='<redacted>' x",
+    [`{"password":"hunter2go\\"!${VALUE}"} x`]: '{"password":"<redacted>"} x',
+    [`password='hunter2go''${VALUE}' x`]: "password='<redacted>' x",
+    [`password="hunter2go"$${VALUE} x`]: 'password="<redacted> x',
     [`password="${VALUE}, x"`]: 'password="<redacted>, x"',
+    ["password='!!!!!!!!!!' x"]: "password='<redacted>' x",
     [`secret: password='${VALUE}'`]: "secret: <redacted>'",
     [`secret: a.password="'${VALUE}`]: 'secret: <redacted>',
-    [`Bearer password='${VALUE}'`]: 'Bearer <redacted><redacted>',
-    [`token=Authorization:Bearer ${VALUE}`]: 'token=<redacted>',
+    [`secret: password: ${VALUE}`]: 'secret: <redacted> <redacted>',
+    [`bearer token: GITHUB_TOKEN = ${VALUE}`]: 'bearer <redacted>: <redacted> = <redacted>',
+    [`Bearer token: ACCESS_TOKEN: "${VALUE}"`]: 'Bearer <redacted>: <redacted> "<redacted>"',
+    [`Bearer Bearer ${VALUE}`]: 'Bearer <redacted> <redacted>',
+    [`Bearer password='${VALUE}'`]: "Bearer <redacted>'<redacted>'",
+    [`token=Authorization:Bearer ${VALUE}`]: 'token=<redacted> <redacted>',
+    [`<a href="/r?token=${VALUE}">password: ${VALUE}</a> x`]: '<a href="/r?token=<redacted> <redacted> x',
+    [`token=${VALUE}'password='))))))))'`]: "token=<redacted>'",
+    [`{"note":"password=${VALUE}\\""}`]: '{"note":"password=<redacted>\\""}',
+    [['Bearer', `x.sk-abcdefgh.${VALUE}`].join(' ')]: 'Bearer <redacted>',
     [`sk-my-token=${VALUE}`]: '<redacted>=<redacted>',
+    [`token: ${['a', 'b.co'].join('@')}`]: 'token: <redacted>',
   };
   for (const [text, shown] of Object.entries(cases)) {
     assert.equal(mask(text), shown, text);
-    assert.ok(!mask(shown).includes(VALUE));
-    assert.equal(mask(`'${shown}' --tail`).endsWith("' --tail"), true, `the quote behind ${shown} stays`);
+    assert.equal(mask(shown), shown, 'a second time');
+    assert.ok(mask(`'${shown}' --tail`).endsWith("' --tail"), `the quote behind ${shown} stays`);
   }
 });
 
-test('--json hides a secret in the task as well as the text output does', async (t) => {
-  const file = writeConfig(t, { command: 'runner {task}', note: `secret: password='${VALUE}'` });
-  for (const args of [['plan', `here is the secret: password='${VALUE}'`, '--show-task'], ['budget']]) {
-    const { stdout } = await runCli([...args, '--json', '--config', file]);
-    assert.ok(stdout.includes('<redacted>') && !stdout.includes(VALUE), stdout);
+test('every output hides the same: Task line, --json, budget and handoff note', async (t) => {
+  const secrets = [`secret: password='${VALUE}'`, `the bearer token: GITHUB_TOKEN = ${VALUE}`, `password='hunter2go'\\''${VALUE}'`, `{"password":"hunter2go\\"!${VALUE}"}`, `password='hunter2go''${VALUE}'`];
+  const cwd = repo(t);
+  for (const text of secrets) {
+    const flags = ['--config', writeConfig(t, { command: 'runner {task}', note: text })];
+    const json = JSON.parse((await runCli(['plan', text, '--show-task', '--json', ...flags])).stdout);
+    assert.deepEqual([json.task, json.argv], [mask(text), ['runner', mask(text)]]);
+    for (const args of [['plan', text, '--show-task', ...flags], ['budget', '--json', ...flags], ['handoff', text]]) {
+      const { stdout } = await runCli(args, { cwd, home: cwd, env: gitEnv });
+      assert.ok(stdout.includes('<redacted>') && !stdout.includes(VALUE), stdout);
+    }
   }
 });
 
 test('renderPlan hides a quoted secret in a decision that was not masked before', () => {
   const pools = [manualPool({ id: 'p', kind: 'credits', balance: 40, unit: 'USD', command: 'runner {task}' })];
   const text = renderPlan(plan({ task: `use password='${VALUE}' now`, pools }), { showTask: true, mask });
-  assert.ok(text.split('\n').includes("Run   runner 'use password=<redacted> now'"), text);
+  assert.ok(text.split('\n').includes("Run   runner 'use password='\\''<redacted>'\\'' now'"), text);
 });
 
 test('handoff hides a secret with several short lines in the note', async (t) => {
@@ -94,15 +117,15 @@ test('handoff hides a secret with several short lines in the note', async (t) =>
 
 test('handoff hides a secret in a git error before the error is cut', async (t) => {
   const secret = `deploykey-${'Q7'.repeat(20)}`;
-  const spawn = spawnPrinting({ code: 128, stderr: `fatal: ${'x'.repeat(175)} ${secret} end` });
+  const spawn = spawnPrinting({ code: 128, stderr: `fatal: ${'x'.repeat(175)} ${secret} ${'y'.repeat(99)}` });
   await assert.rejects(
     readWork({ cwd: tempDir(t), env: gitEnv, spawn, mask: (text) => redactDeep(text, { secrets: [secret], home: '' }) }),
-    (error) => /git status failed: fatal: x+ <redacted/.test(error.message) && !error.message.includes('deploykey'),
+    (error) => /git status failed: fatal: x+ <redacted/.test(error.message) && !/deploykey|y{9}/.test(error.message),
   );
 });
 
 test('pgs_budget hides a secret in a pool url that the url parser would encode', async () => {
-  const secret = 'fake{abc}|0123456789';
+  let secret = 'fake{abc}|0123456789';
   const urlOf = async (url) => {
     const config = { probes: {}, thresholds: {}, pools: [{ id: 'p', kind: 'credits', balance: 10, unit: 'USD', url }] };
     const result = await callMcpTool('pgs_budget', {}, { config, deps: sealedDeps(), redactOpts: { secrets: [secret], home: '' } });
@@ -110,4 +133,12 @@ test('pgs_budget hides a secret in a pool url that the url parser would encode',
   };
   assert.equal(await urlOf(`https://example.com/${secret}?x=1`), 'https://example.com/<redacted>');
   assert.equal(await urlOf('https://example.com/a b?x=1'), 'https://example.com/a%20b', 'any other url stays encoded');
+  for (const url of ['https://example.com/100%', 'https://example.com/caf%E9/a%zz']) assert.equal(await urlOf(url), url, 'not UTF-8');
+  secret = '{abc}|0123456789';
+  assert.equal(await urlOf(`https://example.com/%E9${secret}`), 'https://example.com/%E9<redacted>', 'right behind a byte that is not UTF-8');
+  secret = 'Zq7/Kp+Wx93==';
+  assert.equal(await urlOf(`https://example.com/${encodeURIComponent(secret)}/a`), 'https://example.com/<redacted>/a');
+  secret = 'abc%7Bdef12345';
+  assert.equal(await urlOf(`https://example.com/api_key=${VALUE}/${secret}`), 'https://example.com/api_key=<redacted>');
+  assert.equal(await urlOf(`https://example.com/${secret}/sk-%61${VALUE}`), 'https://example.com/<redacted>/<redacted>');
 });
