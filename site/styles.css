@@ -98,7 +98,7 @@ b { font-weight: 700; }
 .hero-text p { font-size: clamp(18px, 1.25vw, 24px); line-height: 1.5; max-width: 44ch; }
 
 .command { display: flex; background: var(--white); color: var(--d2); }
-.command code { flex: 1; min-width: 0; padding: 14px 0 14px 14px; font-size: clamp(13.5px, .92vw, 18px); line-height: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.command code { flex: 1; align-self: center; min-width: 0; padding: 14px 0 14px 14px; font-size: clamp(13.5px, .92vw, 18px); line-height: 20px; font-weight: 700; overflow-wrap: anywhere; }
 .copy { flex: none; min-width: 84px; min-height: 48px; padding: 0 16px; border: 0; background: var(--float); color: var(--d5); font-size: 14px; font-weight: 700; cursor: pointer; }
 .copy:hover, .copy.is-copied { background: var(--d5); color: var(--float); }
 
@@ -643,6 +643,7 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 /* The narrowest phones: no room for the wall, and the route takes two lines. */
 @media (max-width: 389px) {
+  [role="tablist"] { grid-template-columns: 1fr 1.25fr 1fr 1fr; }
   :root { --strip: 0px; --right: 26px; }
   .wall { display: none; }
   .line { font-size: 14px; }
@@ -744,7 +745,7 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; }
   .hero h1 { top: 56px; font-size: 50px; }
   .hero-text { top: calc(56px + 50px * 1.84 + 10px); right: var(--right); grid-template-columns: minmax(0, 1fr) max-content; gap: 24px; }
   .hero-text p { font-size: 13px; line-height: 18px; max-width: none; }
-  .command code { align-self: center; padding-right: 12px; }
+  .command code { padding-right: 12px; }
 }
 @media (min-width: 600px) and (max-width: 819px) and (max-height: 500px) {
   .hero { min-height: calc(412px + var(--band)); }
