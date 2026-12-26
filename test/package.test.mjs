@@ -43,13 +43,13 @@ test('every README image has an absolute address, so it also shows outside the r
 
 test('the README also reads well on npm, which shows the copy in the package', () => {
   const readme = read('README.md');
-  assert.doesNotMatch(readme, /^```mermaid/m, 'npm shows a Mermaid diagram as code');
+  assert.doesNotMatch(readme, /^\s*```mermaid/m, 'npm shows a Mermaid diagram as code');
   const install = /^## Install$([\s\S]*?)^## /m.exec(readme)[1];
-  for (const command of ['npx poolguyswag@latest', 'npm install -g poolguyswag`', 'npm install -g poolguyswag@latest', 'npm uninstall -g poolguyswag']) {
+  for (const command of ['npx poolguyswag@latest', 'npm install -g poolguyswag`', 'pgs --version', 'npm install -g poolguyswag@latest', 'npm uninstall -g poolguyswag']) {
     assert.ok(install.includes(command), command);
   }
   assert.ok(install.includes(`Node.js ${pkg.engines.node.slice(2)} or newer`));
-  assert.ok(install.includes(`https://www.npmjs.com/package/${pkg.name}`));
+  assert.ok(install.includes(`(https://www.npmjs.com/package/${pkg.name})`));
   assert.equal('dependencies' in pkg, false);
 });
 
