@@ -55,7 +55,7 @@ test('the handoff on the page is the real output for such a folder, with lines l
   const { code, stdout, stderr } = await runCli(HANDOFF, { cwd, home: cwd, env });
   assert.equal(code, 0, stderr);
   const shown = plain(/<pre[^>]*>([^]*?)<\/pre>/.exec(SECTION)[1].replace('</ins>', '\n')).split('\n').filter(Boolean);
-  assert.ok(shown.length > 8);
+  assert.ok(shown.length > 8 && shown.some((line) => line.includes('.env')), 'also a file that is listed by name only');
   const printed = stdout.split('\n');
   for (const line of shown) {
     const at = printed.indexOf(line);
