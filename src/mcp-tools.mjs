@@ -98,12 +98,16 @@ function validateArgs(schema, rawArgs) {
   return out;
 }
 
-function publicUrl(url) {
+// The parser percent-encodes some characters. A secret with one of them is only recognised in the decoded form.
+function publicUrl(url, redactOpts) {
   if (typeof url !== 'string') return url;
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
-    return `${parsed.origin}${parsed.pathname}`;
+    const shown = `${parsed.origin}${parsed.pathname}`;
+    const decoded = decodeURI(shown);
+    const masked = redact(decoded, redactOpts);
+    return masked === decoded ? shown : masked;
   } catch {
     return null; // unparseable URLs may still carry credentials; drop them
   }
@@ -143,7 +147,7 @@ export async function callMcpTool(name, rawArgs, { config, deps, now, defaultDem
       demo,
       pools: disclosed.map((p, i) => ({
         ...p,
-        ...(typeof p.url === 'string' ? { url: publicUrl(p.url) } : {}),
+        ...(typeof p.url === 'string' ? { url: publicUrl(p.url, redactOpts) } : {}),
         status: deriveStatus(pools[i], { thresholds: cfg.thresholds, now: nowDate }),
       })),
     }, redactOpts);

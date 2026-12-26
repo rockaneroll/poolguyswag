@@ -19,7 +19,7 @@ import { spawn as nodeSpawn } from 'node:child_process';
 import { constants } from 'node:os';
 import { basename } from 'node:path';
 import { EXIT } from './args.mjs';
-import { formatCommand } from './command.mjs';
+import { formatCommand, maskArgv } from './command.mjs';
 import { redact, secretsFromEnv } from './redact.mjs';
 import { STATUSES } from './model.mjs';
 
@@ -148,7 +148,7 @@ export async function execute(decision, options = {}) {
   }
   if (refusal) return stop(EXIT.ERROR, refusal, `refusing to run: ${refusal}`);
 
-  log(showTask ? `running: ${formatCommand(decision.argv, mask)}` : `running: ${basename(decision.argv[0])} (task: ${decision.task.length} chars)`);
+  log(showTask ? `running: ${formatCommand(maskArgv(decision.argv, mask))}` : `running: ${basename(decision.argv[0])} (task: ${decision.task.length} chars)`);
   const { exitCode, error } = await runArgv(decision.argv, { spawn, env: prepared.env, proc, childStdout });
   if (error) return stop(exitCode, error, `error: ${error}`);
   return { ...result, executed: true, exitCode };

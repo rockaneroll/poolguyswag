@@ -65,7 +65,7 @@ const GIT_ARGS = ['--no-pager', ...['core.fsmonitor=false', 'core.quotePath=fals
 const GIT_ENV = { GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1', LC_ALL: 'C' };
 const DIFF_ARGS = ['--no-ext-diff', '--no-textconv', '--no-color', '--no-renames', '--no-relative', '--submodule=short', '--ignore-submodules=dirty'];
 
-function gitRunner({ cwd, env = {}, spawn, timeoutMs = 10_000 }) {
+function gitRunner({ cwd, env = {}, spawn, timeoutMs = 10_000 }, mask) {
   return async (...args) => {
     let result;
     try {
@@ -76,7 +76,7 @@ function gitRunner({ cwd, env = {}, spawn, timeoutMs = 10_000 }) {
     }
     if (result.code === 0) return result.stdout;
     if (/not a git repository/i.test(result.stderr)) throw new HandoffError('this folder is not a git repository, so there is nothing to sum up');
-    throw new GitError(`git ${args[0]} failed: ${safeText(result.stderr.trim().slice(0, 200)) || (result.signal ?? `exit code ${result.code}`)}`);
+    throw new GitError(`git ${args[0]} failed: ${safeText(mask(result.stderr.trim()).slice(0, 200)) || (result.signal ?? `exit code ${result.code}`)}`);
   };
 }
 
@@ -183,7 +183,7 @@ const listed = (files, show) => [...files.slice(0, MAX_FILES).map(show), ...(fil
  * @throws {HandoffError} When there is no git, no repository, or git fails.
  */
 export async function readWork({ withDiff = true, mask = String, ...options }) {
-  const git = gitRunner(options);
+  const git = gitRunner(options, mask);
   const { branch = 'unknown', files, more } = parseStatus(await git('status', '--porcelain=v1', '-z', '--branch', '--untracked-files=normal', '--find-renames', '--ignore-submodules=dirty'));
   const born = !/^(No commits yet|Initial commit) on /.test(branch);
   const commits = born ? (await git('log', `-${MAX_COMMITS}`, '--format=%h %s', '--no-color')).split('\n').filter(Boolean) : [];

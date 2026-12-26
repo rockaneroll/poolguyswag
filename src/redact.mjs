@@ -25,9 +25,10 @@ const SK_TOKEN_RE = /\bsk-[A-Za-z0-9_-]{6,}/g;
 const VENDOR_TOKEN_RE =
   /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|xox[bpas]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}\b|AIza[\w-]{35})/g;
 // The name is looked at once and then taken whole, so a long run of secret-like words stays cheap.
-// A value that is masked already is left alone, together with the quote behind it.
+// Quotes around the value go with it, but only as a pair: a single one may belong to the shell command around it.
+// The value goes on until the word ends, through any quotes inside it, as in secret: password='...'.
 const ASSIGNMENT_RE =
-  /(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*(?:api[_-]?key|token|secret|password))([A-Za-z0-9_-]+)["']?(\s*[=:]\s*)["']?(?!<redacted>(?:[\s"',;]|$))[^\s"',;]{8,}["']?/gi;
+  /(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*(?:api[_-]?key|token|secret|password))([A-Za-z0-9_-]+)["']?(\s*[=:]\s*)(?:(["'])[^\s"',;]{8,}\3(?:\w[^\s"',;]*(?:["']+[^\s"',;]+)*)?|(["']?)[^\s"',;]{8,}(?:["']+[^\s"',;]+)*)(?:(?<=\b(?:bearer|basic))\s+[A-Za-z0-9._~+/=-]{4,})?/gi;
 // Also matches a word without an address, which stays as it is: each word is then read only once.
 const EMAIL_RE = /[A-Za-z0-9._%+-]+(@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)?/g;
 const ANSI_RE = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
@@ -48,14 +49,12 @@ function safeHome() {
 }
 
 /**
- * Mask secrets and personal data in a piece of text.
+ * Mask the given literal values wherever they appear, also across several lines.
  * @param {unknown} text
- * @param {{ secrets?: unknown[], home?: string }} [options]
- *        `secrets`: literal values to mask wherever they appear.
- *        `home`: directory to collapse to "~" (defaults to the OS home dir).
+ * @param {unknown[]} [secrets]
  * @returns {string}
  */
-export function redact(text, { secrets = [], home = safeHome() } = {}) {
+export function hideSecrets(text, secrets = []) {
   let out = String(text ?? '');
   // Longest first, so a secret that contains a shorter secret is masked whole.
   secrets = (Array.isArray(secrets) ? secrets : []).filter((s) => typeof s === 'string').slice().sort((a, b) => b.length - a.length);
@@ -80,11 +79,24 @@ export function redact(text, { secrets = [], home = safeHome() } = {}) {
     }
   }
   out = out.replace(/\uE000(\d+)\uE000/g, (match, index) => statusWords[Number(index)] ?? match);
+  return out;
+}
+
+/**
+ * Mask secrets and personal data in a piece of text.
+ * @param {unknown} text
+ * @param {{ secrets?: unknown[], home?: string }} [options]
+ *        `secrets`: literal values to mask wherever they appear.
+ *        `home`: directory to collapse to "~" (defaults to the OS home dir).
+ * @returns {string}
+ */
+export function redact(text, { secrets = [], home = safeHome() } = {}) {
+  let out = hideSecrets(text, secrets);
   out = out
+    .replace(ASSIGNMENT_RE, `$1$2$4${REDACTED}`) // first: the others could take the name and leave the value
     .replace(AUTH_SCHEME_RE, `$1 ${REDACTED}`)
     .replace(SK_TOKEN_RE, REDACTED)
     .replace(VENDOR_TOKEN_RE, REDACTED)
-    .replace(ASSIGNMENT_RE, `$1$2${REDACTED}`)
     .replace(EMAIL_RE, (word, domain) => (domain ? REDACTED_EMAIL : word));
   if (typeof home === 'string' && home.length > 1) out = out.split(home).join('~');
   return out;

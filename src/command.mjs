@@ -33,11 +33,32 @@ export function shellQuote(word) {
   return SAFE_WORD_RE.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`;
 }
 
+/** argv -> one copy-pasteable command line. Display only: exec spawns the argv itself. */
+export function formatCommand(argv) {
+  return argv.map(shellQuote).join(' ');
+}
+
 /**
- * argv -> one copy-pasteable command line. Display only: exec spawns the argv itself.
- * `mask` hides secrets in each argument before it is quoted: quoting rewrites a "'"
- * inside an argument, and a secret around it would no longer be recognised.
+ * The arguments with secrets hidden, for display. This comes before quoting, which
+ * rewrites a "'" so that a secret around it is no longer recognised. Neighbours
+ * without white space are masked as one text, because a template splits a secret
+ * such as "Bearer <token>" into several arguments.
  */
-export function formatCommand(argv, mask = (word) => word) {
-  return argv.map((word) => shellQuote(mask(word))).join(' ');
+export function maskArgv(argv, mask) {
+  const shown = [];
+  let run = [];
+  const flush = () => {
+    if (run.length > 0) shown.push(...mask(run.join(' ')).split(' '));
+    run = [];
+  };
+  for (const word of argv.map(String)) {
+    if (!/\s/.test(word)) {
+      run.push(word);
+      continue;
+    }
+    flush();
+    shown.push(mask(word));
+  }
+  flush();
+  return shown;
 }

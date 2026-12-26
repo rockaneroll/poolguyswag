@@ -22,7 +22,7 @@ import { runMcpServer } from './mcp.mjs';
 import { COMPLEXITIES, STATUSES, TASK_TYPES, toIso, withStatus } from './model.mjs';
 import { collectPools } from './probes/index.mjs';
 import { historyFile, trackPace } from './history.mjs';
-import { redact, redactDeep, sanitizeError, secretsFromEnv } from './redact.mjs';
+import { hideSecrets, redact, redactDeep, sanitizeError, secretsFromEnv } from './redact.mjs';
 import { colorEnabled, renderBudget, renderPlan } from './render.mjs';
 import { RouterError, plan } from './router.mjs';
 import { safeText } from './safe-text.mjs';
@@ -179,8 +179,9 @@ const route = (run) => async (flags, positionals, ctx) => {
 
 /** handoff: sum up the unfinished work in this folder for the next agent. */
 async function handoff(_flags, positionals, ctx) {
-  const note = positionals.join(' ').trim().split('\n').map((line) => ctx.mask(line)).join('\n');
-  // Masked line by line already. ctx.out masks the text as a whole, which can swallow line ends.
+  // A known secret can have several lines, so it goes first. The rest is masked line by line:
+  // ctx.out masks the text as a whole, which can swallow line ends.
+  const note = ctx.hide(positionals.join(' ').trim()).split('\n').map((line) => ctx.mask(line)).join('\n');
   ctx.stdout.write(`${renderHandoff(await readWork({ cwd: ctx.cwd, env: ctx.env, mask: ctx.mask }), { note })}\n`);
   return EXIT.OK;
 }
@@ -311,7 +312,7 @@ export async function main(argv = process.argv.slice(2), io = {}) {
     stdout, stdin: io.stdin ?? process.stdin, signals: io.signals ?? process, timers: io.timers ?? globalThis,
     backgroundSpawn: io.backgroundSpawn ?? spawn, exit: io.exit,
     now: typeof io.now === 'function' ? io.now : () => (io.now === undefined ? new Date() : new Date(io.now)),
-    mask, out: line(stdout), err: line(stderr), json: (value) => stdout.write(`${JSON.stringify(mask(value), null, 2)}\n`),
+    mask, hide: (text) => hideSecrets(text, secrets), out: line(stdout), err: line(stderr), json: (value) => stdout.write(`${JSON.stringify(mask(value), null, 2)}\n`),
   };
   try {
     const { command, flags, positionals } = parseArgs(argv);
