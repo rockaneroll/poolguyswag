@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   latest commits, changed files, diff of files changed in place) for the next
   agent. Files that usually hold secrets are listed by name only. With
   `--handoff`, `plan` and `exec` add the summary, without the diff, to the task.
+  The agent skill explains it; `pgs skill --install <agent> --force` updates an
+  installed copy.
 - Pace: `budget` says how fast each quota window is being used, and whether it
   would be full before it resets. `plan` and `exec` warn when the chosen pool
   would be full within 5 hours. The choice itself does not change. Earlier
