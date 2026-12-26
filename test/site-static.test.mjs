@@ -44,7 +44,12 @@ function isExternal(url) {
 }
 
 const NPX_PREFIX = 'npx poolguyswag ';
-const COMMAND_PREFIXES = [NPX_PREFIX, 'npm install -g poolguyswag && ', 'pgs '];
+const NPX_LATEST = 'npx poolguyswag@latest ';
+const COMMAND_PREFIXES = [NPX_PREFIX, NPX_LATEST, 'npm install -g poolguyswag && ', 'pgs '];
+/** What the npm section says about the package itself, whole and to the letter. */
+const PACKAGE_COMMANDS = new Set([
+  'npm install -g poolguyswag', 'npm install -g poolguyswag@latest', 'npm uninstall -g poolguyswag', 'pgs --version',
+]);
 const SUBCOMMANDS = new Set(['budget', 'plan', 'exec', 'skill', 'help']);
 const FLAGS = new Set([
   '--demo', '--json', '--acp', '--jsonrpc', '--type', '--complexity', '--show-task',
@@ -98,11 +103,12 @@ function copyTexts(html) {
  */
 function commandProblems(command) {
   const problems = [];
+  if (PACKAGE_COMMANDS.has(command)) return problems;
   if (!COMMAND_PREFIXES.some((prefix) => command.startsWith(prefix))) {
     problems.push(`"${command}" does not start with an allowed prefix`);
   }
   for (const segment of command.split('&&').map((part) => part.trim())) {
-    const prefix = [NPX_PREFIX, 'pgs '].find((candidate) => segment.startsWith(candidate));
+    const prefix = [NPX_PREFIX, NPX_LATEST, 'pgs '].find((candidate) => segment.startsWith(candidate));
     if (!prefix) continue;
     const body = segment.slice(prefix.length).trim();
     const [subcommand = ''] = body.split(/\s+/);

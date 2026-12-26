@@ -96,6 +96,10 @@ b { font-weight: 700; }
 .hero h1 { position: absolute; left: var(--edge); top: 90px; font-size: 100px; }
 .hero-text { position: absolute; left: calc(var(--lane) * 3 + var(--edge)); right: var(--right); top: 100px; display: grid; gap: 28px; }
 .hero-text p { font-size: clamp(18px, 1.25vw, 24px); line-height: 1.5; max-width: 44ch; }
+/* Only where the first screen has room to spare. It makes way for the advice when copying fails. */
+.hero-text .on-npm { display: none; margin-top: -12px; font-size: 14px; }
+@media (min-width: 1024px) and (min-height: 821px) { .hero-text .on-npm { display: block; } }
+.command:has(.is-shown) + .on-npm { visibility: hidden; }
 
 .command { display: flex; background: var(--white); color: var(--d2); }
 .command code { flex: 1; align-self: center; min-width: 0; padding: 14px 0 14px 14px; font-size: clamp(13.5px, .92vw, 18px); line-height: 20px; font-weight: 700; overflow-wrap: anywhere; }
@@ -446,6 +450,24 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border: 0; bo
 /* A file path must not push the column wider than a small phone. */
 .steps p { overflow-wrap: anywhere; }
 
+/* The package, beside the same ladder. */
+.package { margin-right: var(--col5); padding-top: 96px; }
+.package h2 { font-size: 100px; }
+.package > p { max-width: 58ch; margin: 28px 0; }
+.package .act { width: max-content; max-width: 100%; }
+.package dl { margin-top: 56px; border-bottom: 2px solid #1F47B4; }
+.package dl div { display: grid; grid-template-columns: 2fr 3fr; gap: 0 40px; align-items: center; padding: 14px 0 12px; border-top: 2px solid #1F47B4; }
+.package dt { font: 400 50px/1 var(--display); -webkit-font-smoothing: antialiased; }
+.package dd { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 24px; }
+.package dd code { overflow-wrap: anywhere; }
+/* The column is named for pages without JavaScript, where the button beside it is gone. */
+.package dd p { grid-column: 1; font-size: 14px; }
+/* As wide as "Copied" and "Failed" need, so that the text beside it stays put. */
+.package .copy { min-width: 84px; }
+.package dd:has(p) .copy { grid-area: 1 / 2 / span 2; }
+/* When copying fails, the advice goes under the command it is about. */
+.package .sr-status.is-shown { position: static; grid-area: 3 / 1 / auto / -1; }
+
 /* ---- trust: the claim as a picture, then as a list ------------------------- */
 .trust > h2.display { text-wrap: balance; }
 .path { position: relative; height: clamp(384px, 26.6vw, 512px); margin: 48px calc(var(--right) * -1) 0 calc(var(--edge) * -1); }
@@ -506,7 +528,7 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; white-
   .trust dt { font-size: 25px; }
   .decision { gap: 0 24px; }
   .reasons ul, .fallbacks ol { gap: 24px; }
-  .slab h2 { font-size: 75px; }
+  .slab h2, .package h2 { font-size: 75px; }
 }
 /* Upright tablet: figures and form stack, prose gets the full width. */
 @media (max-width: 1023px) {
@@ -556,7 +578,8 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; white-
   .shown { font-size: min(17px, 2.15vw); }
   .pace figcaption, .relay, .switches { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .pace-line { font-size: 20px; line-height: 28px; }
-  .steps { margin-right: 176px; }
+  .steps, .package { margin-right: 176px; }
+  .package dl div { grid-template-columns: 1fr; gap: 8px; }
   .steps li { grid-template-columns: 1fr; gap: 8px; min-height: 96px; padding-bottom: 24px; }
   .trust dl div { grid-template-columns: 190px 1fr; }
   .notify { min-height: calc(520px + 66vw); }
@@ -668,14 +691,16 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; white-
   [role="tablist"] { grid-template-columns: repeat(4, 1fr); padding: 0; }
   [role="tab"] { padding: 0 0 0 20px; font-size: 25px; height: 60px; }
   .slab { min-height: 0; padding: 36px var(--right) 28px 20px; }
-  .slab h2 { font-size: 50px; }
+  .slab h2, .package h2 { font-size: 50px; }
   [role="tabpanel"] { margin-top: 20px; }
   [role="tabpanel"] .copy { min-width: 112px; min-height: 48px; font-size: 16px; }
   .shown { font-size: 15px; }
   #panel-global code > span { display: block; white-space: normal; }
   .needs { margin-top: 12px; }
   .rail { display: none; }
-  .steps { margin-right: 0; }
+  .steps, .package { margin-right: 0; }
+  .package { padding-top: 56px; }
+  .package dt { font-size: 25px; }
   .steps li { min-height: 0; padding: 20px 0; }
   .steps p, .trust dd { font-size: 15px; }
   .path { height: 580px; }
@@ -718,6 +743,7 @@ footer p a { display: inline-flex; align-items: center; min-height: 44px; white-
   .deck nav { left: auto; }
   .deck ul { gap: 24px; }
 }
+@media (min-width: 720px) and (max-width: 799px) { .deck ul { gap: 16px; } }
 @media (max-height: 820px) and (min-width: 1024px) {
   .deck { height: 68px; }
   .hero h1 { top: 78px; font-size: 75px; }

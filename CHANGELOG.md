@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The website has a section on the npm package: the version, and the commands to
+  try, install, check, update and remove it, each with a copy button.
+
 ## [0.2.3] - 2026-12-26
 
 ### Added
