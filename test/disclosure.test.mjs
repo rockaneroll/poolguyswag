@@ -80,6 +80,31 @@ test('--show-task restores task and command, masked', async () => {
   assert.ok(!masked.all.includes(key));
 });
 
+test('--show-task masks a secret with a single quote in it, or in single quotes, in the command line too', async (t) => {
+  const quoted = `ab'${ADJ}`;
+  const file = writeConfig(t, 'runner --go {task}');
+  const cases = [
+    [`it's ${quoted} now`, { MY_SECRET: quoted }, `it's <redacted> now`],
+    [`use password='${ADJ}' now`, {}, `use password='<redacted>' now`],
+    [`say "it's" api_key: '${ADJ}'`, {}, `say "it's" api_key: '<redacted>'`],
+    [quoted, { MY_SECRET: quoted }, '<redacted>'],
+  ];
+  for (const [task, env, shown] of cases) {
+    const line = `runner --go '${shown.replaceAll("'", "'\\''")}'`;
+    const flags = ['--show-task', '--config', file];
+    const plain = await run(['plan', task, ...flags], { env });
+    assert.ok(plain.stdout.split('\n').includes(`Run   ${line}`), plain.stdout);
+    const json = await run(['plan', task, '--json', ...flags], { env });
+    const view = JSON.parse(json.stdout);
+    assert.deepEqual([view.task, view.command, view.argv], [shown, line, ['runner', '--go', shown]]);
+    const spawn = spawnPrinting({ code: 0 });
+    const real = await run(['exec', task, '--yes', ...flags], { env, spawn });
+    assert.deepEqual(spawn.calls[0].args, ['--go', task], 'the command itself gets the real task');
+    assert.ok(real.all.split('\n').includes(`running: ${line}`), real.all);
+    for (const r of [plain, json, real]) assert.ok(!r.all.includes(ADJ), `${task}: ${r.all}`);
+  }
+});
+
 test('command templates are hidden in plan and budget output', async (t) => {
   const file = writeConfig(t, `runner Bearer ${ADJ} {task}`);
   const plan = await run(['plan', 'hello', '--json', '--config', file]);

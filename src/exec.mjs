@@ -19,6 +19,7 @@ import { spawn as nodeSpawn } from 'node:child_process';
 import { constants } from 'node:os';
 import { basename } from 'node:path';
 import { EXIT } from './args.mjs';
+import { formatCommand, maskArgv } from './command.mjs';
 import { redact, secretsFromEnv } from './redact.mjs';
 import { STATUSES } from './model.mjs';
 
@@ -123,7 +124,8 @@ export function runArgv(argv, { spawn = nodeSpawn, env = process.env, proc = pro
 export async function execute(decision, options = {}) {
   const { pools = [], yes = false, dryRun = false, spawn, env = process.env, log: sink = () => {}, proc, childStdout, showTask = false } = options;
   const secrets = secretsFromEnv(env).filter((value) => !STATUSES.includes(value));
-  const log = (line) => sink(redact(line, { secrets, home: '' })); // the argv handed to spawn stays unmasked
+  const mask = (text) => redact(text, { secrets, home: '' });
+  const log = (line) => sink(mask(line)); // the argv handed to spawn stays unmasked
   const dry = !yes || dryRun;
   const pool = pools.find((candidate) => candidate.id === decision.chosen?.poolId);
   const prepared = prepareEnv(pool, decision.argv, env);
@@ -146,7 +148,7 @@ export async function execute(decision, options = {}) {
   }
   if (refusal) return stop(EXIT.ERROR, refusal, `refusing to run: ${refusal}`);
 
-  log(showTask ? `running: ${decision.command}` : `running: ${basename(decision.argv[0])} (task: ${decision.task.length} chars)`);
+  log(showTask ? `running: ${formatCommand(maskArgv(decision.argv, mask))}` : `running: ${basename(decision.argv[0])} (task: ${decision.task.length} chars)`);
   const { exitCode, error } = await runArgv(decision.argv, { spawn, env: prepared.env, proc, childStdout });
   if (error) return stop(exitCode, error, `error: ${error}`);
   return { ...result, executed: true, exitCode };

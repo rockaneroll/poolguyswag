@@ -8,6 +8,8 @@
  * arguments, point the template at a small wrapper script.
  */
 
+import { maskAsPrinted } from './redact.mjs';
+
 export const TASK_PLACEHOLDER = '{task}';
 
 /**
@@ -36,4 +38,29 @@ export function shellQuote(word) {
 /** argv -> one copy-pasteable command line. Display only: exec spawns the argv itself. */
 export function formatCommand(argv) {
   return argv.map(shellQuote).join(' ');
+}
+
+/**
+ * The arguments with secrets hidden, for display. This comes before quoting, which
+ * rewrites a "'" so that a secret around it is no longer recognised. Neighbours
+ * without white space are masked as one text, because a template splits a secret
+ * such as "Bearer <token>" into several arguments.
+ */
+export function maskArgv(argv, mask) {
+  const shown = [];
+  let run = [];
+  const flush = () => {
+    if (run.length > 0) for (const word of mask(run.join(' ')).split(' ')) shown.push(word);
+    run = [];
+  };
+  for (const word of argv.map(String)) {
+    if (!/\s/.test(word)) {
+      run.push(word);
+      continue;
+    }
+    flush();
+    shown.push(maskAsPrinted(word, mask));
+  }
+  flush();
+  return shown;
 }

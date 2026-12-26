@@ -1,6 +1,6 @@
 {
   "name": "poolguyswag",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "See what is left in your coding-agent plans, and send each task to the right native CLI. No proxy. No config hacks.",
   "keywords": [
     "claude-code",

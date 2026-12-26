@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-25
+
+### Security
+
+- With `--show-task`, the command line that `plan` and `exec` print hides
+  secrets as well as the task text does. Before, a secret in single quotes, such
+  as `password='...'`, or one with a single quote in it was masked in the task
+  but readable in the command line, also in the `command` field of `--json`.
+  Without `--show-task` neither is printed.
+- `argv` in `--json --show-task` hides a secret that a command template splits
+  into several arguments, such as `Bearer <token>`.
+- A password is hidden in every output when it follows a second name, as in
+  `secret: password: ...`, and to its end when a quote comes after its first 8
+  characters, as in `password='horse-battery'\''s...'`. Before, some of this was
+  readable, mostly in `--json` and `pgs mcp`.
+- A task with several lines hides the same in the command line and in `--json` as
+  in the printed task.
+- `pgs handoff` hides a known secret with several short lines in the note, and a
+  secret in a git error that is cut to 200 characters.
+- `pgs_budget` in `pgs mcp` hides a secret in a pool URL when it has characters
+  that a URL encodes, such as `{`.
+
+### Fixed
+
+- Quotes around a hidden value stay, so a masked command line keeps its quotes in
+  pairs.
+
 ## [0.2.1] - 2026-12-25
 
 ### Changed
