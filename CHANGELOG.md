@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   effort.
 - The README says that a CLI installed as a `.cmd` file does not start on Windows,
   and links to the changelog and the security policy.
+- The README has a section on installing, updating and removing the npm package,
+  and its examples run the installed command. Its diagram is plain text, because
+  npm shows a Mermaid diagram as code.
+- The website says how to update pgs and links to the npm package where it
+  explains the install.
 
 ### Security
 
