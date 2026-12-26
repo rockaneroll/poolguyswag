@@ -448,10 +448,10 @@ diff: the next agent runs in the same folder and is told to look at it there.
 Both need a git repository and only run git commands that read; like any
 `git diff`, those run the clean filters your git config defines. Files that
 usually hold secrets (`.env`, `*.pem`, names with "secret", "password" and the
-like) are listed by name only, and so are changes in a file that seems to hold a
-private key. Changed files without a diff, such as merge conflicts, are named.
-Changes inside submodules, stashes, and whether a merge or rebase is in
-progress are not included.
+like), and copies such as `auth.json.1`, are listed by name only, and so are
+changes in a file that seems to hold a private key. Changed files without a
+diff, such as merge conflicts, are named. Changes inside submodules, stashes,
+and whether a merge or rebase is in progress are not included.
 
 ### watch
 
