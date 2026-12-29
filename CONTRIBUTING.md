@@ -72,6 +72,14 @@ Keep commits small, with descriptive messages.
 - [ ] No keys or secrets in code, tests or logs
 - [ ] CHANGELOG.md updated under `[Unreleased]`
 
+## Review
+
+CodeRabbit, an automated reviewer, may comment on your pull request once it is
+ready for review; it skips drafts. Its comments are suggestions: fix what is
+right, and reply in a sentence where you disagree. If a pull request that is
+ready gets no comments, ask with a comment that says only `@coderabbitai review`.
+A maintainer makes the decision to merge.
+
 ## More
 
 - See [ROADMAP.md](ROADMAP.md) for planned work.

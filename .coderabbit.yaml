@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# Automated review: it comments and reports a status. It is set up not to edit
+# descriptions, push commits or approve. See "Review" in CONTRIBUTING.md.
+reviews:
+  high_level_summary: false
+  high_level_summary_in_walkthrough: true
+  # Work done with a coding agent gets the same review as any other work.
+  slop_detection:
+    enabled: false
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+  pre_merge_checks:
+    docstrings:
+      mode: "off"
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - CONTRIBUTING.md
+issue_enrichment:
+  auto_enrich:
+    enabled: false
+  planning:
+    enabled: false
