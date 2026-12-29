@@ -11,6 +11,7 @@
 native CLI. No proxy. No config hacks.**
 
 [![npm version](https://img.shields.io/npm/v/poolguyswag?color=cb3837)](https://www.npmjs.com/package/poolguyswag)
+[![npm downloads](https://img.shields.io/npm/dm/poolguyswag?color=cb3837)](https://www.npmjs.com/package/poolguyswag)
 [![test](https://github.com/rockaneroll/poolguyswag/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/rockaneroll/poolguyswag/actions/workflows/test.yml)
 ![Node.js >= 22](https://img.shields.io/badge/Node.js-%3E%3D_22-339933)
 ![Zero Dependencies](https://img.shields.io/badge/Zero-Dependencies-2ea44f)

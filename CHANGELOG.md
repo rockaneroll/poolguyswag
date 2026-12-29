@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The README shows the npm downloads of the last month, as a badge.
+
 ## [0.2.4] - 2026-12-26
 
 The commands work as in 0.2.3. This release brings the short README to npm.
