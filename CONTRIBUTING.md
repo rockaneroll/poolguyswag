@@ -1,6 +1,37 @@
 # Contributing to poolguyswag
 
-Thanks for your interest in pgs! Small, focused contributions are very welcome.
+Thanks for your interest in pgs! Small, focused contributions are very welcome,
+written by hand or with a coding agent.
+
+## Pick a task
+
+- [good first issue](https://github.com/rockaneroll/poolguyswag/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22):
+  small, and needs no account with any provider.
+- [help wanted](https://github.com/rockaneroll/poolguyswag/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22):
+  everything that is free to take.
+
+To take one, say so in a comment on the issue or open a draft pull request that
+links it. You do not have to wait for an answer.
+
+- Take one issue at a time, and solve one issue per pull request.
+- A claim with no visible progress for 7 days is free again.
+- When two pull requests solve the same issue, the first complete one with
+  passing tests is reviewed first.
+- For a new feature that has no issue yet, open the issue first.
+
+## Using a coding agent
+
+Pull requests made with Claude Code, Codex, Copilot, Cursor or any other agent
+are welcome. They follow the same rules and get the same review.
+
+- Give the agent the issue and this file. Each issue says what done means.
+- You are the author: read the whole diff and run the tests before you open the
+  pull request, and be ready to answer questions about it.
+- Let it work with `--demo` and the stand-ins in `test/helpers.mjs`. A change
+  must not need a real account, and tests never start a real CLI.
+- Paste only output that you really got. A claim about a provider's endpoint or
+  output format needs a link to its source.
+- Remove tokens, email addresses and account names from anything you post.
 
 ## Running the tests
 
@@ -9,7 +40,8 @@ npm test
 ```
 
 The tests use `node:test` and need no dependencies, no network and no real
-CLIs. Please test on Node 22, 24 and 26.
+CLIs. pgs supports Node 22, 24 and 26. One of them on your machine is enough: the
+checks on the pull request run all three.
 
 ## Rules
 
@@ -30,7 +62,7 @@ Keep commits small, with descriptive messages.
 
 ## Pull request checklist
 
-- [ ] `npm test` passes on Node 22, 24 and 26
+- [ ] `npm test` passes
 - [ ] No new dependencies
 - [ ] Tests added or updated, and none removed
 - [ ] All files are at most 350 lines

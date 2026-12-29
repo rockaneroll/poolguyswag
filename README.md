@@ -195,7 +195,9 @@ is a **Draft and unstable**. `pgs` only prints it: it is not an ACP agent server
 
 ## Contributing
 
-Issues and pull requests are welcome; run `npm test` before you send one. See
+Pick an [open task](https://github.com/rockaneroll/poolguyswag/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22):
+each one says what done means. Pull requests made with a coding agent are welcome
+too. Run `npm test` before you send one. See
 [CONTRIBUTING.md](https://github.com/rockaneroll/poolguyswag/blob/main/CONTRIBUTING.md), and the
 [security policy](https://github.com/rockaneroll/poolguyswag/blob/main/SECURITY.md) to report a vulnerability.
 
