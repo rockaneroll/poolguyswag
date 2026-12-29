@@ -40,7 +40,7 @@ export const HELP = `${NAME} ${VERSION} — route each coding-agent task to the 
 Usage: ${NAME} <command> [options]        (alias: pgs)
 
 Commands
-  budget [--json | --acp [--jsonrpc]]   all pools: usage, resets, expiry
+  budget [--pool <id>] [--json | --acp] usage, resets, expiry
   plan "<task>" [routing options]       pick the pool for a task and explain why
   exec "<task>" [routing options] [--dry-run] [--yes] [--expect <id>]
                 [--trust-project-config]
@@ -115,7 +115,13 @@ async function loadPools(flags, ctx, extraDeps = {}) {
 async function budget(flags, _positionals, ctx) {
   if (flags.json && flags.acp) throw new UsageError('choose one of --json or --acp', 'budget');
   if (flags.jsonrpc && !flags.acp) throw new UsageError('--jsonrpc only applies together with --acp', 'budget');
-  const { config, pools, now, demo } = await loadPools(flags, ctx);
+  if (flags.pool && flags.jsonrpc) throw new UsageError('--pool cannot be used with --jsonrpc: a notification must include all pools', 'budget');
+  const { config, pools: allPools, now, demo } = await loadPools(flags, ctx);
+  const pools = flags.pool ? allPools.filter((pool) => pool.id === flags.pool) : allPools;
+  if (flags.pool && pools.length === 0) {
+    const known = allPools.map((pool) => safeText(pool.id)).join(', ') || 'none';
+    throw new UsageError(`unknown pool ${shownValue(flags.pool)} (known pools: ${known})`, 'budget');
+  }
   const options = { thresholds: config.thresholds, now };
   if (flags.acp) {
     const snapshot = toAcp(pools, options);

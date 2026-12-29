@@ -32,7 +32,7 @@ const ROUTING = { ...DATA, type: TEXT, complexity: TEXT, pool: TEXT, 'allow-payg
 
 /** Flags per command: name -> "boolean" (no value) or "string" (takes one value). */
 export const COMMAND_FLAGS = Object.freeze({
-  budget: { ...COMMON, ...DATA, json: BOOL, acp: BOOL, jsonrpc: BOOL, 'show-task': BOOL },
+  budget: { ...COMMON, ...DATA, pool: TEXT, json: BOOL, acp: BOOL, jsonrpc: BOOL, 'show-task': BOOL },
   plan: { ...COMMON, ...ROUTING },
   exec: { ...COMMON, ...ROUTING, 'dry-run': BOOL, yes: BOOL, expect: TEXT, 'trust-project-config': BOOL },
   handoff: { ...COMMON },

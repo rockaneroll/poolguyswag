@@ -78,6 +78,37 @@ test('main: --version, --help and usage errors (exit 2)', async () => {
   assert.match(missing.stderr, /config file not found/);
 });
 
+test('budget --pool: the table and its recommendations use only the selected pool', async () => {
+  const { code, stdout } = await runCli(['budget', '--demo', '--pool', 'codex']);
+  assert.equal(code, 0);
+  assert.match(stdout, /· 1 pool ·/);
+  assert.match(stdout, /^Codex Plus\s+5h/m);
+  assert.doesNotMatch(stdout, /Claude|DeepSeek|Burn first/);
+});
+
+test('budget --pool: JSON and ACP keep the selected entry and snapshot metadata', async () => {
+  for (const [format, id] of [['--json', 'id'], ['--acp', 'poolId']]) {
+    const args = ['budget', '--demo', format];
+    const full = JSON.parse((await runCli(args)).stdout);
+    const { code, stdout } = await runCli([...args, '--pool=codex']);
+    assert.equal(code, 0);
+    const codex = full.pools.find((pool) => pool[id] === 'codex');
+    assert.deepEqual(JSON.parse(stdout), { ...full, pools: [codex] });
+  }
+});
+
+test('budget --pool: reject partial notifications and list known ids for unknown pools', async () => {
+  const args = ['budget', '--demo', '--pool'];
+  const rpc = await runCli([...args, 'codex', '--acp', '--jsonrpc']);
+  assert.deepEqual([rpc.code, rpc.stdout], [2, '']);
+  assert.match(rpc.stderr, /--pool.*--jsonrpc/);
+
+  const unknown = await runCli([...args, 'MixedCaseMarker', '--json']);
+  assert.deepEqual([unknown.code, unknown.stdout], [2, '']);
+  assert.match(unknown.stderr, /unknown pool .*known pools: claude-plan, codex, deepseek, claude-api/);
+  assert.doesNotMatch(unknown.stderr, /MixedCaseMarker/);
+});
+
 test('main: a configured reserve pool is refused without --allow-reserve (exit 2)', async (t) => {
   const file = join(tempDir(t), 'poolguyswag.config.json');
   const probes = { claude: false, codex: false, deepseek: false };

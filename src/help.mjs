@@ -24,7 +24,7 @@ const ROUTING = `  --type <code|review|research|bulk|image>   task type (default
                        best effort)`;
 
 export const COMMAND_HELP = Object.freeze({
-  budget: `Usage: ${NAME} budget [--json | --acp [--jsonrpc]] [options]
+  budget: `Usage: ${NAME} budget [--pool <id>] [--json | --acp] [options]
 
 Show every pool: what is used, what is left, when it resets or expires, and how
 fast each window is being used (from earlier readings kept in the cache folder;
@@ -32,9 +32,11 @@ fast each window is being used (from earlier readings kept in the cache folder;
 tokens.
 
 Options
+  --pool <id>          show only this pool (all enabled probes still run)
   --json               normalized pools with their status badge
   --acp                ACP "Quotas and Limits" snapshot (Draft, unstable)
-  --jsonrpc            with --acp: wrap it as a quota/status_update notification
+  --jsonrpc            with --acp: wrap all pools in a quota/status_update
+                       notification (cannot be used with --pool)
   --show-task          with --json: include command templates (masked)
 ${DATA}
 

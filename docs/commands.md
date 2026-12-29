@@ -12,10 +12,16 @@ Exit codes: 0 ok, 1 error, 2 usage error, 3 no eligible pool (`plan`, `exec`).
 
 ```sh
 pgs budget                  # every pool: used, left, resets or expires
+pgs budget --pool codex     # just the pool with id codex
 pgs budget --json           # normalized pools with their status badge
 pgs budget --acp            # ACP "Quotas and Limits" snapshot (Draft, unstable)
 pgs budget --acp --jsonrpc  # the same, wrapped as a quota/status_update notification
 ```
+
+Use `--pool <id>` with the table, `--json` or `--acp`. It filters the output
+after the enabled probes run. An unknown id lists the known ids and exits with
+code 2. Combining `--pool` with `--jsonrpc` also exits with code 2 because a
+`quota/status_update` notification replaces the whole list of pools.
 
 Status badges: `CALM`, `WARM` (>= 50% used), `TIGHT` (>= 85%, a window of
 5 hours or less at >= 70%, or a credit balance below 2), `EXHAUSTED`, `EXPIRING` (a balance that expires
