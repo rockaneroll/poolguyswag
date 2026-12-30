@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings for CodeRabbit, an automated reviewer that comments on pull requests.
 - The contributing guide says when the checks on an outside pull request start, and
   when a pull request may be closed without a full review.
+- The README shows the avatars of the people whose pull requests were merged. The
+  row is drawn anew after every merge.
 - Two automatic replies on GitHub, by fixed rules: one confirms or declines a claim
   on an open task, one reminds the author of a draft whose tests pass.
 

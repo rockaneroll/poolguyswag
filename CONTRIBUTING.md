@@ -90,7 +90,8 @@ have been read, and again after each new push, so they may take a while to begin
 When the tests pass on a draft, `github-actions` reminds you once to mark it as
 ready for review. The reminder is not a review.
 
-A maintainer makes the decision to merge.
+A maintainer makes the decision to merge. Once your first pull request is merged,
+your avatar joins the row in the README by itself.
 
 A pull request may be closed without a full review when its author has not read
 or tested it, when it does not do what its description says, or when it is one of

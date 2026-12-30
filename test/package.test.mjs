@@ -35,7 +35,9 @@ test('every README image has an absolute address, so it also shows outside the r
   assert.ok(images.length >= 3, 'the scan sees the logo and the demo');
   images.push(...[...read('README.md').matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)].map((match) => match[1]).filter((url) => !/^https:\/\/(?:github\.com|img\.shields\.io)\//.test(url)));
   const base = 'https://raw.githubusercontent.com/rockaneroll/poolguyswag/main/';
-  for (const image of images) {
+  // Drawn when the site is published, so it is no file here; contributors.test.mjs checks that it is.
+  const drawn = 'https://rockaneroll.github.io/poolguyswag/contributors.svg';
+  for (const image of images.filter((url) => url !== drawn)) {
     assert.ok(image.startsWith(base), image);
     assert.ok(existsSync(join(ROOT, image.slice(base.length))), image);
   }

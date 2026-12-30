@@ -201,6 +201,8 @@ too. Run `npm test` before you send one. See
 [CONTRIBUTING.md](https://github.com/rockaneroll/poolguyswag/blob/main/CONTRIBUTING.md), and the
 [security policy](https://github.com/rockaneroll/poolguyswag/blob/main/SECURITY.md) to report a vulnerability.
 
+<a href="https://github.com/rockaneroll/poolguyswag/graphs/contributors"><img src="https://rockaneroll.github.io/poolguyswag/contributors.svg" alt="Avatars of the people whose pull requests are part of pgs"></a>
+
 ## Disclaimer
 
 A personal-use tool. It is not affiliated with, endorsed by or supported by
