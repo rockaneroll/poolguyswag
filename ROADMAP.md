@@ -52,8 +52,6 @@ Also planned for manual pools: monthly auto-renewing grants and spend caps.
 
 ## Known gaps
 
-- The budget footer only knows "Burn first"; it has no tip for tight or
-  exhausted pools.
 - Commands are spawned without a shell, so Windows `.cmd` shims do not start.
 - The Claude probe parses the prose of `/usage`, which is not a stable schema.
   When the text changes, the probe reports "unrecognized /usage output" rather

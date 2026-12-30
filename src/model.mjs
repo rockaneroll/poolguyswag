@@ -255,6 +255,12 @@ export function formatCountdown(target, now = Date.now(), options = {}) {
   return targetMs <= nowMs ? 'now' : formatDuration(targetMs - nowMs, options);
 }
 
+/** Only promise a time when every limiting meter reports a future reset. */
+export function lastReset(meters, now) {
+  const resets = meters.map((meter) => toMs(meter.resetsAt));
+  return resets.length && resets.every((ms) => ms > toMs(now)) ? Math.max(...resets) : undefined;
+}
+
 // ---------------------------------------------------------------------------
 // Pool accessors and status derivation
 // ---------------------------------------------------------------------------

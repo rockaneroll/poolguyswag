@@ -26,7 +26,7 @@
  */
 import {
   COMPLEXITIES, DEFAULT_THRESHOLDS, ROUTE_EXPIRING, TASK_TYPES,
-  balanceOf, deriveStatus, formatCountdown, isExpired, isHeavyTask, expiresWithin, isNum, isShortWindow, maxUsedPercent, toIso, toMs,
+  balanceOf, deriveStatus, formatCountdown, isExpired, isHeavyTask, expiresWithin, isNum, isShortWindow, lastReset, maxUsedPercent, toIso, toMs,
 } from './model.mjs';
 import { buildArgv, formatCommand } from './command.mjs';
 import { withEdits } from './edits.mjs';
@@ -67,9 +67,7 @@ function limitingMeters(pool, { heavy, thresholds }) {
 
 /** When the pool can take this task again: the LAST of its limiting meters to reset. */
 function readyAt(pool, ctx) {
-  const resets = limitingMeters(pool, ctx).map((meter) => toMs(meter.resetsAt));
-  if (resets.length === 0 || resets.some((ms) => ms === undefined || ms <= ctx.now)) return undefined;
-  return Math.max(...resets);
+  return lastReset(limitingMeters(pool, ctx), ctx.now);
 }
 
 function exhaustedDetail(pool, now) {
