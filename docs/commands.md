@@ -279,7 +279,7 @@ the line for that shell. In Zsh, run `autoload -Uz compinit && compinit`
 first if your shell hasn't already initialized completions.
 
 ```sh
-source <(pgs completion bash)   # Bash
+eval "$(pgs completion bash)"   # Bash
 source <(pgs completion zsh)    # Zsh
 pgs completion fish | source    # Fish
 ```

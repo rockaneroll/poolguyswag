@@ -142,7 +142,7 @@ Options
 Print a completion script for pgs and poolguyswag. No startup files are edited.
 Load it in the current session with one of these commands:
 
-  bash: source <(pgs completion bash)
+  bash: eval "$(pgs completion bash)"
   zsh:  source <(pgs completion zsh)  (after compinit)
   fish: pgs completion fish | source
 `,
