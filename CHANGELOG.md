@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The contributing guide says how to take an open task and how to work with a
   coding agent, and there is a template for pull requests.
 - Settings for CodeRabbit, an automated reviewer that comments on pull requests.
+- The contributing guide says when the checks on an outside pull request start, and
+  when a pull request may be closed without a full review.
 
 ## [0.2.4] - 2026-12-26
 

@@ -78,7 +78,15 @@ CodeRabbit, an automated reviewer, may comment on your pull request once it is
 ready for review; it skips drafts. Its comments are suggestions: fix what is
 right, and reply in a sentence where you disagree. If a pull request that is
 ready gets no comments, ask with a comment that says only `@coderabbitai review`.
+
+Checks on a pull request from outside the project start only after its changes
+have been read, and again after each new push, so they may take a while to begin.
+
 A maintainer makes the decision to merge.
+
+A pull request may be closed without a full review when its author has not read
+or tested it, when it does not do what its description says, or when it is one of
+many opened at once. You are welcome to open a new one that follows this guide.
 
 ## More
 
