@@ -119,17 +119,42 @@ function figures(meter, unit, bare) {
   return { used: used && `${used} used`, left: left && `${left} left` };
 }
 
+/** Keep the route and refresh state visible. A pool's meters belong together. */
+function fitHeight(header, rows, footer, failure, height) {
+  const full = [...header, '', ...rows.flat(), '', ...footer, ...failure];
+  if (!Number.isInteger(height) || height < 1 || full.length <= height) return full;
+
+  const [route, ...notes] = footer;
+  if (height === 1) return [route];
+  const room = height - 1 - failure.length;
+  const head = header.slice(0, room);
+  // Reserve one line for the hidden count before fitting optional notes.
+  const details = notes.slice(0, Math.max(0, room - head.length - 1));
+  let available = room - head.length - details.length;
+  const body = [];
+  for (const [i, pool] of rows.entries()) {
+    const remaining = rows.length - i;
+    if (pool.length > available || (pool.length === available && remaining > 1)) {
+      if (available) body.push(`+${remaining} more`);
+      break;
+    }
+    body.push(...pool);
+    available -= pool.length;
+  }
+  return [...head, ...body, route, ...details, ...failure];
+}
+
 /**
  * One frame of the watch panel as lines (no trailing newline, no cursor codes).
  * Raw pools drive every computation; the masked view supplies display text.
  * Decision free text is masked and goes through safeText; the chosen pool's
  * label comes from the masked view whenever the pool is on screen.
  * @param {{ pools?: import('./model.mjs').Pool[], decision?: object|null, now?: Date|number|string,
- *   width?: number, color?: boolean, demo?: boolean, mask?: (value: any) => any, thresholds?: object, allowPayg?: boolean,
- *   intervalS?: number, fetchedAt?: Date|number|string, error?: string }} [options]
+ *   width?: number, height?: number, color?: boolean, demo?: boolean, mask?: (value: any) => any, thresholds?: object, allowPayg?: boolean,
+ *   intervalS?: number, fetchedAt?: Date|number|string, error?: string, noDataYet?: boolean }} [options]
  * @returns {string[]}
  */
-export function renderWatchFrame({ pools = [], decision, now = Date.now(), width = 80, color = false, demo = false, mask = (value) => value, thresholds, allowPayg = false, intervalS = DEFAULT_INTERVAL_S, fetchedAt, error } = {}) {
+export function renderWatchFrame({ pools = [], decision, now = Date.now(), width = 80, height, color = false, demo = false, mask = (value) => value, thresholds, allowPayg = false, intervalS = DEFAULT_INTERVAL_S, fetchedAt, error, noDataYet = false } = {}) {
   const view = safeDeep(mask(pools));
   const paint = painter(color);
   const pad = (text, size, ...tones) => paint(text, ...tones) + ' '.repeat(Math.max(0, size - [...text].length));
@@ -159,10 +184,12 @@ export function renderWatchFrame({ pools = [], decision, now = Date.now(), width
   const head = [paint('pgs watch', 'cyan', 'bold'), `refreshed ${clockSeconds(fetchedAt) ?? DASH}`, `every ${safe(intervalS)}s`];
   if (demo) head.push('demo data');
   head.push(paint('q quit', 'dim'));
-  const lines = [...pack(head, w), ''];
-  if (pools.length === 0) lines.push(paint('no pools', 'dim'));
+  const rows = [];
+  if (pools.length === 0) rows.push([paint('no pools', 'dim')]);
 
   pools.forEach((pool, i) => {
+    const lines = [];
+    rows.push(lines);
     const shown = view[i] ?? {};
     const meters = pool.meters ?? [];
     const label = fit(shown.label, labelW);
@@ -196,7 +223,7 @@ export function renderWatchFrame({ pools = [], decision, now = Date.now(), width
     });
   });
 
-  lines.push('');
+  const lines = [];
   const chosen = decision?.chosen;
   if (chosen) {
     const at = pools.findIndex((pool) => pool.id === chosen.poolId);
@@ -224,7 +251,9 @@ export function renderWatchFrame({ pools = [], decision, now = Date.now(), width
   pools.forEach((pool, i) => {
     if (pool.source === 'reported' && view[i]?.note) lines.push(...wrap(`${view[i].label}: ${view[i].note}`, Math.max(w, 20), '! ', '  ').map((line) => paint(line, 'dim')));
   });
-  if (error) lines.push(paint(`! refresh failed: ${safe(error)} (showing last data)`, 'red'));
+  const failure = [];
+  if (noDataYet && error) failure.push(`! refresh failed: ${safe(error)} (no data yet)`);
+  else if (error) failure.push(paint(`! refresh failed: ${safe(error)} (showing last data)`, 'red'));
 
-  return lines.map((line) => clip(line, w));
+  return fitHeight(pack(head, w), rows, lines, failure, height).map((line) => clip(line, w));
 }

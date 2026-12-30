@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The contributing guide says when the checks on an outside pull request start, and
   when a pull request may be closed without a full review.
 
+### Fixed
+
+- `pgs watch` keeps the route visible in short terminals and shows how many
+  pools are hidden as the terminal is resized.
+
 ## [0.2.4] - 2026-12-26
 
 The commands work as in 0.2.3. This release brings the short README to npm.

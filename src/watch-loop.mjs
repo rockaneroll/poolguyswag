@@ -38,7 +38,7 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
     const at = loaded.now ?? now();
     snapshot = { pools: loaded.pools ?? [], config: loaded.config, fetchedAt: at, thresholds: thresholds ?? loaded.config?.thresholds };
   };
-  const frame = (width) => {
+  const frame = (width, height) => {
     const at = now();
     const { pools = [], config, ...rest } = snapshot ?? {};
     let decision = null;
@@ -47,10 +47,7 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
     } catch {
       decision = null;
     }
-    const lines = renderWatchFrame({ thresholds, allowPayg: config?.allowPayg, ...rest, pools, decision, now: at, width, color, demo, mask, intervalS, error: snapshot ? error : undefined });
-    // A failed first load has no earlier data to show, so do not claim "(showing last data)".
-    if (!snapshot && error) return [...lines, clip(`! refresh failed: ${error} (no data yet)`, width)];
-    return lines;
+    return renderWatchFrame({ thresholds, allowPayg: config?.allowPayg, ...rest, pools, decision, now: at, width, height, color, demo, mask, intervalS, error, noDataYet: !snapshot });
   };
 
   if (stdout.isTTY !== true) {
@@ -79,7 +76,7 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
         }
       };
       const draw = attempt(() => {
-        if (ready) stdout.write(`${ESC}[H${frame(stdout.columns || 80).join(`${ERASE_LINE}\n`)}${ERASE_LINE}${ESC}[J`);
+        if (ready) stdout.write(`${ESC}[H${frame(stdout.columns || 80, stdout.rows).join(`${ERASE_LINE}\n`)}${ERASE_LINE}${ESC}[J`);
       });
       const quit = attempt(() => stop(resolve, 0));
       // A stream 'error' ends the loop like a thrown exception: restore the terminal, then reject.
