@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- In `pgs watch`, press `r` to refresh immediately and restart the interval.
 - `pgs budget --pool <id>` shows one pool in the table, JSON or ACP snapshot.
 - The README shows the npm downloads of the last month, as a badge.
 - The contributing guide says how to take an open task and how to work with a

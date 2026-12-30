@@ -48,7 +48,7 @@ Commands
                                         unless --yes is given
   handoff ["<note>"]                    sum up the unfinished work in this folder
                                         for the next agent
-  watch [--interval <s>] [--demo]       live panel: bars, resets, route (q quits)
+  watch [--interval <s>] [--demo]       live panel (r refreshes, q quits)
   statusline [--demo]                   one line for Claude Code's status bar
   skill [--print | --install claude|codex [--dest <dir>] [--force]]
                                         print or install the agent skill

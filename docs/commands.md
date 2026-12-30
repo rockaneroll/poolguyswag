@@ -218,8 +218,15 @@ pgs watch --interval 30s       # 5s to 3600s; 2m works too
 
 A live panel with bars, reset countdowns and the pool `plan` would pick for
 `--type` / `--complexity` (the reserve only when `allowReserve` is set in
-the config, and pay as you go only when `allowPayg` is). `q` or Ctrl-C quits and restores the terminal; when stdout
-is not a terminal it prints one frame and exits.
+the config, and pay as you go only when `allowPayg` is).
+
+Press `r` to refresh now. The next interval starts when the refresh finishes.
+While a refresh is running and for 5 seconds after it finishes, `r` does
+nothing, even if the refresh failed. This matches the shortest `--interval`.
+In `--demo`, `r` reloads the sample data without starting automatic refreshes.
+
+Press `q` or Ctrl-C to quit and restore the terminal. When stdout is not a
+terminal, watch prints one frame and exits.
 
 ## statusline
 

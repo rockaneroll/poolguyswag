@@ -181,9 +181,12 @@ export function renderWatchFrame({ pools = [], decision, now = Date.now(), width
   const labelW = compact ? Math.max(6, Math.min(longest, w - 28)) : Math.max(8, Math.min(longest, w - fixed));
   const statuses = pools.map((pool) => deriveStatus(pool, { thresholds: t, now }));
 
-  const head = [paint('pgs watch', 'cyan', 'bold'), `refreshed ${clockSeconds(fetchedAt) ?? DASH}`, `every ${safe(intervalS)}s`];
+  const title = paint('pgs watch', 'cyan', 'bold');
+  const keys = [paint('r refresh', 'dim'), paint('q quit', 'dim')];
+  // Put the keys first when the title would push them onto a hidden header row.
+  const head = visibleLength([title, ...keys].join(' · ')) <= w ? [title, ...keys] : [...keys, title];
+  head.push(`refreshed ${clockSeconds(fetchedAt) ?? DASH}`, `every ${safe(intervalS)}s`);
   if (demo) head.push('demo data');
-  head.push(paint('q quit', 'dim'));
   const rows = [];
   if (pools.length === 0) rows.push([paint('no pools', 'dim')]);
 

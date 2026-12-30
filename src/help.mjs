@@ -92,8 +92,10 @@ Example: ${NAME} handoff "login works; the logout test still fails" | pbcopy
 `,
   watch: `Usage: ${NAME} watch [--interval <s>] [options]
 
-A live panel: bars, resets and the route; countdowns tick every second. q or
-Ctrl-C quits and restores the terminal. Not a terminal: one frame, then exit.
+A live panel with bars, resets and the route. Countdowns tick every second.
+Press r to refresh and restart the interval. It is ignored during a refresh
+and for 5s afterwards. Press q or Ctrl-C to quit and restore the terminal.
+When stdout is not a terminal, watch prints one frame and exits.
 
 Options
   --interval <s>       5s to 3600s (also 30s, 2m); default 60s

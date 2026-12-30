@@ -2,7 +2,7 @@
  * The `pgs watch` loop: the alternate screen, redraws, refetches and a clean
  * exit. Frames come from renderWatchFrame in watch.mjs.
  */
-import { DEFAULT_INTERVAL_S, clip, renderWatchFrame, safe } from './watch.mjs';
+import { DEFAULT_INTERVAL_S, MIN_INTERVAL_S, clip, renderWatchFrame, safe } from './watch.mjs';
 
 const ESC = '\u001b';
 const ENTER_SCREEN = `${ESC}[?1049h${ESC}[?25l`;
@@ -20,7 +20,7 @@ function listen(emitter, event, handler) {
 /**
  * The watch loop. Piped (non-TTY) stdout gets a single plain frame and a
  * failed load rejects; a terminal gets the alternate screen, a redraw every
- * tick and a refetch every interval, until q / Ctrl-C / a signal. The
+ * tick and a refetch every interval or on r, until q / Ctrl-C / a signal. The
  * terminal is restored on every way out.
  * @param {{ load: () => Promise<{ pools: object[], config?: object, now?: Date|number|string }>,
  *   decide: (pools: object[], config: object, now: any) => object|null, stdout: object, stdin?: object,
@@ -59,7 +59,6 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
   const undo = []; // run in reverse: timers, listeners, raw mode, pause, screen, stream 'error' listeners
   let done = false;
   let ready = false; // nothing is drawn before the first load settles
-  let reload;
   let code;
   try {
     code = await new Promise((resolve, reject) => {
@@ -83,8 +82,15 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
       const fail = (err) => {
         if (!done) stop(reject, err);
       };
-      // One load at a time: the next refetch is only scheduled once this one has settled.
+      let reload;
+      const cancelReload = () => {
+        if (reload !== undefined) timers.clearTimeout(reload);
+      };
+      // Neither the timer nor r can start another load until this one settles.
+      let nextManualAt;
       const cycle = attempt(() => {
+        reload = undefined;
+        nextManualAt = undefined;
         refresh()
           .then(() => {
             error = undefined;
@@ -94,6 +100,7 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
           .then(attempt(() => {
             ready = true;
             draw();
+            nextManualAt = Number(now()) + MIN_INTERVAL_S * 1000;
             if (!demo && !done) reload = timers.setTimeout(cycle, intervalS * 1000);
           }), (err) => stop(reject, err));
       });
@@ -112,9 +119,14 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
         stdin.resume();
       }
       if (typeof stdin?.on === 'function') {
-        undo.push(listen(stdin, 'data', (chunk) => {
-          if (QUIT_KEYS.test(String(chunk))) quit();
-        }));
+        undo.push(listen(stdin, 'data', attempt((chunk) => {
+          const keys = String(chunk);
+          if (QUIT_KEYS.test(keys)) return quit();
+          if (keys.includes('r') && nextManualAt !== undefined && Number(now()) >= nextManualAt) {
+            cancelReload();
+            cycle();
+          }
+        })));
       }
       if (typeof stdout.on === 'function') {
         undo.push(listen(stdout, 'resize', draw));
@@ -122,7 +134,7 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
       for (const name of QUIT_SIGNALS) undo.push(listen(signals, name, quit));
       const ticker = timers.setInterval(draw, tickMs);
       undo.push(() => timers.clearInterval(ticker));
-      undo.push(() => timers.clearTimeout(reload));
+      undo.push(cancelReload);
       cycle();
     });
   } finally {
