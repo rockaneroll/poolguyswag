@@ -123,7 +123,7 @@ test('README and docs samples are the real --demo output', async () => {
 });
 
 test('every source and test file stays small', () => {
-  for (const dir of ['src', 'src/probes', 'test', 'bin']) {
+  for (const dir of ['src', 'src/probes', 'test', 'bin', '.github/scripts']) {
     for (const name of readdirSync(join(ROOT, dir)).filter((file) => file.endsWith('.mjs'))) {
       const lines = read(join(dir, name)).split('\n').length;
       assert.ok(lines <= 350, `${dir}/${name} has ${lines} lines`);
