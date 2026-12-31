@@ -1,15 +1,23 @@
 export { INVALID_PARAMS };
 import { VERSION } from './version.mjs';
 import { sanitizeError, secretsFromEnv } from './redact.mjs';
-import { INVALID_PARAMS, MCP_TOOLS, McpParamError, callMcpTool } from './mcp-tools.mjs';
+import { INVALID_PARAMS, MCP_TOOLS, McpParamError, callMcpTool, createPoolReader } from './mcp-tools.mjs';
 
-export const MCP_PROTOCOL_VERSION = '2024-11-05';
+// Oldest first. 2025-03-26 requires receivers to accept JSON-RPC batches.
+const SUPPORTED_VERSIONS = ['2024-11-05', '2025-06-18', '2025-11-25'];
+export const MCP_PROTOCOL_VERSION = SUPPORTED_VERSIONS.at(-1);
 export const MAX_MESSAGE_BYTES = 64 * 1024;
 
 export const PARSE_ERROR = -32700;
 export const INVALID_REQUEST = -32600;
 export const METHOD_NOT_FOUND = -32601;
 export const INTERNAL_ERROR = -32603;
+
+function negotiateVersion(requested) {
+  // March clients can use the older revision but may reject anything newer.
+  if (requested === '2025-03-26') return '2024-11-05';
+  return SUPPORTED_VERSIONS.includes(requested) ? requested : MCP_PROTOCOL_VERSION;
+}
 
 const isPlainObject = (v) => {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) return false;
@@ -33,8 +41,8 @@ function safeMessage(err, redactOpts) {
 
 export function createMcpHandler({ config, deps, env = process.env, home, now = () => new Date(), defaultDemo = false } = {}) {
   const redactOpts = makeRedactOpts(env, home);
-  const ctx = { config, deps, env, home, now, defaultDemo, redactOpts };
-  let initRequested = false;
+  const ctx = { config, deps, env, home, now, defaultDemo, redactOpts, read: createPoolReader() };
+  let protocolVersion = null;
 
   return async function handleMessage(msg) {
     if (!isPlainObject(msg)) {
@@ -53,7 +61,7 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
     try {
       switch (msg.method) {
         case 'initialize':
-          if (initRequested) return rpcError(id, INVALID_REQUEST, 'already initialized');
+          if (protocolVersion) return rpcError(id, INVALID_REQUEST, 'already initialized');
           {
             const p = msg.params;
             const nonEmpty = (v) => typeof v === 'string' && v.trim() !== '';
@@ -63,9 +71,9 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
               return rpcError(id, INVALID_PARAMS, 'invalid params: initialize needs protocolVersion (string), capabilities (object) and clientInfo { name, version }');
             }
           }
-          initRequested = true;
+          protocolVersion = negotiateVersion(msg.params.protocolVersion);
           return rpcResult(id, {
-            protocolVersion: MCP_PROTOCOL_VERSION,
+            protocolVersion,
             capabilities: { tools: {} },
             serverInfo: { name: 'poolguyswag', version: VERSION },
           });
@@ -75,11 +83,11 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
           if (msg.params !== undefined && !isPlainObject(msg.params)) return rpcError(id, INVALID_PARAMS, 'invalid params: params must be an object');
           return rpcResult(id, {});
         case 'tools/list':
-          if (!initRequested) return rpcError(id, INVALID_REQUEST, 'server not initialized');
+          if (!protocolVersion) return rpcError(id, INVALID_REQUEST, 'server not initialized');
           if (msg.params !== undefined && !isPlainObject(msg.params)) return rpcError(id, INVALID_PARAMS, 'invalid params: params must be an object');
           return rpcResult(id, { tools: MCP_TOOLS });
         case 'tools/call': {
-          if (!initRequested) return rpcError(id, INVALID_REQUEST, 'server not initialized');
+          if (!protocolVersion) return rpcError(id, INVALID_REQUEST, 'server not initialized');
           const params = msg.params;
           if (!isPlainObject(params)) return rpcError(id, INVALID_PARAMS, 'invalid params: params must be an object');
           if (typeof params.name !== 'string' || params.name.length === 0) {
@@ -94,8 +102,14 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
           return rpcError(id, METHOD_NOT_FOUND, 'method not found');
       }
     } catch (err) {
+      const message = safeMessage(err, redactOpts);
+      // In 2025-11-25 a known tool reports input validation failures in its result.
+      if (protocolVersion === '2025-11-25' && err instanceof McpParamError
+          && MCP_TOOLS.some(tool => tool.name === msg.params?.name)) {
+        return rpcResult(id, { isError: true, content: [{ type: 'text', text: message }] });
+      }
       const code = err instanceof McpParamError ? INVALID_PARAMS : INTERNAL_ERROR;
-      return rpcError(id, code, safeMessage(err, redactOpts));
+      return rpcError(id, code, message);
     }
   };
 }

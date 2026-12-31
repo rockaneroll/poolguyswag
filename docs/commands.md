@@ -214,12 +214,31 @@ and whether a merge or rebase is in progress are not included.
 pgs watch --demo               # live panel on sample data
 pgs watch                      # your pools, refreshed every 60s
 pgs watch --interval 30s       # 5s to 3600s; 2m works too
+pgs watch --pool codex         # bars for one pool; route uses all pools
+pgs watch --bell               # ring once per change
 ```
 
 A live panel with bars, reset countdowns and the pool `plan` would pick for
 `--type` / `--complexity` (the reserve only when `allowReserve` is set in
-the config, and pay as you go only when `allowPayg` is). `q` or Ctrl-C quits and restores the terminal; when stdout
-is not a terminal it prints one frame and exits.
+the config, and pay as you go only when `allowPayg` is).
+
+The last three window resets and badge changes appear below the panel with
+the time of the fetch, newest first. A window resets when usage returns to
+zero or its deadline passes and the next reading shows a new deadline.
+A failed refresh leaves the last successful fetch in place. If one probe fails,
+its next reading is compared with its last successful one. Other pools keep
+updating. An older cached reading can appear on the panel
+but won't trigger alerts or replace a newer reading for the next comparison.
+Use `--bell` to ring once per change. With `--pool`, the reset/badge lines and the bell cover only the selected pool.
+The first frame and countdown redraws are always silent.
+
+Press `r` to refresh now. The next interval starts when the refresh finishes.
+While a refresh is running and for 5 seconds after it finishes, `r` does
+nothing, even if the refresh failed. This matches the shortest `--interval`.
+In `--demo`, `r` reloads the sample data without starting automatic refreshes.
+
+Press `q` or Ctrl-C to quit and restore the terminal. When stdout is not a
+terminal, watch prints one frame and exits.
 
 ## statusline
 
@@ -248,16 +267,47 @@ pgs mcp                        # stdio MCP server, started by your agent
 pgs mcp --demo                 # the same tools on sample data
 ```
 
+During `initialize`, `pgs mcp` accepts `2024-11-05`, `2025-06-18` and
+`2025-11-25`. When a client requests `2025-03-26`, the server offers
+`2024-11-05` so clients from that release can still connect. The March
+revision requires servers to accept JSON-RPC batches, and this server
+accepts only individual JSON-RPC objects. For any other unsupported version
+it offers `2025-11-25`.
+
 Three read-only tools for any MCP client: `pgs_budget`, `pgs_plan` and
 `pgs_pools`. No task is executed through them, and task text and command
 arguments are left out of the answers. Like `budget`, they keep quota readings in
-the cache folder, unless `"history"` is `false`. With `pgs` on PATH, add it to
-your agent yourself:
+the cache folder, unless `"history"` is `false`.
+
+Each server also shares one reading in memory for 30 seconds across the three
+tools. Calls that overlap wait for the same reading. `pgs_budget` reports the
+original `checkedAt` time. If a probe fails, the next call tries again. Demo
+readings stay separate from real ones.
+
+With `pgs` on PATH, add it to your agent yourself:
 
 ```sh
 claude mcp add pgs -- pgs mcp
 codex mcp add pgs -- pgs mcp
 ```
+
+## completion
+
+Load completions for `pgs` and `poolguyswag` in your current shell. Run only
+the line for that shell. In Zsh, run `autoload -Uz compinit && compinit`
+first if your shell hasn't already initialized completions.
+
+```sh
+eval "$(pgs completion bash)"   # Bash
+source <(pgs completion zsh)    # Zsh
+pgs completion fish | source    # Fish
+```
+
+Try Tab after `pgs plan --type ` or `poolguyswag skill --install `.
+The script contains the commands, their options and fixed choices. Tab
+doesn't run pgs, read your config or probe a provider. Pool IDs and other
+local values aren't included. The command only prints the script. It never
+edits startup files. Reload it after upgrading to pick up new options.
 
 ## skill
 

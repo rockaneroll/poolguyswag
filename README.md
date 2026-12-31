@@ -142,6 +142,7 @@ orders: [routing](https://github.com/rockaneroll/poolguyswag/blob/main/docs/rout
 | `pgs exec "<task>"` | The same choice as a dry run. `--yes` starts the native CLI; `--allow-edits` lets it change files, and [can allow more than edits](https://github.com/rockaneroll/poolguyswag/blob/main/docs/commands.md#exec). |
 | `pgs handoff "<note>"` | Sums up unfinished work in a git repository, for the next agent. |
 | `pgs watch` | A live panel with bars and countdowns. |
+| `pgs completion` | Prints a tab completion script for Bash, Zsh or Fish. |
 | `pgs statusline` | One cached line for Claude Code's status bar. |
 | `pgs mcp` | A read-only MCP server, so that an agent can ask for the budget or a plan. |
 | `pgs skill` | Prints or installs a skill that tells an agent to ask `pgs` before heavy work. |
@@ -200,6 +201,8 @@ each one says what done means. Pull requests made with a coding agent are welcom
 too. Run `npm test` before you send one. See
 [CONTRIBUTING.md](https://github.com/rockaneroll/poolguyswag/blob/main/CONTRIBUTING.md), and the
 [security policy](https://github.com/rockaneroll/poolguyswag/blob/main/SECURITY.md) to report a vulnerability.
+
+<a href="https://github.com/rockaneroll/poolguyswag/graphs/contributors"><img src="https://rockaneroll.github.io/poolguyswag/contributors.svg" alt="Avatars of the people whose pull requests are part of pgs"></a>
 
 ## Disclaimer
 

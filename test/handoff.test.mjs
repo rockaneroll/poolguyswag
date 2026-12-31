@@ -5,7 +5,7 @@ import { chmodSync, existsSync, readFileSync, rmSync, statSync, utimesSync, writ
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { HandoffError, parseStatus, readWork, renderHandoff } from '../src/handoff.mjs';
-import { env, git, handoff, repo, write } from './handoff-repo.mjs';
+import { commitTitle, env, git, handoff, repo, shell, write } from './handoff-repo.mjs';
 import { runCli, spawnPrinting, tempDir } from './helpers.mjs';
 
 test('handoff prints note, branch, commits, changed files and the diff', async (t) => {
@@ -84,8 +84,10 @@ test('git that hangs is stopped, and its error is shown', async (t) => {
 });
 
 test('after a timeout nothing the command started keeps pgs waiting', () => {
+  // Give Git for Windows time to start the shell and both children.
+  const timeoutMs = process.platform === 'win32' ? 1000 : 100;
   const script = `import { runCommand } from ${JSON.stringify(new URL('../src/probes/proc.mjs', import.meta.url).href)};
-    await runCommand('sh', ['-c', 'sleep 8 & sleep 8'], { env: process.env, timeoutMs: 100 }).catch((error) => console.log(error.message));`;
+    await runCommand(${JSON.stringify(shell())}, ['-c', 'PATH=/usr/bin:$PATH; sleep 8 & sleep 8'], { env: process.env, timeoutMs: ${timeoutMs} }).catch((error) => console.log(error.message));`;
   const started = Date.now();
   const out = execFileSync(process.execPath, ['--input-type=module', '-e', script], { env, encoding: 'utf8' });
   assert.match(out, /timed out/);
@@ -167,8 +169,13 @@ test('a file git may not read does not hide the others', { skip: process.getuid?
   const cwd = repo(t, { 'a.txt': 'one\n', 'b.txt': 'one\n' });
   write(cwd, 'a.txt', 'two\n');
   write(cwd, 'b.txt', 'other\n');
-  chmodSync(join(cwd, 'b.txt'), 0o000);
-  const { stdout } = await handoff(cwd);
+  // Windows chmod cannot revoke read access. Simulate only the refused diff.
+  const windows = process.platform === 'win32';
+  if (!windows) chmodSync(join(cwd, 'b.txt'), 0o000);
+  const denyRead = (command, args, options) => args.includes('diff') && args.at(-1) === ':(top,literal)b.txt'
+    ? spawnPrinting({ code: 1, stderr: 'b.txt: Permission denied' })(command, args, options)
+    : spawn(command, args, options);
+  const stdout = windows ? renderHandoff(await readWork({ cwd, env, spawn: denyRead })) : (await handoff(cwd)).stdout;
   assert.match(stdout, /\+two[\s\S]*not shown here:\n\n {4}b\.txt\n\nOne reason:\n\n {4}git diff failed: .*Permission denied/);
 });
 
@@ -216,7 +223,7 @@ test('many changed files, long names and long titles stay within the limit, and 
   const names = Array.from({ length: 60 }, (_, i) => `${'d'.repeat(150)}/${'n'.repeat(150)}${i}.txt`);
   const cwd = repo(t, Object.fromEntries(names.map((name) => [name, 'x\n'])));
   for (const name of names) write(cwd, name, `${'word '.repeat(200)}\n`);
-  for (let i = 0; i < 7; i += 1) git(cwd, 'commit', '-q', '--allow-empty', '-m', `title ${i} ${i === 6 ? 'w'.repeat(100_000) : 'word '.repeat(300)}`);
+  for (let i = 0; i < 7; i += 1) commitTitle(cwd, `title ${i} ${i === 6 ? 'w'.repeat(100_000) : 'word '.repeat(300)}`);
   const started = Date.now();
   const { stdout } = await handoff(cwd);
   assert.ok(Date.now() - started < 5000);

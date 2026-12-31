@@ -36,10 +36,11 @@ export const COMMAND_FLAGS = Object.freeze({
   plan: { ...COMMON, ...ROUTING },
   exec: { ...COMMON, ...ROUTING, 'dry-run': BOOL, yes: BOOL, expect: TEXT, 'trust-project-config': BOOL },
   handoff: { ...COMMON },
-  watch: { ...COMMON, ...DATA, interval: TEXT, type: TEXT, complexity: TEXT },
+  watch: { ...COMMON, ...DATA, interval: TEXT, bell: BOOL, type: TEXT, complexity: TEXT, pool: TEXT },
   statusline: { ...COMMON, ...DATA, refresh: BOOL },
   skill: { ...COMMON, print: BOOL, install: TEXT, dest: TEXT, force: BOOL },
   mcp: { ...COMMON, ...DATA },
+  completion: { ...COMMON },
   help: { ...COMMON },
 });
 

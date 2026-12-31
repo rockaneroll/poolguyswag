@@ -13,8 +13,13 @@ written by hand or with a coding agent.
 To take one, say so in a comment on the issue or open a draft pull request that
 links it. You do not have to wait for an answer.
 
-- Take one issue at a time, and solve one issue per pull request.
-- A claim with no visible progress for 7 days is free again.
+- Take one issue at a time, and solve one issue per pull request. An issue whose
+  pull request is ready for review no longer counts.
+- A claim with no visible progress for 7 days is free again. A comment on the
+  issue or an open pull request counts as progress.
+- `github-actions` answers a plain "I'll take this" by fixed rules: the issue is
+  yours, somebody has it, or you are still on another one. When the rules do not
+  settle it, it says nothing and leaves the answer to the maintainer.
 - When two pull requests solve the same issue, the first complete one with
   passing tests is reviewed first.
 - For a new feature that has no issue yet, open the issue first.
@@ -82,7 +87,11 @@ ready gets no comments, ask with a comment that says only `@coderabbitai review`
 Checks on a pull request from outside the project start only after its changes
 have been read, and again after each new push, so they may take a while to begin.
 
-A maintainer makes the decision to merge.
+When the tests pass on a draft, `github-actions` reminds you once to mark it as
+ready for review. The reminder is not a review.
+
+A maintainer makes the decision to merge. Once your first pull request is merged,
+your avatar joins the row in the README by itself.
 
 A pull request may be closed without a full review when its author has not read
 or tested it, when it does not do what its description says, or when it is one of

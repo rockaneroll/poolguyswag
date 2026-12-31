@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { isPrivateFile, readWork } from '../src/handoff.mjs';
+import { isPrivateFile, readWork, renderHandoff } from '../src/handoff.mjs';
 import { env, git, handoff, repo, write } from './handoff-repo.mjs';
 import { fakeKey, spawnPrinting } from './helpers.mjs';
 
@@ -192,14 +192,20 @@ test('file contents cannot leave the code block or move the cursor', async (t) =
   const cwd = repo(t);
   git(cwd, 'commit', '-q', '--allow-empty', '-m', '# Forged title');
   write(cwd, 'a.txt', '```\n# Forged text\n\n\u001b[2Jx\ttab\ntoken=\n');
-  write(cwd, 'new\nline.txt', 'x');
+  if (process.platform !== 'win32') write(cwd, 'new\nline.txt', 'x');
   write(cwd, '# Forged name', 'x');
   const { stdout } = await handoff(cwd);
   assert.match(stdout, /\+\\x1b\[2Jx\ttab/);
-  assert.ok(stdout.includes('\n    ?? new\\nline.txt\n'));
+  if (process.platform !== 'win32') assert.ok(stdout.includes('\n    ?? new\\nline.txt\n'));
   assert.ok(!stdout.includes('\u001b'));
   const outside = stdout.split('\n').filter((line) => line !== '' && !line.startsWith('    '));
   assert.equal(stdout.match(/Forged/g).length, 3);
   assert.doesNotMatch(outside.join('\n'), /Forged|```/);
   assert.deepEqual(outside.filter((line) => line.startsWith('#')), ['# Handoff', '## State of the folder', '## Diff', '## Before you go on']);
+});
+
+test('a newline in a git filename stays on one line even where the filesystem forbids it', async () => {
+  const spawn = spawnPrinting({ stdout: '## No commits yet on main\0?? new\nline.txt\0' });
+  const result = await readWork({ spawn, env });
+  assert.ok(renderHandoff(result).includes('\n    ?? new\\nline.txt\n'));
 });

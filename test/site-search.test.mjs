@@ -2,7 +2,6 @@
 // structured data, sitemap.xml, robots.txt and llms.txt. All of it has to say
 // the same as the visible page and the code.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { COMMAND_HELP } from '../src/help.mjs';
 import { MCP_TOOLS } from '../src/mcp-tools.mjs';
@@ -10,8 +9,8 @@ import { DEFAULT_THRESHOLDS } from '../src/model.mjs';
 import { DEEPSEEK_BALANCE_URL } from '../src/probes/deepseek.mjs';
 import { OPENROUTER_KEY_URL } from '../src/probes/openrouter.mjs';
 import { SKILL_TARGETS } from '../src/skill.mjs';
+import { readRepoText as read } from './helpers.mjs';
 
-const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const words = (html) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const HTML = read('site/index.html');
 const PACKAGE = JSON.parse(read('package.json'));

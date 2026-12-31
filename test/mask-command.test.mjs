@@ -11,7 +11,7 @@ import { manualPool } from '../src/probes/manual.mjs';
 import { redactDeep } from '../src/redact.mjs';
 import { renderPlan } from '../src/render.mjs';
 import { plan } from '../src/router.mjs';
-import { env as gitEnv, handoff, repo } from './handoff-repo.mjs';
+import { env as gitEnv, handoff, repo, shell } from './handoff-repo.mjs';
 import { runCli, sealedDeps, spawnPrinting, tempDir } from './helpers.mjs';
 
 const VALUE = ['abcdefgh', 'ijklmnop'].join('');
@@ -75,10 +75,11 @@ test('a task with several lines hides the same in the task line, the command lin
 test('the shown command line keeps its quotes in pairs', () => {
   const tasks = [`log in with password="${VALUE}".`, `password='${VALUE}', then stop`, `{"password":"${VALUE}"}`, `it's token: ${['a', 'b.co'].join('@')}`, `password='${VALUE}`, `say "it's" api_key: '${VALUE}'`];
   const words = [...tasks.map((task) => [task]), ...[`${VALUE}'`, ...tasks].map((task) => ['password:', task])];
+  const sh = shell();
   for (const some of words) {
     const line = mask(formatCommand(maskArgv(['printf', '%s\\n', ...some, '--tail'], mask)));
     assert.ok(!line.includes(VALUE), line);
-    const printed = execFileSync('/bin/sh', ['-c', line.replaceAll('<redacted>', 'X')], { encoding: 'utf8' });
+    const printed = execFileSync(sh, ['-c', line.replaceAll('<redacted>', 'X')], { encoding: 'utf8' });
     assert.ok(printed.endsWith('\n--tail\n'), `${line} -> ${printed}`);
   }
 });

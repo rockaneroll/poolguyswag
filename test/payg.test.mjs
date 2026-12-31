@@ -199,14 +199,14 @@ test('the first-run hint says which commands take the flag', () => {
   for (const text of [SETUP_LINES.join('\n'), SETUP_ADVICE]) assert.match(text, /DEEPSEEK_API_KEY \(pay as you go: plan and exec need --allow-payg\)/);
 });
 
-async function mcpPlan(args, cfg) {
+async function mcpPlan(args, cfg, protocolVersion = MCP_PROTOCOL_VERSION) {
   const stdin = new PassThrough();
   const stdout = new PassThrough();
   const chunks = [];
   stdout.on('data', (chunk) => chunks.push(chunk));
   const done = runMcpServer({ stdin, stdout, now: () => NOW, deps: sealedDeps(), config: cfg });
   const send = (id, method, params) => stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
-  send(1, 'initialize', { protocolVersion: MCP_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: 't', version: '0' } });
+  send(1, 'initialize', { protocolVersion, capabilities: {}, clientInfo: { name: 't', version: '0' } });
   send(2, 'tools/call', { name: 'pgs_plan', arguments: { task: 'tidy up', ...args } });
   stdin.end();
   await done;
@@ -219,7 +219,9 @@ test('mcp: pgs_plan keeps the lock unless allow_payg is true', async () => {
   assert.equal(await pick({}), 'claude-api');
   assert.equal(await pick({ allow_payg: false }), 'claude-api');
   assert.equal(await pick({ allow_payg: true }), 'deepseek');
-  assert.ok((await mcpPlan({ demo: true, allow_payg: 'yes' })).error, 'not a boolean');
+  const invalid = { demo: true, allow_payg: 'yes' };
+  assert.ok((await mcpPlan(invalid, undefined, '2024-11-05')).error, 'not a boolean');
+  assert.equal((await mcpPlan(invalid)).result.isError, true, 'not a boolean');
 
   const none = await mcpPlan({}, resolveConfig(METERED));
   assert.equal(none.result.isError, true);

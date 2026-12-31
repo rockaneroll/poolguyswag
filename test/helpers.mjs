@@ -16,6 +16,9 @@ import { main } from '../src/cli.mjs';
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const BIN = join(ROOT, 'bin', 'poolguyswag.mjs');
 
+// Git for Windows can check tracked text out with CRLF. Keep process output and generated files untouched.
+export const readRepoText = (name) => readFileSync(join(ROOT, name), 'utf8').replaceAll('\r\n', '\n');
+
 /** The pinned clock every test uses (same instant as the fixtures). */
 export const NOW = '2026-12-13T15:00:00Z';
 export const NOW_MS = Date.parse(NOW);

@@ -1,14 +1,13 @@
 // Package metadata and docs: what the SPEC fixes, and README samples that match real output.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { DEFAULT_CONFIG } from '../src/config.mjs';
 import { BUILTIN_POOL_IDS, PROVIDERS } from '../src/model.mjs';
 import { COMMAND_HELP } from '../src/help.mjs';
-import { ROOT, runCli } from './helpers.mjs';
+import { ROOT, readRepoText as read, runCli } from './helpers.mjs';
 
-const read = (name) => readFileSync(join(ROOT, name), 'utf8');
 const pkg = JSON.parse(read('package.json'));
 
 test('package.json: bins, ESM, Node >= 22, Apache-2.0, zero dependencies, no funding', () => {
@@ -35,7 +34,9 @@ test('every README image has an absolute address, so it also shows outside the r
   assert.ok(images.length >= 3, 'the scan sees the logo and the demo');
   images.push(...[...read('README.md').matchAll(/!\[[^\]]*\]\(([^)\s]+)/g)].map((match) => match[1]).filter((url) => !/^https:\/\/(?:github\.com|img\.shields\.io)\//.test(url)));
   const base = 'https://raw.githubusercontent.com/rockaneroll/poolguyswag/main/';
-  for (const image of images) {
+  // Drawn when the site is published, so it is no file here; contributors.test.mjs checks that it is.
+  const drawn = 'https://rockaneroll.github.io/poolguyswag/contributors.svg';
+  for (const image of images.filter((url) => url !== drawn)) {
     assert.ok(image.startsWith(base), image);
     assert.ok(existsSync(join(ROOT, image.slice(base.length))), image);
   }
@@ -123,7 +124,7 @@ test('README and docs samples are the real --demo output', async () => {
 });
 
 test('every source and test file stays small', () => {
-  for (const dir of ['src', 'src/probes', 'test', 'bin']) {
+  for (const dir of ['src', 'src/probes', 'test', 'bin', '.github/scripts']) {
     for (const name of readdirSync(join(ROOT, dir)).filter((file) => file.endsWith('.mjs'))) {
       const lines = read(join(dir, name)).split('\n').length;
       assert.ok(lines <= 350, `${dir}/${name} has ${lines} lines`);

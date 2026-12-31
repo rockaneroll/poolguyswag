@@ -1,7 +1,6 @@
 // The section on changing tools shows a pace line, a bar drawn to scale, a handoff
 // and three options: each has to be what the CLI really prints, takes and does.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DEFAULT_CONFIG } from '../src/config.mjs';
 import { demoPools } from '../src/demo.mjs';
@@ -9,11 +8,11 @@ import { withEdits } from '../src/edits.mjs';
 import { formatDuration } from '../src/model.mjs';
 import { describePace, paceOf, paceWarnings } from '../src/pace.mjs';
 import { env, git, repo, write } from './handoff-repo.mjs';
-import { runCli } from './helpers.mjs';
+import { readRepoText, runCli } from './helpers.mjs';
 
 const NOW = '2026-01-15T12:00:00.000Z';
 const MINUTE = 60_000;
-const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
+const read = (name) => readRepoText(`site/${name}`);
 const SECTION = /<section id="switch"[^]*?<\/section>/.exec(read('index.html'))[0];
 const plain = (html) => html.replace(/<\/?q>/g, '"').replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 /** The two commands on the page, as the arguments a shell would pass. */

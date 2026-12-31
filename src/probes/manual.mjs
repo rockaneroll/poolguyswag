@@ -9,7 +9,8 @@
  * Every number comes from the user. Nothing is estimated: `usedPercent` is
  * computed only when both `balance` and `granted` are given.
  */
-import { toFiniteNumber, toIso } from '../model.mjs';
+import { toFiniteNumber, toIso, toMs } from '../model.mjs';
+import { monthlyPeriod, monthlyTime } from '../monthly.mjs';
 import { DEFAULT_CAN_RUN, makePool } from './common.mjs';
 
 // Highest usedPercent reported while any balance remains: 100 means exhausted.
@@ -38,7 +39,16 @@ export function manualPool(entry, now = new Date()) {
     url: entry.url,
   };
 
-  const balance = toFiniteNumber(entry.balance);
+  let balance = toFiniteNumber(entry.balance);
+  let expiresAt = toIso(entry.expiresAt);
+  if (entry.renews === 'monthly') {
+    const anchor = new Date(monthlyTime(entry.expiresAt));
+    const current = toMs(now) ?? Date.now();
+    const [start, end] = monthlyPeriod(anchor, current);
+    expiresAt = toIso(end);
+    const reading = monthlyTime(entry.balanceAsOf);
+    if (current < start || reading === undefined || reading < start || reading >= end) balance = undefined;
+  }
   const granted = toFiniteNumber(entry.granted);
   const meter = { id: 'balance', label: 'Balance' };
   if (balance !== undefined && granted !== undefined && granted > 0) {
@@ -54,7 +64,7 @@ export function manualPool(entry, now = new Date()) {
     now,
     source: 'config',
     meters: hasNumbers ? [meter] : [],
-    expiresAt: toIso(entry.expiresAt),
+    expiresAt,
     complexTasks: entry.complexTasks,
     command: entry.command,
     note: entry.note,

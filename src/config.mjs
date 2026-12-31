@@ -43,7 +43,7 @@ export const DEFAULT_CONFIG = deepFreeze({
   /**
    * Manual pools the tool cannot probe, typically expiring API credits:
    * { id, label, provider, kind: "credits", balance, granted, unit: "USD",
-   *   expiresAt, canRun, complexTasks, command, note, url }
+   *   expiresAt, renews, balanceAsOf, canRun, complexTasks, command, note, url }
    */
   pools: [],
 

@@ -6,6 +6,7 @@
  *   pools[0].id: "codex" is reserved by a built-in probe
  */
 import { BUILTIN_POOL_IDS, KINDS, PROVIDERS, TASK_TYPES, isNum, toMs } from './model.mjs';
+import { monthlyTime } from './monthly.mjs';
 import { redact } from './redact.mjs';
 
 /** Thrown for anything wrong with a config file. `problems` lists each issue. */
@@ -21,7 +22,7 @@ export class ConfigError extends Error {
 const TOP_LEVEL_KEYS = ['thresholds', 'pools', 'probes', 'probeTimeoutMs', 'allowPayg', 'allowReserve', 'history', 'routes', 'commands'];
 const THRESHOLD_KEYS = ['warm', 'tight', 'shortWindowBlockHeavy', 'expiringWithinDays', 'minCreditBalance'];
 const PROBE_KEYS = ['claude', 'codex', 'deepseek', 'openrouter', 'copilot', 'gemini', 'cursor'];
-const POOL_KEYS = ['id', 'label', 'provider', 'kind', 'balance', 'granted', 'unit', 'expiresAt', 'canRun', 'complexTasks', 'command', 'note', 'url'];
+const POOL_KEYS = ['id', 'label', 'provider', 'kind', 'balance', 'granted', 'unit', 'expiresAt', 'renews', 'balanceAsOf', 'canRun', 'complexTasks', 'command', 'note', 'url'];
 
 const POOL_ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 /** ACP units: an ISO 4217 code (three uppercase letters) or a lowercase unit. */
@@ -178,8 +179,18 @@ export function validateConfig(config) {
     if (string(`${path}.unit`, pool.unit) && !UNIT_RE.test(pool.unit)) {
       fail(`${path}.unit`, `expected an ISO 4217 code like "USD" or a lowercase unit like "credits"; got ${show(pool.unit)}`);
     }
-    if (pool.expiresAt !== undefined && (typeof pool.expiresAt !== 'string' || toMs(pool.expiresAt) === undefined)) {
-      fail(`${path}.expiresAt`, `expected an ISO 8601 date such as "2027-01-31T00:00:00Z", got ${show(pool.expiresAt)}`);
+    if (oneOf(`${path}.renews`, pool.renews, ['monthly'])) {
+      if (pool.expiresAt === undefined) fail(`${path}.expiresAt`, 'is required for a renewing pool');
+      if (pool.balance !== undefined && pool.balanceAsOf === undefined) {
+        fail(`${path}.balanceAsOf`, 'is required for a balance on a renewing pool');
+      }
+    }
+    for (const key of ['expiresAt', 'balanceAsOf']) {
+      const value = pool[key];
+      const parse = pool.renews === 'monthly' || key === 'balanceAsOf' ? monthlyTime : toMs;
+      if (value !== undefined && (typeof value !== 'string' || parse(value) === undefined)) {
+        fail(`${path}.${key}`, `expected an ISO 8601 date such as "2027-01-31T00:00:00Z", got ${show(value)}`);
+      }
     }
     taskTypes(`${path}.canRun`, pool.canRun);
     boolean(`${path}.complexTasks`, pool.complexTasks);

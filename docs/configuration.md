@@ -63,9 +63,18 @@ ignored unless `--config` is given.
   `label`, `provider` (`claude`, `codex`, `deepseek`, `openrouter`, `copilot`,
   `gemini`, `cursor`, `manual`), `kind`
   (`credits`, `payg`, `subscription`, `reserve`), `balance`, `granted`, `unit`
-  (ISO 4217 code or a lowercase unit), `expiresAt`, `canRun`, `complexTasks`,
+  (ISO 4217 code or a lowercase unit), `expiresAt`, `renews`, `balanceAsOf`, `canRun`, `complexTasks`,
   `command`, `note` and `url` are optional. A percentage is computed only when you give both
   `balance` and `granted`.
+- For a monthly grant, set `"renews": "monthly"` and give one period's end
+  in `expiresAt`. For example, `"2027-01-31T12:30:00Z"` renews at 12:30 UTC
+  on January 31, February 28 and March 31. Shorter months use their last day.
+  Use `YYYY-MM-DD` or a timestamp with `T` between the date and time. Times
+  without an offset use UTC. Without `renews`, the pool expires once as usual.
+- If a monthly pool has a `balance`, also set `balanceAsOf` to the time you
+  read it, for example `"2027-01-10T09:00:00Z"`. At renewal the old balance
+  becomes unknown (—). Update both fields when you check the new balance.
+  pgs keeps the original `granted` amount and never assumes it is all available.
 - `history` (default `true`): keep earlier quota readings on this machine, so
   that `budget` can tell how fast a window is being used.
 - `kind` defaults to `credits`: a prepaid balance that tasks may use. Set

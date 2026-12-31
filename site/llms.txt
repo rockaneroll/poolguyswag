@@ -56,6 +56,7 @@ pgs sends no prompt to a model to read any of these.
 - `pgs watch`: a live panel.
 - `pgs statusline`: one line for the status bar of Claude Code.
 - `pgs mcp`: a read-only MCP server with three tools, `pgs_budget`, `pgs_plan` and `pgs_pools`. None of them runs a task.
+- `pgs completion bash`, `zsh` or `fish` prints a tab completion script for both command names.
 - `pgs skill --install claude` or `--install codex`: adds a skill that tells the agent to ask pgs before heavy work.
 
 ### Limits

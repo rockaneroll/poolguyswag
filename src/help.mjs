@@ -90,15 +90,19 @@ A note that starts with a dash goes after --: ${NAME} handoff -- "- login works"
 
 Example: ${NAME} handoff "login works; the logout test still fails" | pbcopy
 `,
-  watch: `Usage: ${NAME} watch [--interval <s>] [options]
+  watch: `Usage: ${NAME} watch [--interval <s>] [--pool <id>] [options]
 
-A live panel: bars, resets and the route; countdowns tick every second. q or
-Ctrl-C quits and restores the terminal. Not a terminal: one frame, then exit.
+A live panel with bars, resets and the route. Countdowns tick every second.
+Press r to refresh and restart the interval. It is ignored during a refresh
+and for 5s afterwards. Press q or Ctrl-C to quit and restore the terminal.
+When stdout is not a terminal, watch prints one frame and exits.
 
 Options
   --interval <s>       5s to 3600s (also 30s, 2m); default 60s
+  --bell               ring once per window reset or badge change (off by default)
   --type <code|review|research|bulk|image>   route shown (default: code)
   --complexity <complex|normal>              route shown (default: normal)
+  --pool <id>          show only this pool; the route still uses all pools
 ${DATA}
 
 Example: ${NAME} watch --demo
@@ -134,6 +138,15 @@ Options
                        codex:  ~/.codex/skills/${NAME}/SKILL.md
   --dest <dir>         install to <dir>/SKILL.md instead
   --force              overwrite an existing, different SKILL.md
+`,
+  completion: `Usage: ${NAME} completion bash|zsh|fish
+
+Print a completion script for pgs and poolguyswag. No startup files are edited.
+Load it in the current session with one of these commands:
+
+  bash: eval "$(pgs completion bash)"
+  zsh:  source <(pgs completion zsh)  (after compinit)
+  fish: pgs completion fish | source
 `,
   mcp: `Usage: ${NAME} mcp [--demo] [--config <path>]
 

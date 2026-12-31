@@ -51,6 +51,9 @@ test('tools/list exposes exactly the three pgs tools', async () => {
   for (const tool of res.result.tools) {
     assert.equal(typeof tool.description, 'string');
     assert.equal(tool.inputSchema.type, 'object');
+    assert.equal(tool.annotations.readOnlyHint, true);
+    assert.equal(tool.annotations.openWorldHint, true);
+    assert.match(tool.annotations.title, /\S/);
   }
 });
 
@@ -106,7 +109,7 @@ test('protocol and parameter errors map to JSON-RPC codes', async () => {
   assert.deepEqual([PARSE_ERROR, INVALID_REQUEST, METHOD_NOT_FOUND, INVALID_PARAMS], [-32700, -32600, -32601, -32602]);
   const [, ...out] = await exchange(
     [
-      rpc(0, 'initialize', INIT),
+      rpc(0, 'initialize', { ...INIT, protocolVersion: '2024-11-05' }),
       '{not json',
       JSON.stringify({ jsonrpc: '1.0', id: 2, method: 'ping' }),
       rpc(3, 'does/not/exist'),

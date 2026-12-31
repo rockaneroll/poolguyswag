@@ -2,16 +2,13 @@
 # Builds the landing page and deploys it to GitHub Pages.
 # Deployed layout: site/ at the root, src/ as core/, docs/assets/ as assets/.
 # Nothing generated is committed; site/tools/serve.mjs serves the same layout locally.
+# It runs on every merge, because each one can bring a new person into the row of
+# avatars that the README shows (contributors.svg).
 name: pages
 
 on:
   push:
     branches: [main]
-    paths:
-      - 'site/**'
-      - 'src/**'
-      - 'docs/assets/**'
-      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 # Least privilege: every job reads the repository and nothing else.
@@ -47,6 +44,10 @@ jobs:
           mkdir -p _site/assets
           cp -R docs/assets/. _site/assets/
           touch _site/.nojekyll
+      - name: Draw the avatars of the contributors
+        run: node .github/scripts/contributors.mjs _site/contributors.svg
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       # No actions/configure-pages step: it calls the Pages API, which this job
       # cannot reach with contents: read, and none of its outputs are used here.
       - uses: actions/upload-pages-artifact@v4

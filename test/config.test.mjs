@@ -1,7 +1,7 @@
 // Config: lookup order, deep merge over defaults, validation messages.
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { test } from 'node:test';
 import { ConfigError, DEFAULT_CONFIG, findConfigFile, loadConfig, mergeConfig, resolveConfig } from '../src/config.mjs';
 import { fakeKey, tempDir } from './helpers.mjs';
@@ -135,9 +135,12 @@ test('unreadable or broken files are reported with a home-relative path', (t) =>
   write(join(home, '.config', 'poolguyswag', 'config.json'), '{ "thresholds": ');
   assert.throws(() => loadConfig({ cwd: join(home, 'none'), home, env: {} }), (error) => {
     assert.ok(error instanceof ConfigError);
-    assert.match(error.message, /^~\/\.config\/poolguyswag\/config\.json: invalid JSON \(/);
+    assert.match(error.message.replaceAll(sep, '/'), /^~\/\.config\/poolguyswag\/config\.json: invalid JSON \(/);
     return true;
   });
   write(join(home, 'bad.json'), { thresholds: { tight: 'high' } });
-  assert.throws(() => loadConfig({ explicitPath: 'bad.json', cwd: home, home, env: {} }), /~\/bad\.json: invalid config\n {2}- thresholds\.tight: expected a number between 0 and 100, got a string/);
+  assert.throws(() => loadConfig({ explicitPath: 'bad.json', cwd: home, home, env: {} }), (error) => {
+    assert.match(error.message.replaceAll(sep, '/'), /~\/bad\.json: invalid config\n {2}- thresholds\.tight: expected a number between 0 and 100, got a string/);
+    return true;
+  });
 });
