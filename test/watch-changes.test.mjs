@@ -115,7 +115,7 @@ async function watch(t, readings, options = {}) {
   const load = async () => {
     const value = readings.shift();
     if (value instanceof Error) throw value;
-    return { pools: [value] };
+    return { pools: Array.isArray(value) ? value : [value] };
   };
   const exit = runWatch({ stdout, signals, load, decide: () => null, intervalS: 5, ...options });
   t.after(() => { signals.emit('SIGINT'); return exit; });
@@ -187,4 +187,20 @@ test('piped watch stays a single identical plain frame with or without --bell', 
   assert.match(bell.stdout, /pgs watch/);
   assert.doesNotMatch(bell.stdout, /\u0007|\u001b/);
   assert.match((await runCli(['watch', '--help'])).stdout, /--bell/);
+});
+
+test('with --pool, resets, badges and the bell cover only the selected pool', async (t) => {
+  const other = (p) => pool(p, { id: 'other', label: 'Other' });
+  const { writes, tick, bells } = await watch(t, [
+    [pool(75), other(75)],
+    [pool(75), other(0)],
+    [pool(0), other(0)],
+  ], { bell: true, poolId: 'plan' });
+  await tick(5_000);
+  assert.equal(bells(), 0, 'other pool reset stays silent');
+  assert.doesNotMatch(writes.at(-1), /Other|window reset|→/);
+  await tick(5_000);
+  assert.equal(bells(), 2, 'selected pool reset and badge change ring');
+  assert.match(writes.at(-1), /Plan: 5h window reset/);
+  assert.match(writes.at(-1), /Plan: TIGHT → CALM/);
 });

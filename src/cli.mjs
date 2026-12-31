@@ -20,6 +20,7 @@ import { execute } from './exec.mjs';
 import { HandoffError, readWork, renderHandoff, withHandoff } from './handoff.mjs';
 import { helpFor } from './help.mjs';
 import { runMcpServer } from './mcp.mjs';
+import { onlyPool } from './only-pool.mjs';
 import { COMPLEXITIES, STATUSES, TASK_TYPES, toIso, withStatus } from './model.mjs';
 import { collectPools } from './probes/index.mjs';
 import { historyFile, trackPace } from './history.mjs';
@@ -49,7 +50,7 @@ Commands
                                         unless --yes is given
   handoff ["<note>"]                    sum up the unfinished work in this folder
                                         for the next agent
-  watch [--interval <s>] [--demo]       live panel (r refreshes, q quits)
+  watch [--interval <s>] [--pool <id>]  live panel (r refreshes, q quits)
   statusline [--demo]                   one line for Claude Code's status bar
   skill [--print | --install claude|codex [--dest <dir>] [--force]]
                                         print or install the agent skill
@@ -119,11 +120,7 @@ async function budget(flags, _positionals, ctx) {
   if (flags.jsonrpc && !flags.acp) throw new UsageError('--jsonrpc only applies together with --acp', 'budget');
   if (flags.pool && flags.jsonrpc) throw new UsageError('--pool cannot be used with --jsonrpc: a notification must include all pools', 'budget');
   const { config, pools: allPools, now, demo } = await loadPools(flags, ctx);
-  const pools = flags.pool ? allPools.filter((pool) => pool.id === flags.pool) : allPools;
-  if (flags.pool && pools.length === 0) {
-    const known = allPools.map((pool) => safeText(pool.id)).join(', ') || 'none';
-    throw new UsageError(`unknown pool ${shownValue(flags.pool)} (known pools: ${known})`, 'budget');
-  }
+  const pools = onlyPool(allPools, flags.pool, 'budget');
   const options = { thresholds: config.thresholds, now };
   if (flags.acp) {
     const snapshot = toAcp(pools, options);
@@ -218,12 +215,15 @@ async function watch(flags, _positionals, ctx) {
   if (!TASK_TYPES.includes(type)) throw new UsageError(`--type must be one of: ${TASK_TYPES.join(', ')}`, 'watch');
   if (!COMPLEXITIES.includes(complexity)) throw new UsageError(`--complexity must be one of: ${COMPLEXITIES.join(', ')}`, 'watch');
   const controller = new AbortController();
+  let first;
   const load = async () => {
+    if (first) { const loaded = first; first = undefined; return loaded; }
     const { config, pools, now } = await loadPools(flags, ctx, { signal: controller.signal });
     return { pools, config, now };
   };
+  if (flags.pool) { first = await load(); onlyPool(first.pools, flags.pool, 'watch'); }
   const decide = (pools, config, now) => plan({ task: 'pgs watch', type, complexity, pools, config, now, allowReserve: false });
-  return runWatch({ load, decide, stdout: ctx.stdout, stdin: ctx.stdin, color: ctx.color, mask: ctx.mask, intervalS, bell: flags.bell === true, demo: flags.demo === true, now: ctx.now, timers: ctx.timers, signals: ctx.signals, onExit: ctx.exit, onStop: () => controller.abort() });
+  return runWatch({ load, decide, poolId: flags.pool, stdout: ctx.stdout, stdin: ctx.stdin, color: ctx.color, mask: ctx.mask, intervalS, bell: flags.bell === true, demo: flags.demo === true, now: ctx.now, timers: ctx.timers, signals: ctx.signals, onExit: ctx.exit, onStop: () => controller.abort() });
 }
 
 /** The CLI entry file: statusline starts it again in the background to refresh its cache. */

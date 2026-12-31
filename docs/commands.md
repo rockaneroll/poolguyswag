@@ -214,6 +214,7 @@ and whether a merge or rebase is in progress are not included.
 pgs watch --demo               # live panel on sample data
 pgs watch                      # your pools, refreshed every 60s
 pgs watch --interval 30s       # 5s to 3600s; 2m works too
+pgs watch --pool codex         # bars for one pool; route uses all pools
 pgs watch --bell               # ring once per change
 ```
 
@@ -228,7 +229,7 @@ A failed refresh leaves the last successful fetch in place. If one probe fails,
 its next reading is compared with its last successful one. Other pools keep
 updating. An older cached reading can appear on the panel
 but won't trigger alerts or replace a newer reading for the next comparison.
-Use `--bell` to ring once per change.
+Use `--bell` to ring once per change. With `--pool`, the reset/badge lines and the bell cover only the selected pool.
 The first frame and countdown redraws are always silent.
 
 Press `r` to refresh now. The next interval starts when the refresh finishes.

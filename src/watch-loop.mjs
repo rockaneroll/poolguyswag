@@ -31,7 +31,7 @@ function listen(emitter, event, handler) {
  *   `onExit` is called with the exit code once the terminal is restored after q / Ctrl-C / a signal.
  * @returns {Promise<number>} exit code
  */
-export async function runWatch({ load, decide, stdout, stdin, color = false, mask = (v) => v, intervalS = DEFAULT_INTERVAL_S, bell = false, demo = false, now = () => new Date(), thresholds, timers = globalThis, signals = process, tickMs = 1000, onExit, onStop }) {
+export async function runWatch({ load, decide, poolId, stdout, stdin, color = false, mask = (v) => v, intervalS = DEFAULT_INTERVAL_S, bell = false, demo = false, now = () => new Date(), thresholds, timers = globalThis, signals = process, tickMs = 1000, onExit, onStop }) {
   let snapshot;
   let error;
   let changes = [];
@@ -40,7 +40,7 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
     const loaded = await load();
     const at = loaded.now ?? now();
     const next = { pools: loaded.pools ?? [], config: loaded.config, fetchedAt: at, thresholds: thresholds ?? loaded.config?.thresholds };
-    const compared = compareWatch(baseline, next.pools, {
+    const compared = compareWatch(baseline, poolId ? next.pools.filter((pool) => pool.id === poolId) : next.pools, {
       previousAt: snapshot?.fetchedAt, now: at, thresholds: next.thresholds,
     });
     const found = compared.changes;
@@ -58,7 +58,8 @@ export async function runWatch({ load, decide, stdout, stdin, color = false, mas
     } catch {
       decision = null;
     }
-    return renderWatchFrame({ thresholds, allowPayg: config?.allowPayg, ...rest, pools, decision, now: at, width, height, color, demo, mask, intervalS, changes, error, noDataYet: !snapshot });
+    const shownPools = poolId ? pools.filter((pool) => pool.id === poolId) : pools;
+    return renderWatchFrame({ thresholds, allowPayg: config?.allowPayg, ...rest, pools: shownPools, decision, now: at, width, height, color, demo, mask, intervalS, changes, error, noDataYet: !snapshot });
   };
 
   if (stdout.isTTY !== true) {
