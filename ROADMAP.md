@@ -54,7 +54,8 @@ Also planned for manual pools: monthly auto-renewing grants and spend caps.
 
 - The budget footer only knows "Burn first"; it has no tip for tight or
   exhausted pools.
-- Commands are spawned without a shell, so Windows `.cmd` shims do not start.
+- On Windows, standard npm `.cmd` shims for a Node script or a single relative
+  `.exe` launch directly. Other batch wrappers still require a shell and are unsupported.
 - The Claude probe parses the prose of `/usage`, which is not a stable schema.
   When the text changes, the probe reports "unrecognized /usage output" rather
   than guessing.

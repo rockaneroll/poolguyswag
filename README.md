@@ -95,8 +95,9 @@ has no dependencies and no install scripts. Removing it leaves your config, the
 cached quota readings and an installed skill in place. In a checkout, `npm link`
 puts both commands on PATH, and `node bin/poolguyswag.mjs` always works.
 
-Tested on macOS and Linux. On Windows, a CLI that is installed as a `.cmd` file
-does not start yet: pgs starts commands without a shell.
+On Windows, pgs can start standard npm `.cmd` launchers found on PATH. It runs
+the JavaScript entry point with Node directly, without a shell. Custom batch
+scripts and launchers that add flags are not supported.
 
 ## Providers
 

@@ -18,7 +18,7 @@
  *   credits.balance            -> pool "codex-credits", meter "balance" (unit "credits")
  *   rateLimitResetCredits      -> pool "codex-reset-credits" (kind "reserve")
  */
-import { spawn as nodeSpawn } from 'node:child_process';
+import { spawnCli } from '../spawn-cli.mjs';
 import { SKIPPED, minutesToDuration, slugify, toFiniteNumber, toIso, toMs, unixSecondsToIso, windowLabel } from '../model.mjs';
 import { redact, sanitizeError, secretsFromEnv } from '../redact.mjs';
 import { NAME, VERSION } from '../version.mjs';
@@ -135,7 +135,7 @@ export function mapCodexRateLimits(result, now = new Date()) {
  * @param {{ spawn?: Function, env?: object, timeoutMs?: number }} [options]
  * @returns {Promise<object>}
  */
-export function readCodexRateLimits({ spawn = nodeSpawn, env, timeoutMs = 15_000, signal } = {}) {
+export function readCodexRateLimits({ spawn = spawnCli, env, timeoutMs = 15_000, signal } = {}) {
   return new Promise((resolve, reject) => {
     let child;
     try {

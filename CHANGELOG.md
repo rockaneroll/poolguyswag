@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Windows, quota probes and `exec` can start CLIs installed with npm's
+  standard Node `.cmd` launcher without passing arguments through a shell.
 - The test suite also works with Windows paths, Git for Windows and CRLF checkouts.
 - `pgs watch` keeps the route visible in short terminals and shows how many
   pools are hidden as the terminal is resized.

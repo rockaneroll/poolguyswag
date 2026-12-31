@@ -5,7 +5,7 @@
  * and `--demo` never touch a real CLI or the network. Probes run in parallel,
  * each under a timeout; one failing never takes the others down.
  */
-import { spawn as nodeSpawn } from 'node:child_process';
+import { spawnCli } from '../spawn-cli.mjs';
 import { DEFAULT_CONFIG, DEFAULT_PROBE_TIMEOUT_MS } from '../config.mjs';
 import { demoPools } from '../demo.mjs';
 import { sanitizeError, secretsFromEnv } from '../redact.mjs';
@@ -53,7 +53,7 @@ export function resolveDeps(deps = {}) {
   const env = deps.env ?? process.env;
   const fixedNow = deps.now;
   return {
-    spawn: deps.spawn ?? nodeSpawn,
+    spawn: deps.spawn ?? spawnCli,
     fetch: deps.fetch ?? ((...args) => globalThis.fetch(...args)),
     env,
     now: typeof fixedNow === 'function' ? fixedNow : () => (fixedNow === undefined ? new Date() : new Date(fixedNow)),

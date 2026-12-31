@@ -3,10 +3,9 @@
  * promise timeout, and a bounded "run a command and collect its output".
  * `spawn` is always injectable so tests never start a real CLI.
  */
-import { spawn as nodeSpawn } from 'node:child_process';
 import { constants } from 'node:fs';
 import { access, stat } from 'node:fs/promises';
-import { delimiter, join } from 'node:path';
+import { pathCandidates, spawnCli } from '../spawn-cli.mjs';
 
 /** Output beyond this is dropped. */
 export const MAX_OUTPUT_CHARS = 1024 * 1024;
@@ -26,17 +25,12 @@ const seconds = (ms) => `${Math.round(ms / 100) / 10}s`;
  * @returns {Promise<string|null>} Full path, or null when not installed.
  */
 export async function which(name, { env = process.env, platform = process.platform } = {}) {
-  const dirs = String(env.PATH ?? env.Path ?? '').split(delimiter).filter(Boolean);
-  const extensions = platform === 'win32' ? String(env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';') : [''];
-  for (const dir of dirs) {
-    for (const extension of extensions) {
-      const candidate = join(dir, name + extension);
-      try {
-        await access(candidate, constants.X_OK);
-        if ((await stat(candidate)).isFile()) return candidate;
-      } catch {
-        // not here; keep looking
-      }
+  for (const candidate of pathCandidates(name, env, platform)) {
+    try {
+      await access(candidate, constants.X_OK);
+      if ((await stat(candidate)).isFile()) return candidate;
+    } catch {
+      // not here; keep looking
     }
   }
   return null;
@@ -105,7 +99,7 @@ export function onLines(stream, onLine) {
  * @param {{ spawn?: Function, cwd?: string, env?: Record<string, string|undefined>, timeoutMs?: number }} [options]
  * @returns {Promise<{ code: number|null, signal: string|null, stdout: string, stderr: string }>}
  */
-export function runCommand(command, args, { spawn = nodeSpawn, cwd, env, timeoutMs = 15_000, signal } = {}) {
+export function runCommand(command, args, { spawn = spawnCli, cwd, env, timeoutMs = 15_000, signal } = {}) {
   return new Promise((resolve, reject) => {
     let child;
     try {

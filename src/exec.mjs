@@ -15,7 +15,7 @@
  * pool the run is refused when the key is missing, because it would silently
  * bill the subscription instead of the pool the plan announced.
  */
-import { spawn as nodeSpawn } from 'node:child_process';
+import { spawnCli } from './spawn-cli.mjs';
 import { constants } from 'node:os';
 import { basename } from 'node:path';
 import { EXIT } from './args.mjs';
@@ -69,7 +69,7 @@ export function prepareEnv(pool, argv, env = process.env) {
  * descriptor 2), so that our own stdout carries nothing but what we print.
  * @returns {Promise<{ exitCode: number, error?: string }>}
  */
-export function runArgv(argv, { spawn = nodeSpawn, env = process.env, proc = process, childStdout = 'inherit' } = {}) {
+export function runArgv(argv, { spawn = spawnCli, env = process.env, proc = process, childStdout = 'inherit' } = {}) {
   return new Promise((resolve) => {
     let child;
     const forward = (signal) => () => {
