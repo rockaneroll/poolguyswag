@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderBudget, WIDTH } from '../src/render.mjs';
-import { NOW, HOUR, DAY, pool, meter, claudePlan, codex, credits } from './helpers.mjs';
+import { NOW, HOUR, DAY, pool, meter, claudePlan, codex, credits, runCli } from './helpers.mjs';
 
 function tip(pools, options) {
   return renderBudget(pools, { now: NOW, ...options }).trimEnd().split('\n').at(-1);
@@ -11,6 +11,20 @@ test('the first pool back is determined by its last exhausted window', () => {
   const both = claudePlan(100, 100);
   assert.equal(tip([both]), 'All usable pools exhausted. Claude plan has room in 3d');
   assert.equal(tip([both, codex(100)]), 'All usable pools exhausted. Codex has room in 3h 40m');
+});
+
+test('budget --pool reports exhaustion only for the selected pool', async () => {
+  const deps = { trackPace: () => [claudePlan(100), codex()] };
+  const { code, stdout } = await runCli(['budget', '--pool', 'claude-plan'], { deps });
+  assert.equal(code, 0);
+  assert.equal(stdout.trimEnd().split('\n').at(-1), 'Claude plan is exhausted. Room in 1h 12m');
+});
+
+test('budget --pool names an empty balance without guessing a reset', async () => {
+  const deps = { trackPace: () => [credits('Voucher', 0), codex()] };
+  const { code, stdout } = await runCli(['budget', '--pool=Voucher'], { deps });
+  assert.equal(code, 0);
+  assert.equal(stdout.trimEnd().split('\n').at(-1), 'Voucher is exhausted. No reset time');
 });
 
 test('a missing or stale reset never turns into a guess', () => {

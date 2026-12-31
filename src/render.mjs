@@ -57,7 +57,7 @@ function emptyMessage(pool) {
 }
 
 /** Choose a quota hint only when no spendable balance is about to expire. */
-function quotaTip(candidates, thresholds, now) {
+function quotaTip(candidates, thresholds, now, filtered) {
   const tight = candidates.find((pool) => pool.status === 'TIGHT');
   if (tight) {
     const hot = tight.meters.filter((meter) => meterTone(meter, thresholds) === 'red');
@@ -75,6 +75,7 @@ function quotaTip(candidates, thresholds, now) {
   });
   const next = resets.reduce((a, b) => (a.readyAt ?? Infinity) <= (b.readyAt ?? Infinity) ? a : b);
   const wait = formatCountdown(next.readyAt, now);
+  if (filtered) return `${next.label} is exhausted. ${wait ? `Room in ${wait}` : 'No reset time'}`;
   return wait ? `All usable pools exhausted. ${next.label} has room in ${wait}`
     : `All usable pools exhausted. No reset time for ${next.label}`;
 }
@@ -83,10 +84,10 @@ function quotaTip(candidates, thresholds, now) {
  * The budget table: POOL | METER | USED | LEFT | RESETS/EXPIRES | STATUS.
  * Percentages sit under their USED / LEFT headers; unknown values show "—".
  * @param {import('./model.mjs').Pool[]} pools
- * @param {{ thresholds?: object, allowPayg?: boolean, now?: Date|number|string, color?: boolean, demo?: boolean, mask?: (value: any) => any }} [options]
+ * @param {{ thresholds?: object, filtered?: boolean, allowPayg?: boolean, now?: Date|number|string, color?: boolean, demo?: boolean, mask?: (value: any) => any }} [options]
  * @returns {string}
  */
-export function renderBudget(pools = [], { thresholds, allowPayg = false, now = Date.now(), color = false, demo = false, mask = (value) => value } = {}) {
+export function renderBudget(pools = [], { thresholds, filtered = false, allowPayg = false, now = Date.now(), color = false, demo = false, mask = (value) => value } = {}) {
   // Raw pools drive every computation; the masked view supplies display text only.
   const view = safeDeep(mask(pools));
   const paint = painter(color);
@@ -147,7 +148,7 @@ export function renderBudget(pools = [], { thresholds, allowPayg = false, now = 
   const unit = burnView?.meters?.[unitIndex]?.unit;
   const tip = burn
     ? `Burn first: ${burnView.label} — ${fmtAmount(balanceOf(burn), unit)} left, ${describeExpiry(burn, now)}`
-    : quotaTip(candidates, t, now);
+    : quotaTip(candidates, t, now, filtered);
   const tail = needsSetup(pools) ? SETUP_LINES : [fit(tip, WIDTH).trimEnd()];
   return `${[...lines, '', ...tail].join('\n')}\n`;
 }
