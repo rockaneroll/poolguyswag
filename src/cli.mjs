@@ -129,7 +129,9 @@ async function budget(flags, _positionals, ctx) {
     const shownPools = disclosePools(withStatus(pools, options), { showTask: flags['show-task'] === true });
     ctx.json({ version: VERSION, generatedAt: toIso(now), ...(demo ? { demo: true } : {}), pools: shownPools });
   } else {
-    ctx.out(renderBudget(pools, { ...options, allowPayg: config.allowPayg, demo, color: ctx.color, mask: ctx.mask }));
+    ctx.out(renderBudget(pools, {
+      ...options, filtered: Boolean(flags.pool), allowPayg: config.allowPayg, demo, color: ctx.color, mask: ctx.mask,
+    }));
   }
   return EXIT.OK;
 }

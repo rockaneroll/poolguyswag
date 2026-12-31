@@ -2,7 +2,7 @@
  * Terminal rendering: the budget table and the plan view. Every line fits in
  * 80 columns. ANSI color is used only when `color` is true (see colorEnabled).
  */
-import { DEFAULT_THRESHOLDS, balanceOf, deriveStatus, formatCountdown, isNum, isShortWindow, toMs, windowShort } from './model.mjs';
+import { DEFAULT_THRESHOLDS, balanceOf, deriveStatus, formatCountdown, isNum, isShortWindow, lastReset, meterTone, toMs, windowShort } from './model.mjs';
 import { describeExpiry, fmtAmount, fmtClock, isCurrency, roundPercent } from './format.mjs';
 import { describePace } from './pace.mjs';
 import { NAME } from './version.mjs';
@@ -56,14 +56,38 @@ function emptyMessage(pool) {
   return probe.ok ? (pool.note ?? 'no usage data') : `probe failed: ${probe.error ?? 'unknown error'}`;
 }
 
+/** Choose a quota hint only when no spendable balance is about to expire. */
+function quotaTip(candidates, thresholds, now, filtered) {
+  const tight = candidates.find((pool) => pool.status === 'TIGHT');
+  if (tight) {
+    const hot = tight.meters.filter((meter) => meterTone(meter, thresholds) === 'red');
+    // A low balance can also make a pool tight without a hot window.
+    const limiting = hot.length ? hot : tight.meters.filter((meter) => isNum(meter.remaining));
+    const wait = formatCountdown(lastReset(limiting, now), now);
+    return `${tight.label} is tight${wait ? ` and resets in ${wait}` : ''}`;
+  }
+  if (!candidates.length || candidates.some((pool) => pool.status !== 'EXHAUSTED')) {
+    return `Next: ${NAME} plan "<task>" picks the pool for you`;
+  }
+  const resets = candidates.map(({ label, meters }) => {
+    const full = meters.filter((meter) => isNum(meter.usedPercent) && meter.usedPercent >= 100);
+    return { label, readyAt: lastReset(full, now) };
+  });
+  const next = resets.reduce((a, b) => (a.readyAt ?? Infinity) <= (b.readyAt ?? Infinity) ? a : b);
+  const wait = formatCountdown(next.readyAt, now);
+  if (filtered) return `${next.label} is exhausted. ${wait ? `Room in ${wait}` : 'No reset time'}`;
+  return wait ? `All usable pools exhausted. ${next.label} has room in ${wait}`
+    : `All usable pools exhausted. No reset time for ${next.label}`;
+}
+
 /**
  * The budget table: POOL | METER | USED | LEFT | RESETS/EXPIRES | STATUS.
  * Percentages sit under their USED / LEFT headers; unknown values show "—".
  * @param {import('./model.mjs').Pool[]} pools
- * @param {{ thresholds?: object, allowPayg?: boolean, now?: Date|number|string, color?: boolean, demo?: boolean, mask?: (value: any) => any }} [options]
+ * @param {{ thresholds?: object, filtered?: boolean, allowPayg?: boolean, now?: Date|number|string, color?: boolean, demo?: boolean, mask?: (value: any) => any }} [options]
  * @returns {string}
  */
-export function renderBudget(pools = [], { thresholds, allowPayg = false, now = Date.now(), color = false, demo = false, mask = (value) => value } = {}) {
+export function renderBudget(pools = [], { thresholds, filtered = false, allowPayg = false, now = Date.now(), color = false, demo = false, mask = (value) => value } = {}) {
   // Raw pools drive every computation; the masked view supplies display text only.
   const view = safeDeep(mask(pools));
   const paint = painter(color);
@@ -71,6 +95,7 @@ export function renderBudget(pools = [], { thresholds, allowPayg = false, now = 
   const head = [paint(NAME, 'bold'), `${pools.length} pool${pools.length === 1 ? '' : 's'}`, `checked ${fmtClock(now, now)}`];
   if (demo) head.push('demo data');
   const lines = [head.join(' · '), '', paint(`${fit('POOL', 19)}  ${fit('METER', 7)} ${fit('USED', 13)}  ${fit('LEFT', 9)}  ${fit('RESETS/EXPIRES', 14)}  STATUS`, 'dim')];
+  const candidates = [];
   let burn;
   let burnView;
 
@@ -81,6 +106,9 @@ export function renderBudget(pools = [], { thresholds, allowPayg = false, now = 
     const expiry = describeExpiry(pool, now)?.replace(/^(expires in \S+).*$/, '$1');
     const meters = pool.meters ?? [];
     const locked = pool.reserve || (pool.kind === 'payg' && !allowPayg);
+    if (!locked && pool.canRun?.length && !pool.probe?.skipped && pool.state !== 'unavailable') {
+      candidates.push({ status, label: fit(shown.label, 19).trimEnd(), meters });
+    }
     if (status === 'EXPIRING' && !locked && !(toMs(burn?.expiresAt) <= toMs(pool.expiresAt))) {
       burn = pool;
       burnView = shown;
@@ -120,7 +148,7 @@ export function renderBudget(pools = [], { thresholds, allowPayg = false, now = 
   const unit = burnView?.meters?.[unitIndex]?.unit;
   const tip = burn
     ? `Burn first: ${burnView.label} — ${fmtAmount(balanceOf(burn), unit)} left, ${describeExpiry(burn, now)}`
-    : `Next: ${NAME} plan "<task>" picks the pool for you`;
+    : quotaTip(candidates, t, now, filtered);
   const tail = needsSetup(pools) ? SETUP_LINES : [fit(tip, WIDTH).trimEnd()];
   return `${[...lines, '', ...tail].join('\n')}\n`;
 }
