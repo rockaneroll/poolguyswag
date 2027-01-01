@@ -38,7 +38,8 @@ Reports in these areas are especially welcome:
   Copilot). They use their own sign-in and contact their own services. Gemini
   CLI and Cursor are only looked up on `PATH`: reading quota never starts them.
 - Commands that pgs starts inherit your environment. `ANTHROPIC_API_KEY` is
-  removed when the Claude plan is probed or used by `exec`.
+  removed when the Claude plan is probed or used by `exec`. A set
+  `ANTHROPIC_AUTH_TOKEN` and its `ANTHROPIC_BASE_URL` are removed for the probe only.
 - `exec` is a dry run by default. With `--yes`, the command is spawned without
   a shell.
 - No task goes to a pay-as-you-go or reserve pool unless you allow it

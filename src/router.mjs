@@ -103,6 +103,7 @@ function assess(pool, ctx) {
   if (tooWeak && status !== 'EXHAUSTED' && !tooLow) {
     return skip('not for complex tasks ("complexTasks": false in your config)', { tooWeak });
   }
+  if (pool.offPlan) return { pool, status, verdict: 'unknown', why: pool.offPlan };
   if (!probe.ok) return unknown(`probe failed (${probe.error ?? 'unknown error'})`);
   if (status === 'UNKNOWN') return unknown('no usage data');
   if (status === 'EXHAUSTED') {
@@ -291,7 +292,7 @@ export function plan(input = {}) {
     if (squeezed.length > 0) {
       reasons.push(`pool switched, model kept: ${labelsOf(squeezed)} ${squeezed.length > 1 ? 'have' : 'has'} no room for this task, so it runs on another pool — never on a weaker model`);
     }
-    if (chosen.verdict === 'unknown') warnings.push(`${chosen.pool.label}: ${chosen.why} — running blind`);
+    if (chosen.verdict === 'unknown') warnings.push(`${chosen.pool.label}: ${chosen.why}${chosen.pool.offPlan ? '' : ' — running blind'}`);
   } else {
     reasons.push(
       `no pool has room for a ${ctx.heavy ? 'heavy ' : ''}${type} task right now`,

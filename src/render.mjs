@@ -140,6 +140,7 @@ export function renderBudget(pools = [], { thresholds, filtered = false, allowPa
     const probe = pool.probe ?? {};
     const shown = view[i];
     if (!probe.ok && !probe.skipped) lines.push(...wrap(`${shown.label}: probe failed — ${shown.probe?.error ?? 'unknown error'}`, WIDTH, '! ', '  '));
+    if (shown.offPlan) lines.push(...wrap(`${shown.label}: ${shown.offPlan}`, WIDTH, '! ', '  '));
     if (pool.source === 'reported' && shown.note) lines.push(...wrap(`${shown.label}: ${shown.note}`, WIDTH, '! ', '  '));
   });
   const paces = pools.flatMap((pool, i) => (pool.meters ?? []).filter((meter) => meter.pace).map((meter) => `${fit(view[i].label, 40).trimEnd()}, ${describePace(meter, now, pool.checkedAt)}`));

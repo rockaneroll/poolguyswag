@@ -8,12 +8,12 @@ import { realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
 import { toAcp, toAcpJsonRpc } from './acp.mjs';
 import { EXIT, UsageError, parseArgs } from './args.mjs';
 import { completionScript } from './completion.mjs';
 import { ConfigError, displayPath, loadConfig, resolveConfig } from './config.mjs';
 import { limitsFile, readClaudeLimits, saveClaudeLimits } from './claude-limits.mjs';
+import { readClaudeToken } from './claude-token.mjs';
 import { disclose, disclosePools, shownValue } from './disclose.mjs';
 import { editNotice } from './edits.mjs';
 import { execute } from './exec.mjs';
@@ -99,6 +99,7 @@ Try it:     ${NAME} budget --demo
 const probeDeps = (ctx) => ({
   ...ctx.deps,
   claudeLimits: (now) => readClaudeLimits(limitsFile(ctx), now),
+  claudeToken: () => readClaudeToken(ctx),
   trackPace: ctx.deps?.trackPace ?? ((pools, now) => trackPace(historyFile(ctx), pools, now)),
 });
 

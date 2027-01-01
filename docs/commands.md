@@ -101,7 +101,8 @@ command), then stops. With `-y, --yes` it spawns the command directly (no shell;
 the task is one argument) and exits with the command's exit code. For the
 Claude subscription pool it removes `ANTHROPIC_API_KEY` from the child's
 environment, because with that key set `claude` bills the API instead of your
-plan. With `--demo`, `--yes` is ignored and nothing runs.
+plan. A set `ANTHROPIC_AUTH_TOKEN` stays, and pgs warns that `claude` uses it
+instead of your plan's sign-in. With `--demo`, `--yes` is ignored and nothing runs.
 `--expect <id>` refuses to run when the plan now chooses a different pool than
 the one you approved. With a project-local `poolguyswag.config.json`, nothing
 runs without `--yes --trust-project-config`, not even a built-in command. The

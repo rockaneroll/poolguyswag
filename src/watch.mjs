@@ -252,6 +252,7 @@ export function renderWatchFrame({ pools = [], decision, now = Date.now(), width
     lines.push(paint(`! ${item === soonest ? 'burn first: ' : ''}${shown.label ?? ''}: ${facts}`, 'yellow'));
   }
   pools.forEach((pool, i) => {
+    if (view[i]?.offPlan) lines.push(...wrap(`${view[i].label}: ${view[i].offPlan}`, Math.max(w, 20), '! ', '  ').map((line) => paint(line, 'yellow')));
     if (pool.source === 'reported' && view[i]?.note) lines.push(...wrap(`${view[i].label}: ${view[i].note}`, Math.max(w, 20), '! ', '  ').map((line) => paint(line, 'dim')));
   });
   for (const change of changes.toReversed()) {

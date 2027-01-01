@@ -98,6 +98,7 @@ export const SHORT_WINDOW_MS = 5 * HOUR_MS;
  * @property {string} [url]          Where the user can inspect this pool's usage.
  * @property {'available'|'exhausted'|'unavailable'} [state]
  *           Usability as *explicitly reported by the provider*. Never derived; absent = not reported.
+ * @property {string} [offPlan]      Why a task given to this plan's CLI would not run on the plan (claude-token.mjs).
  * @property {string} [note]         Short free-text remark (config note, "Unlimited credits"…).
  */
 

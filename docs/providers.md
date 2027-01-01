@@ -36,6 +36,14 @@ The rules are on the [routing](routing.md) page.
 - The `/usage` text is not a stable format. If it changes, the probe reports
   "unrecognized /usage output" instead of guessing. If Claude Code returns only
   its session cost, the probe says that no plan limits were returned.
+- When `ANTHROPIC_AUTH_TOKEN` is set, in your environment or in the `env` block of
+  a Claude Code settings file, `claude` uses that token instead of your sign-in,
+  often with a gateway at `ANTHROPIC_BASE_URL`. pgs then asks `/usage` without your
+  settings files and without the two variables, so you still see the limits of the
+  plan you signed in to. It warns that tasks given to `claude` do not run on that
+  sign-in, and [routing](routing.md) uses the plan last. pgs cannot see what the
+  gateway does with a task. Managed settings, `apiKeyHelper` and cloud providers
+  such as Bedrock are not checked.
 - When `/usage` gives no plan limits and you use `pgs statusline` in Claude
   Code, poolguyswag falls back to the 5-hour and weekly numbers Claude Code
   passes to its status line. They are marked `source: "reported"` and shown
