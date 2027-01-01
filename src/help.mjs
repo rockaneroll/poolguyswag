@@ -148,6 +148,16 @@ Load it in the current session with one of these commands:
   zsh:  source <(pgs completion zsh)  (after compinit)
   fish: pgs completion fish | source
 `,
+  acp: `Usage: ${NAME} acp [--demo] [--config <path>]
+
+Answer initialize and quota/status over stdio using the ACP Quotas and
+Limits Draft. One JSON-RPC request per line. No sessions or pushed updates.
+
+  --demo               use sample data without probing providers
+  --config <path>      config file for the same pools as budget
+
+Example: ${NAME} acp --demo
+`,
   mcp: `Usage: ${NAME} mcp [--demo] [--config <path>]
 
 Run a zero-dependency MCP server on stdio (JSON-RPC 2.0 over stdin/stdout).

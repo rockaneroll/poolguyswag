@@ -113,7 +113,7 @@ function decodeUrl(url) {
 }
 
 // The parser percent-encodes some characters. A secret with one of them is only recognised in the decoded form.
-function publicUrl(url, redactOpts) {
+export function publicUrl(url, redactOpts) {
   if (typeof url !== 'string') return url;
   try {
     const parsed = new URL(url);

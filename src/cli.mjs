@@ -1,8 +1,4 @@
-/**
- * Command-line entry: budget, plan, exec, watch, statusline, skill. `main`
- * returns the exit code and takes all its I/O through `io`, so it can be tested
- * without a terminal.
- */
+/** CLI commands take their I/O through `io` and return an exit code. */
 import { spawn } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -19,6 +15,7 @@ import { editNotice } from './edits.mjs';
 import { execute } from './exec.mjs';
 import { HandoffError, readWork, renderHandoff, withHandoff } from './handoff.mjs';
 import { helpFor } from './help.mjs';
+import { runAcpServer } from './acp-server.mjs';
 import { runMcpServer } from './mcp.mjs';
 import { onlyPool } from './only-pool.mjs';
 import { COMPLEXITIES, STATUSES, TASK_TYPES, toIso, withStatus } from './model.mjs';
@@ -55,6 +52,7 @@ Commands
   skill [--print | --install claude|codex [--dest <dir>] [--force]]
                                         print or install the agent skill
   mcp [--demo] [--config <path>]        stdio MCP server: read-only pgs_* tools
+  acp [--demo] [--config <path>]        answer ACP quota/status over stdio (Draft)
   completion bash|zsh|fish              print a shell completion script
   help [command]                        this page, or the help of one command
                                         (same as: <command> --help)
@@ -284,19 +282,21 @@ async function statusline(flags, _positionals, ctx) {
   return runStatusline({ mode: flags.demo ? 'demo' : flags.refresh ? 'refresh' : 'serve', file, now: ctx.now, color, compute, write, spawnRefresh, token: flags.refresh ? ctx.env.POOLGUYSWAG_REFRESH_TOKEN : undefined });
 }
 
-/** `mcp`: serve the read-only pgs_* tools as an MCP server on stdio. */
-async function mcp(flags, _positionals, ctx) {
+const stdio = (run) => async (flags, _positionals, ctx) => {
   const { config } = readConfig(flags, ctx);
-  await runMcpServer({ stdin: ctx.stdin, stdout: ctx.stdout, config, deps: probeDeps(ctx), env: ctx.env, home: ctx.home, now: ctx.now, defaultDemo: flags.demo === true });
+  await run({ stdin: ctx.stdin, stdout: ctx.stdout, config, deps: probeDeps(ctx), env: ctx.env, home: ctx.home, now: ctx.now, defaultDemo: flags.demo === true });
   return EXIT.OK;
-}
+};
 
 function completion(_flags, positionals, ctx) {
   ctx.out(completionScript(positionals));
   return EXIT.OK;
 }
 
-const COMMANDS = { budget, plan: route(false), exec: route(true), handoff, watch, statusline, skill, mcp, completion };
+const COMMANDS = {
+  budget, plan: route(false), exec: route(true), handoff, watch, statusline, skill,
+  mcp: stdio(runMcpServer), acp: stdio(runAcpServer), completion,
+};
 
 /**
  * Run the CLI.

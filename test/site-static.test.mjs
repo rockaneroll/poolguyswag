@@ -168,10 +168,12 @@ test('index.html has every section, the install command and a copy button', () =
     }
   });
 
+  assert.match(textOf(html), /pgs acp answers quota\/status over stdio/);
+
   // Commands that do not exist in the CLI stay off the page.
   for (const name of ['index.html', 'js/app.mjs']) {
     const text = collapse(read(name));
-    for (const phrase of ['pgs run', 'pgs acp', 'skill install']) {
+    for (const phrase of ['pgs run', 'pgs acp serve', 'skill install']) {
       assert.ok(!text.includes(phrase), `${name} mentions "${phrase}"`);
     }
   }

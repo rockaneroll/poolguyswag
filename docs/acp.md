@@ -1,6 +1,6 @@
 # ACP snapshot
 
-What `pgs budget --acp` prints. Back to the [README](../README.md).
+Reading quotas with `pgs budget --acp` and `pgs acp`. Back to the [README](../README.md).
 
 `pgs budget --acp` prints the snapshot shape of the Agent Client Protocol RFD
 [Quotas and Limits](https://agentclientprotocol.com/rfds/quotas-and-limits):
@@ -10,13 +10,31 @@ Be aware of what this is and is not:
 
 - The RFD is a **Draft and unstable**. Field names may change; this output will
   follow.
-- poolguyswag is **not an ACP agent** server. It prints JSON; it does not
-  answer `quota/status` over stdio (see the [roadmap](../ROADMAP.md)).
-  `--acp --jsonrpc` only wraps the snapshot as a `quota/status_update`
-  notification.
+- poolguyswag is **not an ACP agent**. It has no sessions, runs no tasks
+  and makes no model calls. `pgs budget --acp --jsonrpc` prints a single
+  `quota/status_update` notification. The stdio responder never pushes updates.
 - ACP has no field for expiry or reserves, so those, and the badge, live only
   in `_meta.poolguyswag`. A snapshot has no timestamp, so that is in `_meta`
   too. Unknown values are omitted, never sent as 0.
+
+## Read a snapshot over stdio
+
+Run `pgs acp --demo` and send these two lines to stdin. Each JSON-RPC 2.0
+request fits on one line (at most 64 KiB). Each reply is one line on stdout.
+
+```jsonl
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"clientCapabilities":{}}}
+{"jsonrpc":"2.0","id":2,"method":"quota/status","params":{}}
+```
+
+Initialize once per connection. The first result advertises protocol version
+1 and `"agentCapabilities":{"quota":{}}`. The second result has the snapshot
+shape below. No session ID is needed. Only the optional `_meta` object is
+accepted in `quota/status` params. Close stdin to exit.
+
+Omit `--demo` for the same probes as `pgs budget`. Use `--config <path>`
+to select a config. The responder reuses successful readings for 30 seconds
+and removes credentials, query strings and fragments from pool URLs.
 
 <details>
 <summary>Full output of <code>pgs budget --acp --demo</code></summary>

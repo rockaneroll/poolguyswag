@@ -22,9 +22,8 @@ cross-vendor receipt, so "done" means the same thing on every pool:
 
 ## ACP
 
-- **stdio `quota/status` responder.** A tiny JSON-RPC server that answers
-  `quota/status` and sends `quota/status_update`, so ACP clients can read the
-  snapshot directly. Today pgs only prints the snapshot shape.
+- **Push quota updates.** Send `quota/status_update` when a reading changes.
+  Today `pgs acp` answers requests only.
 - **Track the RFD.** "Quotas and Limits" is a Draft; field names may change and
   this tool will follow them.
 - **`Quota exceeded` (-32003) data** for runs that fail on a limit.
