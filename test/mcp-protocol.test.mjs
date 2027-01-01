@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createMcpHandler, INVALID_PARAMS, INVALID_REQUEST } from '../src/mcp.mjs';
+import { createMcpHandler, INVALID_PARAMS, INVALID_REQUEST, MCP_INSTRUCTIONS } from '../src/mcp.mjs';
 import { VERSION } from '../src/version.mjs';
 import { sealedDeps } from './helpers.mjs';
 
@@ -21,7 +21,9 @@ for (const [requested, expected] of [
       protocolVersion: expected,
       capabilities: { tools: {} },
       serverInfo: { name: 'poolguyswag', version: VERSION },
+      instructions: MCP_INSTRUCTIONS,
     });
+    assert.match(MCP_INSTRUCTIONS, /call the pgs_budget tool once/);
     assert.equal(await handle({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
     assert.deepEqual((await send('tools/list')).result.tools.map(t => t.name), ['pgs_budget', 'pgs_plan', 'pgs_pools']);
 

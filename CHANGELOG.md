@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   three tools in `tools/list`.
 - The three MCP tools share a provider reading for 30 seconds, so a plan
   requested just after a budget check needs no second round of probes.
+- `pgs mcp` tells agents, in the `instructions` of its `initialize` answer, to
+  check the quota once before they hand a large task to a coding agent.
 - pgs says so when `ANTHROPIC_AUTH_TOKEN`, from your environment or a Claude Code
   settings file, makes `claude` run on something other than your plan. `plan`
   then uses the Claude plan only as a last resort.
