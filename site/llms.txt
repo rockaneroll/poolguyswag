@@ -29,7 +29,7 @@ People who code with agents often pay for several plans at once. Each has its ow
 
 - Claude Code: the 5-hour and weekly windows, through `claude`.
 - Codex: the rate-limit windows and the credit balance, through `codex`.
-- GitHub Copilot: premium requests used and left, through `gh`. This uses an internal GitHub endpoint that may change.
+- GitHub Copilot: AI credits used and left (premium requests on yearly plans still billed that way), through `gh`. This uses an internal GitHub endpoint that may change.
 - DeepSeek: the account balance, with `DEEPSEEK_API_KEY`.
 - OpenRouter: the limit and usage of a key, with `OPENROUTER_API_KEY`.
 - Gemini CLI and Cursor CLI: detected only. Their quota is not exposed locally.

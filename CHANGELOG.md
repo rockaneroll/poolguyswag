@@ -51,6 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- GitHub Copilot usage is shown in AI credits when GitHub bills the account that
+  way. Before, credits were labelled as premium requests.
 - The limits of your Claude plan are also read when `ANTHROPIC_AUTH_TOKEN` points
   `claude` at a gateway. Before, the probe failed with "no plan limits".
 - The test suite also works with Windows paths, Git for Windows and CRLF checkouts.

@@ -114,6 +114,23 @@ test('the percentage comes from the counts, which are not rounded', () => {
   assert.equal(used({ entitlement: 300, percent_remaining: 60 }), 40);
 });
 
+test('usage is counted in AI credits when GitHub bills the account that way', () => {
+  const counts = { entitlement: 1500, remaining: 1200, percent_remaining: 80 };
+  const unitOf = (user) => onlyPool(mapCopilotUser(user, NOW)).meters.map((m) => [m.id, m.label, m.unit, m.used, m.remaining]);
+  const credits = [['premium', 'AI credits', 'credits', 300, 1200]];
+  const requests = [['premium', 'Premium requests', 'requests', 300, 1200]];
+  assert.deepEqual(unitOf({ ...userWith(counts), token_based_billing: true }), credits);
+  assert.deepEqual(unitOf(userWith({ ...counts, token_based_billing: true })), credits);
+  assert.deepEqual(unitOf(userWith(counts)), requests);
+  assert.deepEqual(unitOf({ ...userWith(counts), token_based_billing: false }), requests);
+  assert.deepEqual(unitOf({ ...userWith(counts), token_based_billing: 'true' }), requests, 'only a real boolean counts');
+
+  const none = onlyPool(mapCopilotUser({ ...userWith({ entitlement: 0, remaining: 0 }), token_based_billing: true }, NOW));
+  assert.equal(none.state, 'unavailable');
+  assert.match(none.note, /no premium allowance reported/);
+  assert.doesNotMatch(none.note, /requests/);
+});
+
 test('a plan with no premium requests is unavailable, not used up', () => {
   const none = { entitlement: 0, remaining: 0, percent_remaining: 0, has_quota: false, unlimited: false };
   for (const premium of [none, { entitlement: 0, remaining: 0 }, { entitlement: 0, percent_remaining: 100 }]) {

@@ -104,7 +104,7 @@ does not start yet: pgs starts commands without a shell.
 | --- | --- | --- |
 | Claude Code | 5-hour and weekly windows, weekly caps per model | your `claude` CLI |
 | Codex | rate-limit windows, credit balance, reset credits | your `codex` CLI |
-| GitHub Copilot | premium requests used and left | your `gh` CLI, from an internal endpoint that may change |
+| GitHub Copilot | AI credits (or premium requests) used and left | your `gh` CLI, from an internal endpoint that may change |
 | DeepSeek | account balance | its API, with `DEEPSEEK_API_KEY` |
 | OpenRouter | limit and usage of the key | its API, with `OPENROUTER_API_KEY` |
 | Gemini CLI, Cursor | detected only, no quota | `PATH` and key variables |

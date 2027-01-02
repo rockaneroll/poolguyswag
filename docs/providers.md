@@ -27,11 +27,13 @@ The rules are on the [routing](routing.md) page.
 | OpenAI | Codex CLI | Primary and secondary windows, the credit balance, emergency reset credits | `codex app-server` over stdio JSON-RPC: `initialize`, then one `account/rateLimits/read`. No other method is ever sent, so a reset credit cannot be redeemed. |
 | DeepSeek | DeepSeek Harness (dsh) | Account balance, per currency | One `GET https://api.deepseek.com/user/balance` with `DEEPSEEK_API_KEY`. Without the key the pool is "not configured" and no request is made. |
 | OpenRouter | `aider` (example command) | Key limit, usage and what is left, in USD | One `GET https://openrouter.ai/api/v1/key` with `OPENROUTER_API_KEY`. Without the key no request is made. |
-| GitHub Copilot | Copilot CLI | Premium requests used and left | `gh api /copilot_internal/user`, with the GitHub CLI's own sign-in. This is an internal GitHub endpoint and may change. |
+| GitHub Copilot | Copilot CLI | AI credits used and left; premium requests on yearly plans still billed that way | `gh api /copilot_internal/user`, with the GitHub CLI's own sign-in. This is an internal GitHub endpoint and may change. |
 | Google, Cursor | Gemini CLI, Cursor CLI | Nothing: detection only, no quota | Looks for `gemini`, `cursor` or `agent` on `PATH`, and for `GEMINI_API_KEY` or `CURSOR_API_KEY` being set. Nothing is started and no request is made. |
 
 - Probes run in parallel, each under a timeout (15 s by default). A probe that
   fails shows up as `UNKNOWN` with a short reason; it never breaks the others.
+- On ChatGPT plans where Codex and ChatGPT share one allowance, work in ChatGPT
+  also uses up the windows shown for Codex.
 - A CLI that is not on your `PATH` is shown as "not installed" and skipped.
 - The `/usage` text is not a stable format. If it changes, the probe reports
   "unrecognized /usage output" instead of guessing. If Claude Code returns only
