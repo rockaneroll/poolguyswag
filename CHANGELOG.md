@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Configuration rejects named pipes and other non-regular files instead of
+  waiting for input; symbolic links to regular configuration files still work.
+
 - `pgs budget` no longer cuts digits off a large balance in the `LEFT` column.
   An amount that is too long loses its unit, then its decimals, and then
   becomes compact, always rounded down: `$12,345`, `$1.2M`, `IDR 150K`. A pool

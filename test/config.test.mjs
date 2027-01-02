@@ -1,10 +1,11 @@
 // Config: lookup order, deep merge over defaults, validation messages.
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import { test } from 'node:test';
 import { ConfigError, DEFAULT_CONFIG, findConfigFile, loadConfig, mergeConfig, resolveConfig } from '../src/config.mjs';
-import { fakeKey, tempDir } from './helpers.mjs';
+import { BIN, fakeKey, tempDir } from './helpers.mjs';
 
 function write(file, value) {
   mkdirSync(dirname(file), { recursive: true });
@@ -143,4 +144,44 @@ test('unreadable or broken files are reported with a home-relative path', (t) =>
     assert.match(error.message.replaceAll(sep, '/'), /~\/bad\.json: invalid config\n {2}- thresholds\.tight: expected a number between 0 and 100, got a string/);
     return true;
   });
+});
+
+test('a named pipe config fails promptly in budget and plan, including local lookup', { skip: process.platform === 'win32' && 'needs mkfifo' }, (t) => {
+  const dir = tempDir(t);
+  const name = 'private-config-marker.json';
+  const local = 'poolguyswag.config.json';
+  execFileSync('mkfifo', [join(dir, name), join(dir, local)]);
+  const commands = [
+    [BIN, 'budget', '--demo', '--config', name],
+    [BIN, 'plan', 'synthetic task', '--demo', '--config', name],
+    // Exercise implicit local lookup without starting a live provider probe.
+    ['--input-type=module', '-e', `import { loadConfig } from ${JSON.stringify(new URL('../src/config.mjs', import.meta.url).href)};
+      try { loadConfig({ cwd: ${JSON.stringify(dir)}, home: ${JSON.stringify(dir)}, env: {} }); }
+      catch (error) { console.error(error.message); process.exitCode = 1; }`],
+  ];
+  for (const args of commands) {
+    const child = spawnSync(process.execPath, args, {
+      encoding: 'utf8', cwd: dir, env: { HOME: dir, PATH: '' }, timeout: 5_000, killSignal: 'SIGKILL',
+    });
+    assert.ifError(child.error);
+    assert.equal(child.status, 1);
+    assert.equal(child.stdout, '');
+    assert.match(child.stderr, /not a regular file/);
+    assert.doesNotMatch(child.stderr, /private-config-marker/);
+  }
+});
+
+test('a directory is not a regular config file', (t) => {
+  const dir = tempDir(t);
+  assert.throws(() => loadConfig({ explicitPath: dir, cwd: dir, home: dir, env: {} }),
+    (error) => error instanceof ConfigError && /not a regular file/.test(error.message));
+});
+
+test('a symbolic link to a regular config still works', { skip: process.platform === 'win32' && 'creating symlinks can require elevated privileges on Windows' }, (t) => {
+  const dir = tempDir(t);
+  const target = write(join(dir, 'target.json'), warm(44));
+  const link = join(dir, 'link.json');
+  symlinkSync(target, link);
+  const { origin, config, path } = loadConfig({ explicitPath: link, cwd: dir, home: dir, env: {} });
+  assert.deepEqual([origin, config.thresholds.warm, path], ['flag', 44, link]);
 });
