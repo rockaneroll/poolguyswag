@@ -55,6 +55,7 @@ pgs sends no prompt to a model to read any of these.
 - `pgs handoff "<note>"`: sums up unfinished work in a git repository for the next agent.
 - `pgs watch`: a live panel.
 - `pgs statusline`: one line for the status bar of Claude Code.
+- `pgs acp`: answers `initialize` and `quota/status` over stdio with no session.
 - `pgs mcp`: a read-only MCP server with three tools, `pgs_budget`, `pgs_plan` and `pgs_pools`. None of them runs a task.
 - `pgs completion bash`, `zsh` or `fish` prints a tab completion script for both command names.
 - `pgs skill --install claude` or `--install codex`: adds a skill that tells the agent to ask pgs before heavy work.
@@ -63,7 +64,7 @@ pgs sends no prompt to a model to read any of these.
 
 - pgs cannot see how a CLI bills you. An API key in your environment may make a CLI charge per use.
 - Quota is read before a task starts. pgs does not stop or move a task that is already running, and nothing switches by itself.
-- It prints the draft Quotas and Limits shape of the Agent Client Protocol. It is not an ACP server.
+- It supports the draft Quotas and Limits snapshot of the Agent Client Protocol. It is not an ACP agent.
 - Masking of secrets in output is best effort.
 
 ## Links
@@ -73,7 +74,7 @@ pgs sends no prompt to a model to read any of these.
 - [Providers](https://github.com/rockaneroll/poolguyswag/blob/main/docs/providers.md): how each quota is read, and how to declare a pool
 - [Routing rules](https://github.com/rockaneroll/poolguyswag/blob/main/docs/routing.md): the exact rules and the default order for each task type
 - [Configuration](https://github.com/rockaneroll/poolguyswag/blob/main/docs/configuration.md): the config file, with an example
-- [ACP snapshot](https://github.com/rockaneroll/poolguyswag/blob/main/docs/acp.md): the JSON that `pgs budget --acp` prints
+- [ACP snapshot](https://github.com/rockaneroll/poolguyswag/blob/main/docs/acp.md): how to read quotas with `pgs budget --acp` and `pgs acp`
 - [Privacy and security](https://github.com/rockaneroll/poolguyswag/blob/main/docs/privacy.md): what pgs requests, starts, prints and keeps
 - [Website](https://rockaneroll.github.io/poolguyswag/): the short version, with a playground on sample data
 - [npm package](https://www.npmjs.com/package/poolguyswag): the published version

@@ -145,6 +145,7 @@ orders: [routing](https://github.com/rockaneroll/poolguyswag/blob/main/docs/rout
 | `pgs completion` | Prints a tab completion script for Bash, Zsh or Fish. |
 | `pgs statusline` | One cached line for Claude Code's status bar. |
 | `pgs mcp` | A read-only MCP server, so that an agent can ask for the budget or a plan. |
+| `pgs acp` | Answers `quota/status` over stdio (ACP Draft). |
 | `pgs skill` | Prints or installs a skill that tells an agent to ask `pgs` before heavy work. |
 
 `pgs` is short for `poolguyswag`. `pgs help <command>` lists the options; the
@@ -190,9 +191,9 @@ What is requested, printed and stored, in full: [privacy](https://github.com/roc
 | [Privacy](https://github.com/rockaneroll/poolguyswag/blob/main/docs/privacy.md) | requests, output and stored files |
 | [Changelog](https://github.com/rockaneroll/poolguyswag/blob/main/CHANGELOG.md) · [Roadmap](ROADMAP.md) | what changed, and what is planned |
 
-`pgs budget --acp` follows the ACP proposal
+`pgs budget --acp` and `pgs acp` follow the ACP proposal
 [Quotas and Limits](https://agentclientprotocol.com/rfds/quotas-and-limits), which
-is a **Draft and unstable**. `pgs` only prints it: it is not an ACP agent server.
+is a **Draft and unstable**. `pgs` is not an ACP agent. It reads quotas without starting a session.
 
 ## Contributing
 
