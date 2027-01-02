@@ -131,6 +131,14 @@ test('usage is counted in AI credits when GitHub bills the account that way', ()
   assert.doesNotMatch(none.note, /requests/);
 });
 
+test('an answer without quota snapshots names the plan and shows no numbers', () => {
+  const legacy = onlyPool(mapCopilotUser({ copilot_plan: 'individual' }, NOW));
+  const credits = onlyPool(mapCopilotUser({ copilot_plan: 'individual', token_based_billing: true }, NOW));
+  for (const pool of [legacy, credits]) {
+    assert.deepEqual([pool.probe.ok, pool.state, pool.meters, pool.note], [true, 'available', [], 'plan: individual']);
+  }
+});
+
 test('a plan with no premium requests is unavailable, not used up', () => {
   const none = { entitlement: 0, remaining: 0, percent_remaining: 0, has_quota: false, unlimited: false };
   for (const premium of [none, { entitlement: 0, remaining: 0 }, { entitlement: 0, percent_remaining: 100 }]) {
