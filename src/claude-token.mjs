@@ -10,15 +10,23 @@
  * Only these two variables are looked at. The token is checked for being set;
  * its value is never returned, and of the address only the host is.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 export const CLAUDE_TOKEN = 'ANTHROPIC_AUTH_TOKEN';
 export const CLAUDE_BASE_URL = 'ANTHROPIC_BASE_URL';
 
+/** Far above any real settings file. */
+const MAX_SETTINGS_BYTES = 1024 * 1024;
+/** The longest name DNS allows. */
+const MAX_HOST_CHARS = 253;
+
 function settingsEnv(file) {
   try {
+    // A project can link this name to a device such as /dev/zero, and reading that never ends.
+    const stat = statSync(file);
+    if (!stat.isFile() || stat.size > MAX_SETTINGS_BYTES) return {};
     const env = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))?.env;
     return env && typeof env === 'object' ? env : {};
   } catch {
@@ -28,7 +36,8 @@ function settingsEnv(file) {
 
 function hostOf(value) {
   try {
-    return new URL(value).host || undefined;
+    const { protocol, hostname, host } = new URL(value);
+    return /^https?:$/.test(protocol) && hostname.length <= MAX_HOST_CHARS ? host : undefined;
   } catch {
     return undefined;
   }

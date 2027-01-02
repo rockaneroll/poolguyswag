@@ -217,6 +217,7 @@ export async function callMcpTool(name, rawArgs, { config, deps, now, defaultDem
         skipped: p.probe?.skipped ?? null,
         error: p.probe?.error ?? null,
         note: p.note ?? null,
+        ...(p.offPlan ? { offPlan: p.offPlan } : {}),
       })),
     }, redactOpts);
   }

@@ -43,7 +43,8 @@ The rules are on the [routing](routing.md) page.
   plan you signed in to. It warns that tasks given to `claude` do not run on that
   sign-in, and [routing](routing.md) uses the plan last. pgs cannot see what the
   gateway does with a task. Managed settings, `apiKeyHelper` and cloud providers
-  such as Bedrock are not checked.
+  such as Bedrock are not checked, and a pool you declare yourself that runs
+  `claude`, such as API credits, gets no warning.
 - When `/usage` gives no plan limits and you use `pgs statusline` in Claude
   Code, poolguyswag falls back to the 5-hour and weekly numbers Claude Code
   passes to its status line. They are marked `source: "reported"` and shown

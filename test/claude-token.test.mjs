@@ -1,9 +1,13 @@
 // A token in the environment or in Claude Code's settings takes claude off the plan: found, said, and read around.
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { toAcp } from '../src/acp.mjs';
 import { offPlanText, readClaudeToken } from '../src/claude-token.mjs';
+import { prepareEnv } from '../src/exec.mjs';
+import { callMcpTool } from '../src/mcp-tools.mjs';
 import { CLAUDE_USAGE_ARGS, NO_OWN_SIGN_IN, NO_PLAN_LIMITS, OWN_SIGN_IN_ARGS, probeClaude } from '../src/probes/claude.mjs';
 import { plan } from '../src/router.mjs';
 import { renderWatchFrame } from '../src/watch.mjs';
@@ -119,4 +123,58 @@ test('budget, its JSON and the plan name the file and the host, never the token 
     assert.match(text.replace(/\s+/g, ' '), /ANTHROPIC_AUTH_TOKEN from ~\/\.claude\/settings\.json and sends tasks to gateway\.test:8080/, argv.join(' '));
     for (const hidden of [token, 'hunter2', 'private']) assert.ok(!text.includes(hidden), `${argv.join(' ')} shows ${hidden}`);
   }
+});
+
+test('a settings file that is no regular file is skipped instead of waited for', { skip: process.platform === 'win32' && 'needs mkfifo' }, (t) => {
+  const { home, cwd } = folders(t);
+  mkdirSync(join(cwd, '.claude'), { recursive: true });
+  execFileSync('mkfifo', [join(cwd, '.claude', 'settings.json')]);
+  // In a process of its own: reading a pipe nobody writes to would block this one for good.
+  const code = `import { readClaudeToken } from ${JSON.stringify(new URL('../src/claude-token.mjs', import.meta.url).href)};
+    console.log(JSON.stringify(readClaudeToken(${JSON.stringify({ env: {}, cwd, home })})));`;
+  const child = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', timeout: 10_000, killSignal: 'SIGKILL' });
+  assert.equal(child.stdout.trim(), 'null', child.signal ?? child.stderr);
+});
+
+test('a settings file far larger than a real one is skipped', (t) => {
+  const { home, put, read } = folders(t);
+  const env = { ANTHROPIC_AUTH_TOKEN: fakeKey() };
+  put(home, '.claude/settings.json', JSON.stringify({ env, filler: 'x'.repeat(1024 * 1024) }));
+  assert.equal(read(), null);
+  put(home, '.claude/settings.json', env);
+  assert.deepEqual(read(), { from: USER_FILE });
+});
+
+test('only the host of a web address of normal length is named', (t) => {
+  const { read } = folders(t);
+  const hostFor = (address) => read({ ANTHROPIC_AUTH_TOKEN: fakeKey(), ANTHROPIC_BASE_URL: address }).host;
+  assert.equal(hostFor('https://gateway.test/v1'), 'gateway.test');
+  assert.equal(hostFor(`https://${'a'.repeat(300)}.test`), undefined);
+  assert.equal(hostFor('note://Any-Text.goes.here'), undefined);
+});
+
+test('ACP and pgs_pools also say it when the probe failed or the status line gave the limits', async () => {
+  const reported = { at: NOW_MS, session: { usedPercent: 12, resetsAt: '2026-12-13T18:00:00Z' } };
+  const failed = await probe(costOnly, { claudeToken: () => TOKEN });
+  const fallback = await probe(costOnly, { claudeToken: () => TOKEN, claudeLimits: () => reported });
+  assert.equal(failed.pools[0].probe.ok, false);
+  assert.equal(fallback.pools[0].source, 'reported');
+  assert.equal(fallback.pools[0].meters[0].usedPercent, 12);
+  for (const { pools } of [failed, fallback]) {
+    const [{ description }] = toAcp(pools, { now: NOW_MS }).pools;
+    assert.ok(description.endsWith(`; ${offPlanText(TOKEN)}`), description);
+    const answer = await callMcpTool('pgs_pools', {}, { config: {}, now: NOW_MS, redactOpts: { home: '' }, read: async () => ({ pools, checkedAt: NOW_MS }) });
+    assert.equal(JSON.parse(answer.content[0].text).pools[0].offPlan, offPlanText(TOKEN));
+  }
+  const fine = await probe(limits, { claudeToken: () => TOKEN });
+  assert.equal(toAcp(fine.pools, { now: NOW_MS }).pools[0].description, offPlanText(TOKEN), 'said once');
+});
+
+test('exec does not claim the plan is billed while a token is set', async () => {
+  const { pools: [pool] } = await probe(limits, { claudeToken: () => TOKEN });
+  const env = { ANTHROPIC_API_KEY: fakeKey() };
+  const marked = prepareEnv(pool, ['claude', '-p', 'x'], env);
+  assert.deepEqual(marked.notes, ['ANTHROPIC_API_KEY is removed from the child environment']);
+  assert.deepEqual(marked.env, {});
+  assert.match(prepareEnv({ ...pool, offPlan: undefined }, ['claude', '-p', 'x'], env).notes[0], /bills the subscription/);
 });
