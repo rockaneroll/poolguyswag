@@ -42,12 +42,7 @@ the tool offers a way to read usage without a model call:
 - **More ACP-compatible harnesses**, read through the ACP quota methods once
   agents serve them.
 
-Also planned for manual pools: monthly auto-renewing grants and spend caps.
-
-## Watch mode
-
-- `pgs watch` already refreshes on an interval. Next: say when a window resets
-  or a pool crosses a threshold.
+Also planned for manual pools: spend caps.
 
 ## Known gaps
 

@@ -7,14 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.5] - 2027-01-02
+
+New commands `pgs acp` and `pgs completion`, more in `pgs watch`, and limits of a
+Claude plan that are also read when a token is set.
+
 ### Added
 
 - `pgs acp` answers `initialize` and `quota/status` over stdio using the
   Quotas and Limits Draft. Try it with `--demo` to skip provider probes.
-
 - `pgs mcp` negotiates the protocol version with the client. It now supports
   `2025-06-18` and `2025-11-25` alongside `2024-11-05`.
-
 - MCP clients can now see a short title and a read-only hint for each of the
   three tools in `tools/list`.
 - The three MCP tools share a provider reading for 30 seconds, so a plan
@@ -24,7 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - pgs says so when `ANTHROPIC_AUTH_TOKEN`, from your environment or a Claude Code
   settings file, makes `claude` run on something other than your plan. `plan`
   then uses the Claude plan only as a last resort.
-
 - `pgs watch` shows the last three window resets and badge changes with the
   time. Add `--bell` to ring once per change.
 - `pgs completion bash|zsh|fish` prints tab completions for both `pgs` and
