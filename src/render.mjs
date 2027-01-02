@@ -3,7 +3,7 @@
  * 80 columns. ANSI color is used only when `color` is true (see colorEnabled).
  */
 import { DEFAULT_THRESHOLDS, balanceOf, deriveStatus, formatCountdown, isNum, isShortWindow, lastReset, meterTone, toMs, windowShort } from './model.mjs';
-import { describeExpiry, fmtAmount, fmtClock, isCurrency, roundPercent } from './format.mjs';
+import { describeExpiry, fitAmount, fmtAmount, fmtClock, isCurrency, roundPercent } from './format.mjs';
 import { describePace } from './pace.mjs';
 import { NAME } from './version.mjs';
 import { disclose } from './disclose.mjs';
@@ -44,10 +44,13 @@ export function wrap(text, width = WIDTH, first = '', rest = first) {
   return [...lines, prefix + body];
 }
 
-/** "5h" / "7d" for windows, the unit for countable balances ("credits"), else "balance". */
-function meterTag(meter) {
+/**
+ * "5h" / "7d" for windows, the unit for countable balances ("credits"), else
+ * "balance". An `only` meter has no other window to be told from: its unit wins.
+ */
+function meterTag(meter, only) {
   const unitTag = meter.unit && !isCurrency(meter.unit) && meter.unit.length <= 7;
-  return windowShort(meter.window) ?? (unitTag ? meter.unit : /^balance/.test(meter.id) ? 'balance' : meter.id);
+  return (only && unitTag ? meter.unit : windowShort(meter.window)) ?? (unitTag ? meter.unit : /^balance/.test(meter.id) ? 'balance' : meter.id);
 }
 
 function emptyMessage(pool) {
@@ -117,7 +120,7 @@ export function renderBudget(pools = [], { thresholds, filtered = false, allowPa
     meters.forEach((meter, j) => {
       const shownMeter = shown.meters?.[j] ?? meter;
       const p = meter.usedPercent;
-      const tag = meterTag(shownMeter);
+      const tag = meterTag(shownMeter, meters.length === 1);
       let used = fit(isNum(meter.used) ? fmtAmount(meter.used, shownMeter.unit) : DASH, BAR + 5);
       if (isNum(p)) {
         const cells = p >= 100 ? BAR : Math.min(BAR - 1, Math.round((Math.max(0, p) / 100) * BAR));
@@ -126,7 +129,7 @@ export function renderBudget(pools = [], { thresholds, filtered = false, allowPa
         used = `${paint('█'.repeat(cells), tone)}${paint('░'.repeat(BAR - cells), 'dim')} ${`${roundPercent(p, 0)}%`.padStart(4)}`;
       }
       const left = isNum(meter.remaining)
-        ? fmtAmount(meter.remaining, shownMeter.unit, { bare: tag === shownMeter.unit })
+        ? fitAmount(meter.remaining, shownMeter.unit, 9, { bare: tag === shownMeter.unit })
         : isNum(p) ? `${Math.max(0, 100 - roundPercent(p, 0))}%` : DASH;
       const reset = formatCountdown(meter.resetsAt, now);
       const when = reset ? (reset === 'now' ? 'due now' : `in ${reset}`)
