@@ -7,6 +7,9 @@ export { INVALID_PARAMS };
 // Oldest first. 2025-03-26 requires receivers to accept JSON-RPC batches.
 const SUPPORTED_VERSIONS = ['2024-11-05', '2025-06-18', '2025-11-25'];
 export const MCP_PROTOCOL_VERSION = SUPPORTED_VERSIONS.at(-1);
+/** Sent with `initialize`. Without it agents have the tools but rarely think of asking before they hand out work. */
+export const MCP_INSTRUCTIONS = 'Before you choose which coding agent (claude, codex or another CLI) gets a large, long or unattended task, '
+  + 'call the pgs_budget tool once and use what it says. Skip it for small tasks and plain questions.';
 export const MAX_MESSAGE_BYTES = 64 * 1024;
 
 export const PARSE_ERROR = -32700;
@@ -82,6 +85,7 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
             protocolVersion,
             capabilities: { tools: {} },
             serverInfo: { name: 'poolguyswag', version: VERSION },
+            instructions: MCP_INSTRUCTIONS,
           });
         case 'notifications/initialized':
           return rpcError(id, INVALID_REQUEST, 'notifications/initialized must be a notification');

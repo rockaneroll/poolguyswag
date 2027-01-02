@@ -50,7 +50,8 @@ export function prepareEnv(pool, argv, env = process.env) {
     if (pool.kind === 'subscription') {
       if (hasKey) {
         delete child[CLAUDE_BILLING_KEY];
-        notes.push(`${CLAUDE_BILLING_KEY} is removed from the child environment so claude bills the subscription, not the API`);
+        const why = pool.offPlan ? '' : ' so claude bills the subscription, not the API';
+        notes.push(`${CLAUDE_BILLING_KEY} is removed from the child environment${why}`);
       }
     } else if (hasKey) {
       notes.push(`${CLAUDE_BILLING_KEY} from your environment bills this run to ${pool.label}`);

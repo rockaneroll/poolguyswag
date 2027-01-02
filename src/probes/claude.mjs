@@ -27,6 +27,7 @@
  *   week (<Model>)     -> its own pool "claude-<model>-weekly", meter "seven_day"
  */
 import { SKIPPED, durationToMs, formatDuration, slugify, windowLabel } from '../model.mjs';
+import { CLAUDE_BASE_URL, CLAUDE_TOKEN, offPlanText } from '../claude-token.mjs';
 import { sanitizeError, secretsFromEnv } from '../redact.mjs';
 import { CLAUDE_USAGE_URL, POOL_DEFS, failedPool, makePool, skippedPool } from './common.mjs';
 import { runCommand } from './proc.mjs';
@@ -34,8 +35,11 @@ import { resolveReset } from './reset-time.mjs';
 
 export const CLAUDE_BIN = 'claude';
 export const CLAUDE_USAGE_ARGS = Object.freeze(['-p', '/usage', '--output-format', 'json', '--no-session-persistence']);
+/** Skips every settings file, so that /usage is asked with your own sign-in. Managed settings still apply. */
+export const OWN_SIGN_IN_ARGS = Object.freeze(['--setting-sources=']);
 export const UNRECOGNIZED_USAGE = 'unrecognized /usage output';
 export const NO_PLAN_LIMITS = '/usage returned no plan limits, only session cost; check your sign-in with "claude auth status"';
+export const NO_OWN_SIGN_IN = '/usage returned no plan limits; sign in to your plan without ANTHROPIC_AUTH_TOKEN, e.g. claude --setting-sources project auth login';
 
 const SESSION_WINDOW = 'PT5H';
 const WEEK_WINDOW = 'P7D';
@@ -158,10 +162,20 @@ function reportedPools(deps) {
  * Probe the Claude Code subscription. Never throws: every failure becomes a
  * pool with `probe.ok === false` and a short sanitized error.
  * @param {{ deps: { spawn: Function, env: object, now: () => Date, which: Function,
- *           claudeLimits?: (now: Date) => object|null }, timeoutMs?: number }} context
+ *           claudeLimits?: (now: Date) => object|null, claudeToken?: () => object|null }, timeoutMs?: number }} context
  * @returns {Promise<import('../model.mjs').Pool[]>}
  */
 export async function probeClaude({ deps, timeoutMs }) {
+  const token = deps.claudeToken?.() ?? null;
+  const pools = await readPlan({ deps, timeoutMs, token });
+  if (!token || pools[0].probe.skipped) return pools;
+  // The limits are the plan's, but a task given to claude would not use them.
+  const offPlan = offPlanText(token);
+  const [plan, ...rest] = pools;
+  return [{ ...plan, offPlan, note: plan.note ?? offPlan }, ...rest];
+}
+
+async function readPlan({ deps, timeoutMs, token }) {
   const now = deps.now();
   try {
     if (!(await deps.which(CLAUDE_BIN))) {
@@ -170,7 +184,10 @@ export async function probeClaude({ deps, timeoutMs }) {
     // With ANTHROPIC_API_KEY set, claude bills the API and /usage no longer
     // describes the subscription, so the key is removed from the child's env.
     const { ANTHROPIC_API_KEY: _removed, ...env } = deps.env ?? {};
-    const { code, stdout, stderr } = await runCommand(CLAUDE_BIN, [...CLAUDE_USAGE_ARGS], {
+    // The same goes for a token that replaces the sign-in, and its address.
+    if (token) for (const name of [CLAUDE_TOKEN, CLAUDE_BASE_URL]) delete env[name];
+    const args = [...(token ? OWN_SIGN_IN_ARGS : []), ...CLAUDE_USAGE_ARGS];
+    const { code, stdout, stderr } = await runCommand(CLAUDE_BIN, args, {
       spawn: deps.spawn,
       env,
       timeoutMs,
@@ -181,7 +198,10 @@ export async function probeClaude({ deps, timeoutMs }) {
       throw new Error(`claude exited with code ${code}${detail ? `: ${detail}` : ''}`);
     }
     const pools = parseClaudeUsage(extractClaudeResult(stdout), deps.now());
-    return pools[0].probe.ok ? pools : reportedPools(deps) ?? pools;
+    if (pools[0].probe.ok) return pools;
+    const reported = reportedPools(deps);
+    if (reported) return reported;
+    return token && pools[0].probe.error === NO_PLAN_LIMITS ? [failedPool(POOL_DEFS.claudePlan, NO_OWN_SIGN_IN, now)] : pools;
   } catch (error) {
     const message = sanitizeError(error, { secrets: secretsFromEnv(deps.env) });
     return [failedPool(POOL_DEFS.claudePlan, message, now)];

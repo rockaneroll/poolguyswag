@@ -17,7 +17,13 @@ What pgs requests, starts, prints and keeps. To report a vulnerability, see the 
   not put secrets in task text. The DeepSeek and OpenRouter keys are sent only
   to their own provider, in the `Authorization` header, and redirects are
   refused. The commands it starts inherit your environment, as from a shell,
-  except that `ANTHROPIC_API_KEY` is removed for the Claude plan.
+  except that `ANTHROPIC_API_KEY` is removed for the Claude plan. A set
+  `ANTHROPIC_AUTH_TOKEN` and its `ANTHROPIC_BASE_URL` are removed only when that
+  plan's limits are read.
+- **Claude Code settings.** To tell whether `claude` runs on your plan, pgs looks
+  for those last two variables in the `env` block of your Claude Code settings
+  (user, project and local). It prints the file's name and the host of the address,
+  also to agents over MCP; the token itself is never printed, stored or sent.
 - **Read-only probes.** Reset credits are never redeemed.
 - **Quota history.** To work out the pace, pgs keeps earlier readings of your
   quota windows: pool and window ids, percentages, reset times and when they

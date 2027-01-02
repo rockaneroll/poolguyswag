@@ -27,8 +27,9 @@ const isAbsoluteUrl = (value) => typeof value === 'string' && /^https?:\/\/\S+$/
 function describePool(pool) {
   const probe = pool.probe ?? {};
   if (probe.skipped) return capitalize(probe.skipped) + (pool.note ? `: ${pool.note}` : '');
-  if (!probe.ok) return `Probe failed: ${probe.error ?? 'unknown error'}`;
-  return pool.note || undefined;
+  const text = probe.ok ? pool.note : `Probe failed: ${probe.error ?? 'unknown error'}`;
+  if (!pool.offPlan || text === pool.offPlan) return text || undefined;
+  return text ? `${text}; ${pool.offPlan}` : pool.offPlan;
 }
 
 /**

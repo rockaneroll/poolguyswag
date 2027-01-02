@@ -101,7 +101,8 @@ command), then stops. With `-y, --yes` it spawns the command directly (no shell;
 the task is one argument) and exits with the command's exit code. For the
 Claude subscription pool it removes `ANTHROPIC_API_KEY` from the child's
 environment, because with that key set `claude` bills the API instead of your
-plan. With `--demo`, `--yes` is ignored and nothing runs.
+plan. A set `ANTHROPIC_AUTH_TOKEN` stays, and pgs warns that `claude` uses it
+instead of your plan's sign-in. With `--demo`, `--yes` is ignored and nothing runs.
 `--expect <id>` refuses to run when the plan now chooses a different pool than
 the one you approved. With a project-local `poolguyswag.config.json`, nothing
 runs without `--yes --trust-project-config`, not even a built-in command. The
@@ -284,6 +285,10 @@ Three read-only tools for any MCP client: `pgs_budget`, `pgs_plan` and
 `pgs_pools`. No task is executed through them, and task text and command
 arguments are left out of the answers. Like `budget`, they keep quota readings in
 the cache folder, unless `"history"` is `false`.
+
+The `initialize` answer carries a short `instructions` text: call `pgs_budget` once
+before choosing which coding agent gets a large, long or unattended task, and skip
+it for small ones. Whether an agent sees or follows it depends on the client.
 
 Each server also shares one reading in memory for 30 seconds across the three
 tools. Calls that overlap wait for the same reading. `pgs_budget` reports the

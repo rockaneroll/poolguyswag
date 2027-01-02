@@ -46,7 +46,7 @@ const BACKSTOP_MS = 2_000;
  * Fill in real implementations for whatever the caller did not inject.
  * @param {{ spawn?: Function, fetch?: Function, env?: object, now?: (() => Date)|Date|number|string,
  *           which?: (name: string) => string|null|Promise<string|null>, timeoutMs?: number,
- *           claudeLimits?: (now: Date) => object|null,
+ *           claudeLimits?: (now: Date) => object|null, claudeToken?: () => object|null,
  *           trackPace?: (pools: object[], now: Date) => object[] }} [deps]
  */
 export function resolveDeps(deps = {}) {
@@ -61,6 +61,7 @@ export function resolveDeps(deps = {}) {
     timeoutMs: deps.timeoutMs,
     signal: deps.signal,
     claudeLimits: deps.claudeLimits,
+    claudeToken: deps.claudeToken,
     trackPace: deps.trackPace,
   };
 }

@@ -8,7 +8,9 @@ Applied in order; every decision lists its reasons with the live numbers.
    refusal. (An unknown id, or a pool that rule 3 locks, is an error.)
 2. **Unusable pools are skipped**: cannot run the task type, not installed,
    exhausted, or a credit balance below `minCreditBalance`. Pools whose quota
-   is unknown go last, with a warning.
+   is unknown go last, with a warning. So does the Claude plan while
+   `ANTHROPIC_AUTH_TOKEN` makes `claude` run on something else, even when the
+   plan's own limits are used up ([providers](providers.md)).
 3. **Pay as you go and reserves are locked.** A pool of kind `payg` (DeepSeek,
    OpenRouter) is never chosen unless you pass `--allow-payg` or set
    `allowPayg`; a reserve pool (emergency reset credits) never unless you pass
