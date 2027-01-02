@@ -7,8 +7,12 @@ const MONTH = { window: 'P1M', usedPercent: 30, resetsAt: at(29 * DAY) };
 
 /** METER and LEFT as the table shows them for the first of `meters`. */
 function cells(...meters) {
-  const text = renderBudget([pool('big', { meters: meters.map((m) => ({ id: 'balance', label: 'Balance', ...m })) })], { now: NOW });
-  const lines = text.split('\n');
+  return row({}, ...meters);
+}
+
+function row(options, ...meters) {
+  const text = renderBudget([pool('big', { meters: meters.map((m) => ({ id: 'balance', label: 'Balance', ...m })) })], { now: NOW, ...options });
+  const lines = text.replaceAll('\u00a0', ' ').split('\n');
   for (const line of lines) assert.ok([...line].length <= WIDTH, line);
   return { meter: lines[3].slice(21, 28).trim(), left: lines[3].slice(44, 53).trim(), status: lines[3].slice(71) };
 }
@@ -27,7 +31,28 @@ test('digits are never cut off: unit, decimals, then a compact number', () => {
   assert.equal(cells({ remaining: 1234567, unit: 'JPY' }).left, '¥1.2M');
 });
 
+test('a currency shown with a code keeps its K or M', () => {
+  assert.equal(cells({ remaining: 12345.67, unit: 'CHF' }).left, 'CHF 12.3K');
+  assert.equal(cells({ remaining: 150362, unit: 'IDR' }).left, 'IDR 150K');
+  assert.equal(cells({ remaining: 250987654, unit: 'SEK' }).left, 'SEK 250M');
+  assert.equal(cells({ remaining: 150362, unit: 'XOF' }).left, '150K', 'the long currency name goes last');
+  for (const unit of Intl.supportedValuesOf('currency')) {
+    for (const remaining of [1349.78, 12345.67, 123456.78, 999999999, -123456.78]) {
+      assert.doesNotMatch(cells({ remaining, unit }).left, /…/, `${remaining} ${unit}`);
+    }
+  }
+});
+
+test('a masked unit stays masked in both columns', () => {
+  const mask = (value) => JSON.parse(JSON.stringify(value).replaceAll('secret', '***'));
+  const masked = row({ mask }, { remaining: 1043.27, unit: 'secret' });
+  assert.deepEqual([masked.meter, masked.left], ['***', '1,043.27']);
+  const two = row({ mask }, { remaining: 5, unit: 'secret', ...MONTH }, { id: 'weekly', window: 'P7D', usedPercent: 1 });
+  assert.deepEqual([two.meter, two.left], ['1mo', '5 ***']);
+});
+
 test('a shortened balance is rounded down', () => {
+  assert.equal(cells({ remaining: 999.999, unit: 'requests', ...MONTH }).left, '999.99');
   assert.equal(cells({ remaining: 99999.99, unit: 'USD' }).left, '$99,999');
   assert.equal(cells({ remaining: 1999999.99, unit: 'USD' }).left, '$1.9M');
   assert.equal(cells({ remaining: -12345.67, unit: 'USD' }).left, '-$12,346');

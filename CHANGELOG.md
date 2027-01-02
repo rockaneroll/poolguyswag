@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `pgs budget` no longer cuts digits off a large balance in the `LEFT` column.
   An amount that is too long loses its unit, then its decimals, and then
-  becomes compact, always rounded down: `$12,345`, `$1.2M`. A pool with one
-  meter names the unit under `METER`, for example `credits` for Copilot.
+  becomes compact, always rounded down: `$12,345`, `$1.2M`, `IDR 150K`. A pool
+  with one meter names the unit under `METER`, for example `credits` for Copilot.
 
 ## [0.2.5] - 2027-01-02
 

@@ -59,20 +59,21 @@ export function fmtAmount(value, unit, { bare = false } = {}) {
   return `${number} ${value === 1 ? unit.replace(/s$/, '') : unit}`;
 }
 
-/** Rounded down, so a shortened balance never looks larger than it is. */
-const SHORTER = [{ maximumFractionDigits: 0 }, { notation: 'compact', maximumFractionDigits: 1 }];
+/** From the most exact to the shortest. Rounded down: a shortened balance never looks larger than it is. */
+const SHORTER = [{}, { maximumFractionDigits: 0 }, { notation: 'compact', maximumFractionDigits: 1 }, { notation: 'compact', maximumFractionDigits: 0 }];
 
 /**
  * fmtAmount() for a narrow column. What does not fit in `width` loses its unit,
- * then its decimals ("$12,345"), then becomes compact ("$1.2M"); digits are
- * never cut off.
+ * then its decimals ("$12,345"), then becomes compact ("$1.2M"), and last loses
+ * a long currency name; digits are never cut off.
  */
 export function fitAmount(value, unit, width, { bare = false } = {}) {
   const fits = (text) => [...text].length <= width;
-  const full = [fmtAmount(value, unit, { bare }), fmtAmount(value, unit, { bare: true })].find(fits);
-  if (full !== undefined) return full;
-  const currency = isCurrency(unit) ? { style: 'currency', currency: unit } : {};
-  const shorter = SHORTER.map((digits) => new Intl.NumberFormat(LOCALE, { ...currency, ...digits, roundingMode: 'floor' }).format(value));
+  const full = fmtAmount(value, unit, { bare });
+  if (fits(full)) return full;
+  const print = (options) => new Intl.NumberFormat(LOCALE, { ...options, roundingMode: 'floor' }).format(value);
+  const currency = isCurrency(unit) ? { style: 'currency', currency: unit } : { maximumFractionDigits: 2 };
+  const shorter = [...SHORTER.map((digits) => print({ ...currency, ...digits })), print(SHORTER.at(-1))];
   return shorter.find(fits) ?? shorter.at(-1);
 }
 
