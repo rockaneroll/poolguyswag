@@ -162,7 +162,7 @@ and removes credentials, query strings and fragments from pool URLs.
   ],
   "_meta": {
     "poolguyswag": {
-      "version": "0.2.4",
+      "version": "0.2.5",
       "spec": "ACP RFD Quotas and Limits (Draft, unstable)",
       "specUrl": "https://agentclientprotocol.com/rfds/quotas-and-limits",
       "generatedAt": "2026-12-15T23:29:32.441Z"
