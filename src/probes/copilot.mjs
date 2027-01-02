@@ -24,6 +24,8 @@ export function mapCopilotUser(json, now = new Date()) {
 
   const resetsAt = toIso(json.quota_reset_date);
   const snap = json.quota_snapshots?.premium_interactions ?? json.quota_snapshots?.chat;
+  // GitHub counts in AI credits since June 2026; older yearly plans still count requests.
+  const inCredits = (snap?.token_based_billing ?? json.token_based_billing) === true;
   const planNote = typeof json.copilot_plan === 'string' ? `plan: ${json.copilot_plan}` : undefined;
 
   if (snap && typeof snap === 'object' && !Array.isArray(snap)) {
@@ -46,14 +48,14 @@ export function mapCopilotUser(json, now = new Date()) {
       return [failedPool(POOL_DEFS.copilot, 'unrecognized Copilot response', now)];
     }
 
-    // A plan that includes no premium requests has nothing to use up.
+    // A plan without a premium allowance has nothing to use up.
     if (limit === 0 && !(remaining > 0)) {
       return [
         makePool(POOL_DEFS.copilot, {
           now,
           meters: [],
           state: 'unavailable',
-          note: [planNote, 'no premium requests included'].filter(Boolean).join('; '),
+          note: [planNote, inCredits ? 'no premium allowance reported' : 'no premium requests included'].filter(Boolean).join('; '),
         }),
       ];
     }
@@ -70,7 +72,12 @@ export function mapCopilotUser(json, now = new Date()) {
       if (remaining !== undefined && remaining > 0 && usedPercent > 99.9999) usedPercent = 99.9999;
     }
 
-    const meter = { id: 'premium', label: 'Premium requests', window: 'P1M', unit: 'requests' };
+    const meter = {
+      id: 'premium',
+      label: inCredits ? 'AI credits' : 'Premium requests',
+      window: 'P1M',
+      unit: inCredits ? 'credits' : 'requests',
+    };
     if (usedPercent !== undefined) meter.usedPercent = usedPercent;
     if (limit !== undefined && remaining !== undefined) meter.used = round2(Math.max(0, limit - remaining));
     if (limit !== undefined) meter.limit = limit;
