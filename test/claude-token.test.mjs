@@ -136,6 +136,12 @@ test('a settings file that is no regular file is skipped instead of waited for',
   assert.equal(child.stdout.trim(), 'null', child.signal ?? child.stderr);
 });
 
+test('a settings file that starts with a byte order mark is read', (t) => {
+  const { home, put, read } = folders(t);
+  put(home, '.claude/settings.json', `\uFEFF${JSON.stringify({ env: { ANTHROPIC_AUTH_TOKEN: fakeKey() } })}`);
+  assert.deepEqual(read(), { from: USER_FILE });
+});
+
 test('a settings file far larger than a real one is skipped', (t) => {
   const { home, put, read } = folders(t);
   const env = { ANTHROPIC_AUTH_TOKEN: fakeKey() };
