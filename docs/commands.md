@@ -26,7 +26,9 @@ code 2. Combining `--pool` with `--jsonrpc` also exits with code 2 because a
 Status badges: `CALM`, `WARM` (>= 50% used), `TIGHT` (>= 85%, a window of
 5 hours or less at >= 70%, or a credit balance below 2), `EXHAUSTED`, `EXPIRING` (a balance that expires
 within 14 days), `UNKNOWN` (no data). A value the provider did not report is
-shown as `—`, never as 0. `--demo` uses built-in sample data with generic round
+shown as `—`, never as 0. An amount too long for the `LEFT` column loses its unit,
+then its decimals, and then becomes compact (`$1.2M`), always rounded down;
+`--json` has the exact value. `--demo` uses built-in sample data with generic round
 numbers; its countdowns are relative to the moment you run it.
 
 Below the table, `PACE` says how fast each window is being used. "70% used" can

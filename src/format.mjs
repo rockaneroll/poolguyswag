@@ -59,6 +59,23 @@ export function fmtAmount(value, unit, { bare = false } = {}) {
   return `${number} ${value === 1 ? unit.replace(/s$/, '') : unit}`;
 }
 
+/** Rounded down, so a shortened balance never looks larger than it is. */
+const SHORTER = [{ maximumFractionDigits: 0 }, { notation: 'compact', maximumFractionDigits: 1 }];
+
+/**
+ * fmtAmount() for a narrow column. What does not fit in `width` loses its unit,
+ * then its decimals ("$12,345"), then becomes compact ("$1.2M"); digits are
+ * never cut off.
+ */
+export function fitAmount(value, unit, width, { bare = false } = {}) {
+  const fits = (text) => [...text].length <= width;
+  const full = [fmtAmount(value, unit, { bare }), fmtAmount(value, unit, { bare: true })].find(fits);
+  if (full !== undefined) return full;
+  const currency = isCurrency(unit) ? { style: 'currency', currency: unit } : {};
+  const shorter = SHORTER.map((digits) => new Intl.NumberFormat(LOCALE, { ...currency, ...digits, roundingMode: 'floor' }).format(value));
+  return shorter.find(fits) ?? shorter.at(-1);
+}
+
 /** "5h window" for a windowed meter; otherwise its label or id in lowercase. */
 export function meterName(meter) {
   const short = windowShort(meter?.window);
