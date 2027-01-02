@@ -11,7 +11,7 @@
  * key; arrays and scalars replace the default wholesale. The merged result is
  * validated and every problem is reported as "<path>: <reason>".
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { BUILTIN_POOL_IDS, DEFAULT_THRESHOLDS, ROUTE_EXPIRING } from './model.mjs';
@@ -154,8 +154,13 @@ export function findConfigFile({ explicitPath, cwd = process.cwd(), env = proces
 function readJson(path, shown) {
   let text;
   try {
+    // stat follows symlinks; do not open a pipe or another special file as JSON.
+    if (!statSync(path).isFile()) {
+      throw new ConfigError('(path not shown): config file is not a regular file');
+    }
     text = readFileSync(path, 'utf8');
   } catch (error) {
+    if (error instanceof ConfigError) throw error;
     throw new ConfigError(`${shown}: cannot read file (${error?.code ?? 'unknown error'})`);
   }
   try {
