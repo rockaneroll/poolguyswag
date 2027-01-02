@@ -1,7 +1,8 @@
-export { INVALID_PARAMS };
 import { VERSION } from './version.mjs';
 import { sanitizeError, secretsFromEnv } from './redact.mjs';
 import { INVALID_PARAMS, MCP_TOOLS, McpParamError, callMcpTool, createPoolReader } from './mcp-tools.mjs';
+
+export { INVALID_PARAMS };
 
 // Oldest first. 2025-03-26 requires receivers to accept JSON-RPC batches.
 const SUPPORTED_VERSIONS = ['2024-11-05', '2025-06-18', '2025-11-25'];
@@ -22,14 +23,14 @@ function negotiateVersion(requested) {
   return SUPPORTED_VERSIONS.includes(requested) ? requested : MCP_PROTOCOL_VERSION;
 }
 
-const isPlainObject = (v) => {
+export const isPlainObject = (v) => {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) return false;
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
 };
 const isValidId = (id) => typeof id === 'string' || Number.isSafeInteger(id);
-const rpcResult = (id, result) => ({ jsonrpc: '2.0', id, result: result === undefined ? {} : result });
-const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
+export const rpcResult = (id, result) => ({ jsonrpc: '2.0', id, result: result === undefined ? {} : result });
+export const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 const makeRedactOpts = (env, home) => ({ secrets: secretsFromEnv(env), home });
 
 function safeMessage(err, redactOpts) {
@@ -42,11 +43,7 @@ function safeMessage(err, redactOpts) {
   }
 }
 
-export function createMcpHandler({ config, deps, env = process.env, home, now = () => new Date(), defaultDemo = false } = {}) {
-  const redactOpts = makeRedactOpts(env, home);
-  const ctx = { config, deps, env, home, now, defaultDemo, redactOpts, read: createPoolReader() };
-  let protocolVersion = null;
-
+export function rpcHandler(dispatch) {
   return async function handleMessage(msg) {
     if (!isPlainObject(msg)) {
       return rpcError(null, INVALID_REQUEST, 'invalid request: expected a JSON-RPC 2.0 object');
@@ -60,7 +57,16 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
     if (typeof msg.method !== 'string') return rpcError(id, INVALID_REQUEST, 'invalid request: method must be a string');
     // JSON-RPC notifications never get a response (and are not executed: nothing here is fire-and-forget).
     if (!hasId) return null;
+    return dispatch(msg, id);
+  };
+}
 
+export function createMcpHandler({ config, deps, env = process.env, home, now = () => new Date(), defaultDemo = false } = {}) {
+  const redactOpts = makeRedactOpts(env, home);
+  const ctx = { config, deps, env, home, now, defaultDemo, redactOpts, read: createPoolReader() };
+  let protocolVersion = null;
+
+  return rpcHandler(async (msg, id) => {
     try {
       switch (msg.method) {
         case 'initialize':
@@ -115,7 +121,7 @@ export function createMcpHandler({ config, deps, env = process.env, home, now = 
       const code = err instanceof McpParamError ? INVALID_PARAMS : INTERNAL_ERROR;
       return rpcError(id, code, message);
     }
-  };
+  });
 }
 
 // Reads stdin chunk by chunk and waits for each chunk to be fully handled
@@ -162,11 +168,13 @@ async function readChunks(stream, onChunk, control = {}) {
   }
 }
 
-export async function runMcpServer({
-  stdin = process.stdin, stdout = process.stdout, config, deps, env = process.env, home,
-  now = () => new Date(), defaultDemo = false, maxMessageBytes = MAX_MESSAGE_BYTES,
+export function runMcpServer(options = {}) {
+  return runStdio(createMcpHandler(options), options);
+}
+
+export async function runStdio(handleMessage, {
+  stdin = process.stdin, stdout = process.stdout, env = process.env, home, maxMessageBytes = MAX_MESSAGE_BYTES,
 } = {}) {
-  const handleMessage = createMcpHandler({ config, deps, env, home, now, defaultDemo });
   const redactOpts = makeRedactOpts(env, home);
   let writeError = null;
   let busy = false; // true while a chunk (or the final line) is being handled
@@ -274,7 +282,7 @@ export async function runMcpServer({
       if (res === undefined) res = await handleMessage(msg);
     } catch (err) {
       // Only handler failures become an INTERNAL_ERROR response; stdout
-      // failures below propagate out of runMcpServer without a second write.
+      // failures below propagate out of runStdio without a second write.
       res = rpcError(null, INTERNAL_ERROR, safeMessage(err, redactOpts));
     }
     await send(res);

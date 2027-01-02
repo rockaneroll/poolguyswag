@@ -3,7 +3,7 @@
  *
  * Implements the snapshot shape of the Agent Client Protocol RFD "Quotas and
  * Limits" (Draft, unstable): { pools: QuotaPool[], _meta? }. poolguyswag is
- * not an ACP agent; it only emits the data shape so ACP-aware tools can read it.
+ * not an ACP agent. The budget command and stdio responder share this shape.
  *
  * Rules taken from the RFD:
  *   - a value the provider did not report stays absent (never 0, never guessed)

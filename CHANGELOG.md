@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `pgs acp` answers `initialize` and `quota/status` over stdio using the
+  Quotas and Limits Draft. Try it with `--demo` to skip provider probes.
+
 - `pgs mcp` negotiates the protocol version with the client. It now supports
   `2025-06-18` and `2025-11-25` alongside `2024-11-05`.
 

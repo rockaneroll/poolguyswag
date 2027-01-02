@@ -261,6 +261,12 @@ does not edit your settings — add it to `~/.claude/settings.json` yourself:
 }
 ```
 
+## acp
+
+`pgs acp [--demo] [--config <path>]` reads JSON-RPC requests from stdin and
+answers on stdout. See [ACP snapshot](acp.md) for the two supported methods
+and an example exchange.
+
 ## mcp
 
 ```sh
